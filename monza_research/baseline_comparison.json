@@ -1,0 +1,26 @@
+{
+  "method": "open-loop replay of recorded CARLA controls, reset to CARLA state at each window",
+  "windows_seconds": {
+    "0.05": {
+      "samples": 11086,
+      "position_rmse_m": 0.004011785135557542,
+      "position_median_m": 0.0002697575791953005,
+      "speed_rmse_m_per_s": 0.031371145620931414
+    },
+    "1.0": {
+      "samples": 554,
+      "position_rmse_m": 0.25844333647492773,
+      "position_median_m": 0.26486265899284406,
+      "speed_rmse_m_per_s": 0.5276995506839032
+    },
+    "5.0": {
+      "samples": 550,
+      "position_rmse_m": 5.0957634844696305,
+      "position_median_m": 5.2771348442920765,
+      "speed_rmse_m_per_s": 1.7294507994076214
+    }
+  },
+  "recorded_steps": 11086,
+  "recorded_simulated_seconds": 554.3000000000001,
+  "maximum_recorded_speed_m_per_s": 10.181289550436006
+}
