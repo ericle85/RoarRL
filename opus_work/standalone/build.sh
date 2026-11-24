@@ -51,20 +51,19 @@ done
 cl /Fo"$out/sim.obj" -- "$here/sim.cpp"
 cl /Fo"$out/verify.obj" -- "$here/verify.cpp"
 cl /Fo"$out/closed_loop.obj" -- "$here/closed_loop.cpp"
-for dll in PhysX3PROFILE_x64 PhysX3CommonPROFILE_x64 PxFoundationPROFILE_x64 PhysX3CookingPROFILE_x64 PxPvdSDKPROFILE_x64; do
-    [ -f "$out/$dll.lib" ] && continue
-    { echo "LIBRARY $dll.dll"; echo EXPORTS; "$llvm/llvm-objdump" -p "$work/../Monza/Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/$dll.dll" | awk '/Ordinal +RVA +Name/{f=1;next} f&&NF>=3{print $NF}'; } > "$out/$dll.def"
-    "$llvm/llvm-dlltool" -m i386:x86-64 -d "$out/$dll.def" -l "$out/$dll.lib"
-done
+set -- "$core/PhysX3PROFILE_x64.lib" "$core/PhysX3CommonPROFILE_x64.lib" "$core/PxFoundationPROFILE_x64.lib" \
+    "$core/PxPvdSDKPROFILE_x64.lib" "$core/PhysX3CookingPROFILE_x64.lib"
 for main in verify closed_loop; do
 if ! "$lld" /nologo /base:0x180000000 /out:"$out/$main.exe" \
     /libpath:"$xwin/crt/lib/x86_64" /libpath:"$xwin/sdk/lib/um/x86_64" /libpath:"$xwin/sdk/lib/ucrt/x86_64" \
     "$out/$main.obj" "$out/sim.obj" "$out"/vehicle_obj/*.obj "$core/obj/PhysXExtensions.lib" \
-    "$out/PhysX3PROFILE_x64.lib" "$out/PhysX3CommonPROFILE_x64.lib" "$out/PxFoundationPROFILE_x64.lib" "$out/PxPvdSDKPROFILE_x64.lib" "$out/PhysX3CookingPROFILE_x64.lib" \
+    "$@" \
     msvcrt.lib ucrt.lib vcruntime.lib kernel32.lib > "$out/$main.link.log" 2>&1; then
     cat "$out/$main.link.log" >&2
     exit 1
 fi
 done
-cp "$work/../Monza/Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/"*.dll "$out/"
+for lib do
+    cp "${lib%.lib}.dll" "$out/"
+done
 printf '%s\n' "$out/verify.exe"
