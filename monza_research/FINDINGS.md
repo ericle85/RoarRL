@@ -129,10 +129,20 @@ The five core DLLs (`PxFoundation`, `PxPvdSDK`, `PhysX3Common`, `PhysX3`, `PhysX
 
 Epic's core PhysX DLLs therefore come from a PhysX 3.4 tree that is not any public NVIDIA commit: early Foundation and heightfield code combined with part of the later scene-query API. The vehicle SDK is separate and matched the public source exactly. Reproducing the core requires Epic's PhysX 3.4 source as distributed with Unreal Engine 4.26 (`Engine/Source/ThirdParty/PhysX3`), not the public repository.
 
+## Epic UE 4.26 core PhysX swap
+
+Epic's UE 4.26 source at commit `941e4c47bdc1aa5353d334137abcfeae1043783e` was obtained from its private Unreal Engine repository. The five core DLLs were built from `Engine/Source/ThirdParty/PhysX3` using the existing clang-cl build, with project files from the public `7f12de6` tree and three additional scene-query source files listed in Epic's CMake configuration. The source and temporary build are in the ignored `opus_work/build/` directory; this adaptation is not yet automated by `reproduce.sh`.
+
+- The rebuilt DLLs satisfied all core imports checked for `CarlaUE4.exe`, APEX, NvCloth and the rebuilt DLLs. Export tables differed by two additional Foundation exports, one missing PvdSDK export and four additional Common exports; PhysX3 and PhysX3Cooking had identical export names.
+- An overlay replaced the five core DLLs while leaving Monza's vehicle SDK and the rest of the simulator unchanged. All eight controlled episodes matched the original recorded fields bit-for-bit across 180 steps each (`opus_work/data/epic_source_comparison.json` and `opus_work/data/trajectories_epic_source.csv`).
+- The camera-free three-lap competition run finished in 327.75 simulated seconds, matching the original (`opus_work/data/laps_epic_source.txt`).
+
+These results support Epic's UE 4.26 source as a compatible core for the tested scenarios. They do not establish equivalence for every physics path or demonstrate a standalone or native macOS build. The core and vehicle source replacements were tested separately, not together.
+
 ## Open questions
 
 - Identify local Unreal/CARLA patches. For the tested vehicle paths, the vehicle SDK matches the pinned NVIDIA source.
-- Obtain Epic's UE 4.26 PhysX 3.4 source and test whether its core DLLs reproduce Monza bit-for-bit, and whether a macOS build can match using the same math functions as Wine's `ucrtbase`.
+- Automate the Epic-source core build and test the core and vehicle replacements together; determine whether a macOS build can match using the same math functions as Wine's `ucrtbase`.
 - Identify the cause of the 25-tick startup delay and the remaining 5–8% acceleration deficit of the partial standalone Tesla.
 - Apply and verify the matching PDB's vehicle types in Ghidra; layouts must be checked against the binary.
 - Extract missing runtime vehicle state, collision geometry, surface friction, and simulation-step settings.
