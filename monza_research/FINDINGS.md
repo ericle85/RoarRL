@@ -176,6 +176,10 @@ The standalone (`opus_work/standalone/`) rebuilds the vehicle's Unreal component
 
 These results cover one vehicle and controller, two spawns, no collisions or respawns, and no handbrake. The camera and occupancy-map sensors are not simulated.
 
+## Standalone without CarlaUE4.exe
+
+The standalone no longer loads `CarlaUE4.exe`. The PhysX vehicle SDK is compiled from NVIDIA's public PhysX 3.4 source at `5e42a5f`, and Unreal's tire force, `GetForwardVector` and `FMath::Atan2` are ported. Both replays and both closed-loop runs still match bit for bit. One source change is needed: `PxVehicleUpdate.cpp`'s wheel-angle wrap uses `10*PxPi`, which must be the float nearest 10π (`31.41592653589793f`) rather than `10` times the float `PxPi`. Without it, the run 1 replay diverges at substep 854. The five PhysX core DLLs still come from Monza.
+
 ## Open questions
 
 - Identify local Unreal/CARLA patches. For the tested vehicle paths, the vehicle SDK matches the pinned NVIDIA source.

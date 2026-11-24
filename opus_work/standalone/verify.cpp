@@ -100,15 +100,15 @@ static std::string diffHits(const Sim& sim, const Car& theirs) {
 
 int main(int argc, char** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    if (argc < 7) return std::printf("usage: verify <exe> <scene> <setup> <friction> <substeps> <run-index> [max]\n"), 2;
+    if (argc < 6) return std::printf("usage: verify <scene> <setup> <friction> <substeps> <run-index> [max]\n"), 2;
     using W = PxVehicleWheels4DynData;
     std::printf("offsets union %zu size %zu constraints %zu raycast %zu sweep %zu hasCached %zu total %zu\n", offsetof(W, mQueryOrCachedHitResults), sizeof(W::mQueryOrCachedHitResults),
                 offsetof(W, mVehicleConstraints), offsetof(W, mRaycastResults), offsetof(W, mSweepResults), offsetof(W, mHasCachedRaycastHitPlane), sizeof(W));
     Sim sim;
-    if (!sim.create(argv[1], argv[2], argv[3], argv[4])) return 1;
-    const std::vector<uint8_t> data = readFile(argv[5]);
-    const int run = std::atoi(argv[6]);
-    const long long limit = argc > 7 ? std::atoll(argv[7]) : 1LL << 40;
+    if (!sim.create(argv[1], argv[2], argv[3])) return 1;
+    const std::vector<uint8_t> data = readFile(argv[4]);
+    const int run = std::atoi(argv[5]);
+    const long long limit = argc > 6 ? std::atoll(argv[6]) : 1LL << 40;
     const uint8_t* at = data.data();
     const uint8_t* end = at + data.size();
     std::vector<uint64_t> pointers;
@@ -151,5 +151,5 @@ int main(int argc, char** argv) {
         if (substep % 10000 == 0) std::printf("substep %lld ok\n", substep);
     }
     std::printf("verified %lld substeps mismatches %lld stopped at byte %zu of %zu\n", substep, mismatches, static_cast<size_t>(at - data.data()), data.size());
-    return mismatches ? 1 : 0;
+    return mismatches || !substep ? 1 : 0;
 }

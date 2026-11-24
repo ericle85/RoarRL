@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-exe, scene, setup, friction, spawn_path, out_path = sys.argv[1:7]
-late_first_control = len(sys.argv) > 7 and sys.argv[7] == "1"
+scene, setup, friction, spawn_path, out_path = sys.argv[1:6]
+late_first_control = len(sys.argv) > 6 and sys.argv[6] == "1"
 sim_exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "standalone", "closed_loop.exe")
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 code = os.path.join(root, "ROAR_Competition", "competition_code")
@@ -26,7 +26,7 @@ from submission import RoarCompetitionSolution
 
 class Sim:
     def __init__(self):
-        self.process = subprocess.Popen([sim_exe, exe, scene, setup, friction], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.process = subprocess.Popen([sim_exe, scene, setup, friction], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.process.stdin.write(open(spawn_path, "rb").read())
         self.process.stdin.flush()
         self.read()

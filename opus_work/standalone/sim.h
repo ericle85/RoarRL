@@ -29,13 +29,6 @@ using namespace physx;
 
 std::vector<uint8_t> readFile(const char* path);
 
-struct ExeImage {
-    uint8_t* base = nullptr;
-    bool load(const char* path);
-    template <typename F>
-    F at(uint32_t rva) const { return reinterpret_cast<F>(base + rva); }
-};
-
 struct Inputs {
     float rawSteer = 0, rawThrottle = 0, rawBrake = 0;
     bool rawHandbrake = false;
@@ -49,7 +42,6 @@ struct UeTransform {
 };
 
 struct Sim {
-    ExeImage exe;
     PxDefaultAllocator allocator;
     PxDefaultErrorCallback errors;
     PxFoundation* foundation = nullptr;
@@ -74,7 +66,7 @@ struct Sim {
     float rootTranslation[3] = {}, rootRotation[4] = {0, 0, 0, 1};
     float dragCoefficient = 0.15f, chassisWidth = 180.0f, chassisHeight = 140.0f, debugDrag = 0.0f;
 
-    bool create(const char* exePath, const char* scenePath, const char* setupPath, const char* frictionPath);
+    bool create(const char* scenePath, const char* setupPath, const char* frictionPath);
     void updateInputs(float steer, float throttle, float brake, bool handbrake);
     void raycasts();
     void tickVehicle(float dt);

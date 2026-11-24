@@ -1,5 +1,4 @@
 #include "sim.h"
-#include "rvas.inc"
 
 namespace monza {
 
@@ -15,82 +14,38 @@ std::vector<uint8_t> readFile(const char* path) {
     return data;
 }
 
-bool ExeImage::load(const char* path) {
-    HMODULE module = LoadLibraryExA(path, nullptr, DONT_RESOLVE_DLL_REFERENCES);
-    if (!module) return false;
-    base = reinterpret_cast<uint8_t*>(module);
-    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(base + reinterpret_cast<IMAGE_DOS_HEADER*>(base)->e_lfanew);
-    if (reinterpret_cast<uintptr_t>(base) != nt->OptionalHeader.ImageBase) return std::fprintf(stderr, "exe loaded at unexpected base\n"), false;
-    const auto& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
-    for (auto* desc = reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress); desc->Name; ++desc) {
-        const char* name = reinterpret_cast<const char*>(base + desc->Name);
-        if (_strnicmp(name, "api-ms-win-crt", 14) && _stricmp(name, "ucrtbase.dll") && _stricmp(name, "vcruntime140.dll") && _stricmp(name, "kernel32.dll")) continue;
-        HMODULE dependency = LoadLibraryA(name);
-        auto* thunk = reinterpret_cast<IMAGE_THUNK_DATA64*>(base + desc->FirstThunk);
-        auto* lookup = reinterpret_cast<IMAGE_THUNK_DATA64*>(base + (desc->OriginalFirstThunk ? desc->OriginalFirstThunk : desc->FirstThunk));
-        for (; lookup->u1.AddressOfData; ++thunk, ++lookup) {
-            if (lookup->u1.Ordinal & IMAGE_ORDINAL_FLAG64) continue;
-            FARPROC proc = GetProcAddress(dependency, reinterpret_cast<IMAGE_IMPORT_BY_NAME*>(base + lookup->u1.AddressOfData)->Name);
-            DWORD old;
-            VirtualProtect(&thunk->u1.Function, 8, PAGE_READWRITE, &old);
-            thunk->u1.Function = reinterpret_cast<ULONGLONG>(proc);
-            VirtualProtect(&thunk->u1.Function, 8, old, &old);
-        }
-    }
-    const auto& delay = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT];
-    for (auto* desc = reinterpret_cast<uint32_t*>(base + delay.VirtualAddress); desc[1]; desc += 8) {
-        const char* name = reinterpret_cast<const char*>(base + desc[1]);
-        if (_strnicmp(name, "PhysX3", 6) && _strnicmp(name, "PxFoundation", 12) && _strnicmp(name, "PxPvdSDK", 8)) continue;
-        HMODULE dependency = LoadLibraryA(name);
-        if (!dependency || desc[0] != 1) return std::fprintf(stderr, "delay import load failed: %s\n", name), false;
-        auto* thunk = reinterpret_cast<IMAGE_THUNK_DATA64*>(base + desc[3]);
-        auto* lookup = reinterpret_cast<IMAGE_THUNK_DATA64*>(base + desc[4]);
-        for (; lookup->u1.AddressOfData; ++thunk, ++lookup) {
-            FARPROC proc = lookup->u1.Ordinal & IMAGE_ORDINAL_FLAG64
-                ? GetProcAddress(dependency, MAKEINTRESOURCEA(IMAGE_ORDINAL64(lookup->u1.Ordinal)))
-                : GetProcAddress(dependency, reinterpret_cast<IMAGE_IMPORT_BY_NAME*>(base + lookup->u1.AddressOfData)->Name);
-            if (!proc) return std::fprintf(stderr, "delay import resolution failed: %s\n", name), false;
-            DWORD old;
-            if (!VirtualProtect(&thunk->u1.Function, 8, PAGE_READWRITE, &old)) return false;
-            thunk->u1.Function = reinterpret_cast<ULONGLONG>(proc);
-            VirtualProtect(&thunk->u1.Function, 8, old, &old);
-        }
-    }
-    return true;
+using UeAtan2 = float (*)(float, float);
+
+static float tireSmoothing(float k) {
+    return PxMin(1.0f, k - (k * 0.33333f) * k + (k * k) * (k * 0.037037f));
 }
 
-using InitVehicleSdkFn = bool (*)(PxPhysics&, PxSerializationRegistry*);
-using SetBasisVectorsFn = void (*)(const PxVec3&, const PxVec3&);
-using WheelsSimAllocateFn = PxVehicleWheelsSimData* (*)(PxU32);
-using WheelsSimFreeFn = void (*)(PxVehicleWheelsSimData*);
-using Drive4WAllocateFn = PxVehicleDrive4W* (*)(PxU32);
-using Drive4WSetupFn = void (*)(PxVehicleDrive4W*, PxPhysics*, PxRigidDynamic*, const PxVehicleWheelsSimData&, const PxVehicleDriveSimData4W&, PxU32);
-using Drive4WRestStateFn = void (*)(PxVehicleDrive4W*);
-using SetTireShaderFn = void (*)(PxVehicleWheelsDynData*, PxVehicleComputeTireForce);
-using SetTireShaderDataFn = void (*)(PxVehicleWheelsDynData*, PxU32, const void*);
-using FrictionAllocateFn = PxVehicleDrivableSurfaceToTireFrictionPairs* (*)(PxU32, PxU32);
-using FrictionSetupFn = void (*)(PxVehicleDrivableSurfaceToTireFrictionPairs*, PxU32, PxU32, const PxMaterial**, const PxVehicleDrivableSurfaceType*);
-using FrictionSetPairFn = void (*)(PxVehicleDrivableSurfaceToTireFrictionPairs*, PxU32, PxU32, PxReal);
-using GetTireDataFn = const PxVehicleTireData& (*)(const PxVehicleWheelsSimData*, PxU32);
-using ForwardSpeedFn = PxReal (*)(const PxVehicleWheels*);
-using RaycastsFn = void (*)(PxBatchQuery*, PxU32, PxVehicleWheels**, PxU32, PxRaycastQueryResult*, const bool*);
-using UpdatesFn = void (*)(PxReal, const PxVec3&, const PxVehicleDrivableSurfaceToTireFrictionPairs&, PxU32, PxVehicleWheels**, PxVehicleWheelQueryResult*, PxVehicleConcurrentUpdateData*);
-using SmoothFn = void (*)(const PxVehiclePadSmoothingData&, const PxFixedSizeLookupTable<8>&, const PxVehicleDrive4WRawInputData&, PxReal, bool, PxVehicleDrive4W&);
-using UeTireForce = void (*)(const void*, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32&, PxF32&, PxF32&, PxF32&);
-using UeForwardVector = void* (*)(const void*, float*);
-using UeAtan2 = float (*)(float, float);
-static UeTireForce ueTireForce = nullptr;
-
-static void tireShader(const void* shaderData, const PxF32 tireFriction, const PxF32 longSlip, const PxF32 latSlip, const PxF32, const PxF32 wheelOmega,
-                       const PxF32 wheelRadius, const PxF32 recipWheelRadius, const PxF32 restTireLoad, const PxF32 normalisedTireLoad, const PxF32 tireLoad,
-                       const PxF32 gravity, const PxF32 recipGravity, PxF32& wheelTorque, PxF32& tireLongForceMag, PxF32& tireLatForceMag, PxF32& tireAlignMoment) {
-    float torque = 0.0f, longForce = 0.0f, latForce = 0.0f, dummy = 0.0f;
-    ueTireForce(shaderData, tireFriction, longSlip, latSlip, 0.0f, wheelOmega, wheelRadius, recipWheelRadius, restTireLoad, normalisedTireLoad, tireLoad,
-                gravity, recipGravity, torque, longForce, latForce, dummy);
-    wheelTorque = torque;
-    tireLongForceMag = longForce;
-    tireLatForceMag = latForce;
-    (void)tireAlignMoment;
+static void tireShader(const void* shaderData, const PxF32 tireFriction, const PxF32 longSlip, const PxF32 latSlip, const PxF32, const PxF32,
+                       const PxF32 wheelRadius, const PxF32, const PxF32 restTireLoad, const PxF32 normalisedTireLoad, const PxF32 tireLoad,
+                       const PxF32 gravity, const PxF32 recipGravity, PxF32& wheelTorque, PxF32& tireLongForceMag, PxF32& tireLatForceMag, PxF32&) {
+    wheelTorque = 0.0f;
+    tireLongForceMag = 0.0f;
+    tireLatForceMag = 0.0f;
+    if (PxAbs(latSlip) <= 1.e-8f && PxAbs(longSlip) <= 1.e-8f) return;
+    const auto& tireData = *static_cast<const PxVehicleTireData*>(shaderData);
+    const PxF32 latStiff = restTireLoad * tireData.mLatStiffY * tireSmoothing(normalisedTireLoad * 3.0f / tireData.mLatStiffX);
+    const PxF32 longStiff = tireData.mLongitudinalStiffnessPerUnitGravity * gravity;
+    const PxF32 recipLongStiff = tireData.getRecipLongitudinalStiffnessPerUnitGravity() * recipGravity;
+    const PxF32 effectiveSlip = PxTan(latSlip);
+    const PxF32 lateral = latStiff * effectiveSlip;
+    const PxF32 longitudinalSlip = longStiff * longSlip;
+    const PxF32 k = PxSqrt(lateral * lateral + longitudinalSlip * longitudinalSlip) * (1.0f / (tireFriction * tireLoad));
+    const PxF32 force = tireSmoothing(k);
+    PxF32 nu = 1.0f;
+    if (k <= 2.0f * PxPi) {
+        const PxF32 ratio = latStiff * recipLongStiff;
+        nu = 0.5f * (1.0f + ratio - (1.0f - ratio) * PxCos(k * 0.5f));
+    }
+    const PxF32 fzero = tireFriction * tireLoad / PxSqrt(longSlip * longSlip + nu * effectiveSlip * nu * effectiveSlip);
+    const PxF32 longitudinal = longSlip * force * fzero;
+    wheelTorque = -longitudinal * wheelRadius;
+    tireLongForceMag = longitudinal;
+    tireLatForceMag = -((nu * effectiveSlip) * force * fzero);
 }
 
 static constexpr uint32_t EPDF_SimpleCollision = 0x0001, EPDF_ComplexCollision = 0x0002, EPDF_CCD = 0x0004, EPDF_ContactNotify = 0x0008,
@@ -135,16 +90,14 @@ static PxMaterial* materialWithFriction(PxPhysics& physics, float friction) {
     return nullptr;
 }
 
-bool Sim::create(const char* exePath, const char* scenePath, const char* setupPath, const char* frictionPath) {
-    if (!exe.load(exePath)) return std::fprintf(stderr, "exe load failed\n"), false;
-    ueTireForce = exe.at<UeTireForce>(rvaUeTireForce);
+bool Sim::create(const char* scenePath, const char* setupPath, const char* frictionPath) {
     foundation = PxCreateFoundation(PX_FOUNDATION_VERSION, allocator, errors);
     PxTolerancesScale scale;
     scale.length = 100.0f;
     scale.speed = 1000.0f;
     physics = PxCreatePhysics(PX_PHYSICS_VERSION, *foundation, scale, false, nullptr);
-    if (!physics || !exe.at<InitVehicleSdkFn>(rvaInitVehicleSdk)(*physics, nullptr)) return std::fprintf(stderr, "physics init failed\n"), false;
-    exe.at<SetBasisVectorsFn>(rvaSetBasisVectors)(PxVec3(0, 0, 1), PxVec3(1, 0, 0));
+    if (!physics || !PxInitVehicleSDK(*physics, nullptr)) return std::fprintf(stderr, "physics init failed\n"), false;
+    PxVehicleSetBasisVectors(PxVec3(0, 0, 1), PxVec3(1, 0, 0));
     dispatcher = PxDefaultCpuDispatcherCreate(0);
     PxSceneDesc desc(physics->getTolerancesScale());
     desc.gravity = PxVec3(0, 0, -980.0f);
@@ -174,7 +127,7 @@ bool Sim::create(const char* exePath, const char* scenePath, const char* setupPa
         sizes[5] != sizeof(PxVehicleDriveSimData4W) || sizes[6] != PxVehicleTypes::eDRIVE4W)
         return std::fprintf(stderr, "setup layout mismatch\n"), false;
     const uint8_t* at = setup.data() + sizeof(sizes);
-    PxVehicleWheelsSimData* wheels = exe.at<WheelsSimAllocateFn>(rvaWheelsSimAllocate)(4);
+    PxVehicleWheelsSimData* wheels = PxVehicleWheelsSimData::allocate(4);
     PxVehicleWheels4SimData* wheels4 = wheels->mWheels4SimData;
     PxVehicleAntiRollBarData* antiRoll = wheels->mAntiRollBars;
     const PxU32 antiRollCapacity = wheels->mNbAntiRollBars4;
@@ -189,13 +142,13 @@ bool Sim::create(const char* exePath, const char* scenePath, const char* setupPa
     at += sizes[3] * 2 * sizeof(PxVehicleAntiRollBarData);
     PxVehicleDriveSimData4W drive;
     std::memcpy(&drive, at, sizeof(drive));
-    vehicle = exe.at<Drive4WAllocateFn>(rvaDrive4WAllocate)(4);
-    exe.at<Drive4WSetupFn>(rvaDrive4WSetup)(vehicle, physics, actor, *wheels, drive, 0);
-    exe.at<Drive4WRestStateFn>(rvaDrive4WRestState)(vehicle);
-    exe.at<WheelsSimFreeFn>(rvaWheelsSimFree)(wheels);
+    vehicle = PxVehicleDrive4W::allocate(4);
+    vehicle->setup(physics, actor, *wheels, drive, 0);
+    vehicle->setToRestState();
+    wheels->free();
     vehicle->mDriveDynData.setUseAutoGears(true);
-    exe.at<SetTireShaderFn>(rvaSetTireShader)(&vehicle->mWheelsDynData, tireShader);
-    for (PxU32 i = 0; i < 4; ++i) exe.at<SetTireShaderDataFn>(rvaSetTireShaderData)(&vehicle->mWheelsDynData, i, &exe.at<GetTireDataFn>(rvaGetTireData)(&vehicle->mWheelsSimData, i));
+    vehicle->mWheelsDynData.setTireForceShaderFunction(tireShader);
+    for (PxU32 i = 0; i < 4; ++i) vehicle->mWheelsDynData.setTireForceShaderData(i, &vehicle->mWheelsSimData.getTireData(i));
 
     PxBatchQueryDesc query(4, 0, 0);
     query.queryMemory.userRaycastResultBuffer = raycastResults;
@@ -213,8 +166,8 @@ bool Sim::create(const char* exePath, const char* scenePath, const char* setupPa
     PxVehicleDrivableSurfaceType types[2];
     types[0].mType = 0;
     types[1].mType = 1;
-    frictionPairs = exe.at<FrictionAllocateFn>(rvaFrictionAllocate)(2, 2);
-    exe.at<FrictionSetupFn>(rvaFrictionSetup)(frictionPairs, 2, 2, materials, types);
+    frictionPairs = PxVehicleDrivableSurfaceToTireFrictionPairs::allocate(2, 2);
+    frictionPairs->setup(2, 2, materials, types);
     FILE* friction = std::fopen(frictionPath, "r");
     if (!friction) return std::fprintf(stderr, "friction table missing\n"), false;
     char line[1024];
@@ -225,8 +178,8 @@ bool Sim::create(const char* exePath, const char* scenePath, const char* setupPa
         char* next = nullptr;
         const float t0 = std::strtof(pairs + 7, &next);
         const float t1 = std::strtof(next, nullptr);
-        exe.at<FrictionSetPairFn>(rvaFrictionSetPair)(frictionPairs, m, 0, t0);
-        exe.at<FrictionSetPairFn>(rvaFrictionSetPair)(frictionPairs, m, 1, t1);
+        frictionPairs->setTypePairFriction(m, 0, t0);
+        frictionPairs->setTypePairFriction(m, 1, t1);
     }
     std::fclose(friction);
     collection->release();
@@ -249,7 +202,7 @@ void Sim::updateInputs(float steer, float throttle, float brake, bool handbrake)
 
 void Sim::raycasts() {
     PxVehicleWheels* vehicles[1] = {vehicle};
-    exe.at<RaycastsFn>(rvaRaycasts)(batch, 1, vehicles, 4, raycastResults, nullptr);
+    PxVehicleSuspensionRaycasts(batch, 1, vehicles, 4, raycastResults, nullptr);
 }
 
 void Sim::tickVehicle(float dt) {
@@ -262,17 +215,33 @@ void Sim::tickVehicle(float dt) {
     const float keys[4][2] = {{0.0f, 1.0f}, {20.0f, 0.9f}, {60.0f, 0.8f}, {120.0f, 0.7f}};
     for (const auto& key : keys) steerTable.addPair(key[0] * 27.77777862548828f, key[1]);
     const PxVehiclePadSmoothingData smoothing = {{6.0f, 6.0f, 12.0f, 2.5f, 2.5f}, {10.0f, 10.0f, 12.0f, 5.0f, 5.0f}};
-    exe.at<SmoothFn>(rvaSmooth)(smoothing, steerTable, raw, dt, false, *vehicle);
+    PxVehicleDrive4WSmoothAnalogRawInputsAndSetAnalogInputs(smoothing, steerTable, raw, dt, false, *vehicle);
     updateDrag();
+}
+
+static void ueForwardVector(const float* rotation, float* forward) {
+    const __m128 q = _mm_loadu_ps(rotation);
+    const __m128 axis = _mm_set_ps(0.f, 0.f, 0.f, 1.f);
+    const auto cross = [](__m128 a, __m128 b) {
+        const __m128 ayzx = _mm_shuffle_ps(a, a, _MM_SHUFFLE(3, 0, 2, 1));
+        const __m128 azxy = _mm_shuffle_ps(a, a, _MM_SHUFFLE(3, 1, 0, 2));
+        const __m128 byzx = _mm_shuffle_ps(b, b, _MM_SHUFFLE(3, 0, 2, 1));
+        const __m128 bzxy = _mm_shuffle_ps(b, b, _MM_SHUFFLE(3, 1, 0, 2));
+        return _mm_sub_ps(_mm_mul_ps(ayzx, bzxy), _mm_mul_ps(azxy, byzx));
+    };
+    const __m128 c = cross(q, axis);
+    const __m128 t = _mm_add_ps(c, c);
+    const __m128 result = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(q, q, _MM_SHUFFLE(3, 3, 3, 3)), t), axis), cross(q, t));
+    alignas(16) float values[4];
+    _mm_store_ps(values, result);
+    std::memcpy(forward, values, 3 * sizeof(float));
 }
 
 void Sim::updateDrag() {
     const float speed = forwardSpeed();
     if (!(speed > 1.0f || speed < -1.0f)) return;
-    alignas(16) uint8_t fakeComponent[512] = {};
-    std::memcpy(fakeComponent + 448, &component, sizeof(component));
     float forward[3] = {};
-    exe.at<UeForwardVector>(rvaUeForwardVector)(fakeComponent, forward);
+    ueForwardVector(component.rotation, forward);
     const float speedSquared = speed > 0.0f ? speed * speed : -speed * speed;
     const float area = chassisHeight * chassisWidth;
     const float speedDrag = (speedSquared * 6.25e-7f) * dragCoefficient;
@@ -281,11 +250,11 @@ void Sim::updateDrag() {
     actor->addForce(PxVec3(-forward[0] * drag, -forward[1] * drag, -forward[2] * drag), PxForceMode::eFORCE, true);
 }
 
-float Sim::forwardSpeed() const { return exe.at<ForwardSpeedFn>(rvaForwardSpeed)(vehicle); }
+float Sim::forwardSpeed() const { return vehicle->computeForwardSpeed(); }
 
 void Sim::vehicleUpdate(float dt) {
     PxVehicleWheels* vehicles[1] = {vehicle};
-    exe.at<UpdatesFn>(rvaUpdates)(dt, scene->getGravity(), *frictionPairs, 1, vehicles, queryResults, nullptr);
+    PxVehicleUpdates(dt, scene->getGravity(), *frictionPairs, 1, vehicles, queryResults, nullptr);
 }
 
 void Sim::simulate(float dt, bool lastSubstep) {
@@ -319,6 +288,28 @@ static float normalizeAxis(float angle) {
     const float wound = std::fmod(angle, 360.0f);
     const float positive = wound < 0.0f ? wound + 360.0f : wound;
     return positive > 180.0f ? positive - 360.0f : positive;
+}
+
+static float ueAtan2(float y, float x) {
+    const float absX = std::fabs(x), absY = std::fabs(y);
+    const bool yAbsBigger = absY > absX;
+    float t0 = yAbsBigger ? absY : absX;
+    const float t1 = yAbsBigger ? absX : absY;
+    if (t0 == 0.f) return 0.f;
+    float t3 = t1 / t0;
+    const float t4 = t3 * t3;
+    t0 = 7.2128853633444123e-03f;
+    t0 = t0 * t4 - 3.5059680836411644e-02f;
+    t0 = t0 * t4 + 8.1675882859940430e-02f;
+    t0 = t0 * t4 - 1.3374657325451267e-01f;
+    t0 = t0 * t4 + 1.9856563505717162e-01f;
+    t0 = t0 * t4 - 3.3324998579202170e-01f;
+    t0 = t0 * t4 + 1.0f;
+    t3 = t0 * t3;
+    const float pi = 3.1415926535897932f;
+    t3 = yAbsBigger ? 0.5f * pi - t3 : t3;
+    t3 = x < 0.f ? pi - t3 : t3;
+    return y < 0.f ? -t3 : t3;
 }
 
 static void quatToRotator(UeAtan2 atan2, const float* q, float* rotator) {
@@ -435,13 +426,13 @@ void Sim::initComponent(const float* captured) {
     quatMultiply(inverseQuat, captured, rootRotation);
     std::memcpy(component.rotation, captured, sizeof(component));
     std::memcpy(cachedQuat, component.rotation, sizeof(cachedQuat));
-    quatToRotator(exe.at<UeAtan2>(rvaUeAtan2), component.rotation, relativeRotation);
+    quatToRotator(ueAtan2, component.rotation, relativeRotation);
     std::memcpy(cachedRotator, relativeRotation, sizeof(cachedRotator));
 }
 
 void Sim::syncComponent() {
     if (actor->isSleeping()) return;
-    const UeAtan2 atan2 = exe.at<UeAtan2>(rvaUeAtan2);
+    const UeAtan2 atan2 = ueAtan2;
     const PxTransform pose = actor->getGlobalPose();
     const PxVec3 target = rotate(pose.q, PxVec3(rootTranslation[0], rootTranslation[1], rootTranslation[2])) + pose.p;
     const float goal[3] = {target.x, target.y, target.z};
@@ -478,6 +469,6 @@ void Sim::syncComponent() {
     std::memcpy(component.rotation, cachedQuat, sizeof(cachedQuat));
 }
 
-void Sim::componentRotator(float* rotator) { quatToRotator(exe.at<UeAtan2>(rvaUeAtan2), component.rotation, rotator); }
+void Sim::componentRotator(float* rotator) { quatToRotator(ueAtan2, component.rotation, rotator); }
 
 }
