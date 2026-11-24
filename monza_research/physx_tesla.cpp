@@ -49,9 +49,14 @@ int main() {
     auto clutch = gVehicle4W->mDriveSimData.getClutchData();
     clutch.mStrength = clutchStrength;
     gVehicle4W->mDriveSimData.setClutchData(clutch);
+    gVehicle4W->mWheelsSimData.setSubStepCount(5.0f, 3, 1);
+    gVehicle4W->mWheelsSimData.setMinLongSlipDenominator(4.0f);
     for (PxU32 i = 0; i < 4; ++i) {
         auto wheel = gVehicle4W->mWheelsSimData.getWheelData(i);
         wheel.mRadius = radius / 100.0f;
+        wheel.mWidth = 0.12f;
+        wheel.mMass = 20.0f;
+        wheel.mMOI = 0.5f * wheel.mMass * wheel.mRadius * wheel.mRadius;
         wheel.mDampingRate = damping;
         wheel.mMaxSteer = i < 2 ? steer * PxPi / 180.0f : 0.0f;
         wheel.mMaxBrakeTorque = brake;
@@ -65,6 +70,10 @@ int main() {
         gFrictionPairs->setTypePairFriction(0, tire.mType, friction);
         auto suspension = gVehicle4W->mWheelsSimData.getSuspensionData(i);
         suspension.mSprungMass *= mass / oldMass;
+        suspension.mMaxCompression = 0.075f;
+        suspension.mMaxDroop = 0.075f;
+        suspension.mSpringStrength = 9.5f * 9.5f * suspension.mSprungMass;
+        suspension.mSpringDamperRate = 2.0f * 9.5f * suspension.mSprungMass;
         gVehicle4W->mWheelsSimData.setSuspensionData(i, suspension);
     }
     gVehicle4W->mDriveDynData.forceGearChange(PxVehicleGearsData::eFIRST);
