@@ -1,0 +1,97 @@
+{
+  "simulator": "original unmodified Monza CARLA package; CARLA 0.9.12-dirty; client 0.9.12",
+  "runner_completion": {
+    "ticks": 6555,
+    "simulated_seconds": 327.70000000004046,
+    "progress_last_sampled": 8319,
+    "lap_waypoints": 2775,
+    "major_collision_respawn_events": [],
+    "sampled_collision_impulse_max": 0.0
+  },
+  "memory_capture": {
+    "raw_rows": 10674,
+    "rows_with_four_valid_hits_and_finite_friction": 3328,
+    "discarded_rows": 7346,
+    "discarded_reason": "the four-wheel hit-count/query checks or finite-value check failed; the cause of each rejected read is not established",
+    "candidate_vehicle_pointer_count": 1,
+    "actor_pointer_count": 1,
+    "wheel4_pointer_count": 1,
+    "successful_samples_all_four_wheels_hit": true,
+    "successful_sample_hit_counts": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "successful_sample_query_types": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "successful_sample_friction_min": 2.450000047683716,
+    "successful_sample_friction_max": 2.450000047683716,
+    "sample_frames_first_last": [
+      24695,
+      31250
+    ],
+    "sample_elapsed_seconds_first_last": [
+      344.5384312197566,
+      672.2884361036122
+    ],
+    "progress_estimate_method": "nearest runner post-step record after aligning first successful memory sample with first runner trace sample by relative elapsed time; not a frame-exact progress measurement",
+    "estimated_progress_min_max": [
+      0,
+      8319
+    ],
+    "progress_bins_250_waypoints_covered": 34,
+    "lap_bin_sample_counts": {
+      "0": 1143,
+      "1": 1035,
+      "2": 1150
+    },
+    "samples_with_nearest_runner_speed_over_1_m_s": 3302,
+    "unique_sampled_actor_origin_positions_rounded_1mm": 3187,
+    "wheel_hit_distance_cm_min_max": [
+      79.32115936279297,
+      83.6172866821289
+    ],
+    "all_hit_plane_normals": [
+      [
+        0.0,
+        0.0,
+        0.9999999403953552
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "limitations": [
+      "sampled points only; no claim that every Monza surface location uses 2.45",
+      "hit planes and hit distances do not identify the physical-material asset",
+      "snapshot frame is bracketed before and after each read and wheel/pose memory is double-read; this rejects frame changes during the read but does not guarantee every PhysX worker update is atomic",
+      "progress is estimated from relative elapsed times, not an in-run synchronized CARLA waypoint record"
+    ]
+  },
+  "api_surface": {
+    "tire_friction_scale_api_from_prior_same-default-vehicle-capture": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "api_value_is_not_surface_pair_friction": true
+  },
+  "reproduction": {
+    "sampler": "sample_live.py",
+    "runner_wrapper": "run_friction3.py",
+    "trace": "friction_trace.jsonl",
+    "run_trace": "run_trace.json"
+  },
+  "digests": {
+    "ROAR_Competition/competition_code/submission.py": "8b5bfd3bb47bcfce7df8e73b26f9dba9141f0cb13c7efa899689a917d9461d3e",
+    "ROAR_Competition/competition_code/competition_runner.py": "b28fe8b9e0f7cc7411f9d64a23a340feb2dac8213a0e9f12d0e42d24980b020f"
+  }
+}

@@ -1,0 +1,427 @@
+{
+  "tick": {
+    "port": 2023,
+    "synchronous_mode": true,
+    "fixed_delta_seconds": 0.05,
+    "frame_returned_by_tick": 1010,
+    "snapshot_frame": 1010,
+    "elapsed_seconds": 4.5063603557646275,
+    "delta_seconds": 0.05000000074505806,
+    "actor_id": 2,
+    "transform": {
+      "location_m": [
+        -284.7003173828125,
+        -394.17376708984375,
+        0.0015777206281200051
+      ],
+      "rotation_deg": [
+        0.017382830381393433,
+        -110.00064086914062,
+        1.5109460036910605e-05
+      ]
+    },
+    "mass_kg": 1845.0,
+    "center_of_mass_m": [
+      0.44999998807907104,
+      0.0,
+      -0.29999998211860657
+    ],
+    "engine_moi": 1.0,
+    "wheel_values": [
+      {
+        "radius_api": 37.0,
+        "max_steer_angle_deg": 69.99999237060547,
+        "damping_rate_api": 0.25,
+        "max_brake_torque_api": 1500.0,
+        "lat_stiff_max_load": 3.0,
+        "lat_stiff_value": 20.0,
+        "long_stiff_value": 3000.0,
+        "tire_friction_api": 3.5
+      },
+      {
+        "radius_api": 37.0,
+        "max_steer_angle_deg": 69.99999237060547,
+        "damping_rate_api": 0.25,
+        "max_brake_torque_api": 1500.0,
+        "lat_stiff_max_load": 3.0,
+        "lat_stiff_value": 20.0,
+        "long_stiff_value": 3000.0,
+        "tire_friction_api": 3.5
+      },
+      {
+        "radius_api": 37.0,
+        "max_steer_angle_deg": 0.0,
+        "damping_rate_api": 0.25,
+        "max_brake_torque_api": 1500.0,
+        "lat_stiff_max_load": 3.0,
+        "lat_stiff_value": 20.0,
+        "long_stiff_value": 3000.0,
+        "tire_friction_api": 3.5
+      },
+      {
+        "radius_api": 37.0,
+        "max_steer_angle_deg": 0.0,
+        "damping_rate_api": 0.25,
+        "max_brake_torque_api": 1500.0,
+        "lat_stiff_max_load": 3.0,
+        "lat_stiff_value": 20.0,
+        "long_stiff_value": 3000.0,
+        "tire_friction_api": 3.5
+      }
+    ]
+  },
+  "memory_read": {
+    "process_id_ephemeral": 32,
+    "vehicle_address_ephemeral": "0xf801a80",
+    "actor_pointer_ephemeral": "0x3daa6670",
+    "pdb_vtable": "0x1483704c0",
+    "candidate_type_byte": 0,
+    "actor_core_source_layout": "PxVehicle::mActor at +160 is NpRigidDynamic; UE-pinned PhysX source layout from NpRigidBodyTemplate/ScbBody/ScBodyCore/PxvDynamics gives Scb::Body at actor +96, BodyCore at +32, PxsBodyCore at +16, and body2Actor PxTransform at PxsBodyCore +32. PxTransform stores quaternion then position.",
+    "body2world_quaternion_xyzw": [
+      -0.0001243082369910553,
+      -8.688111847732216e-05,
+      -0.8191550970077515,
+      0.5735721588134766
+    ],
+    "body2world_position_cm_xyz": [
+      -28481.53125,
+      -39448.94921875,
+      41.37462615966797
+    ],
+    "body2world_pose_read_twice_identical": true,
+    "body2actor_quaternion_xyzw": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "body2actor_position_cm_xyz": [
+      33.61036682128906,
+      -0.006364868022501469,
+      41.206695556640625
+    ],
+    "body2actor_pose_read_twice_identical": true,
+    "inverse_mass_kg_inverse": 0.0005420054076239467,
+    "mass_from_live_physx_kg": 1845.0000423128959,
+    "inverse_mass_space_inertia_kg_cm2_inverse": [
+      1.6139591707542422e-07,
+      3.5363569850233034e-08,
+      3.215864552430503e-08
+    ],
+    "mass_space_inertia_tensor_diagonal_kg_cm2": [
+      6195943.603286295,
+      28277688.14729575,
+      31095837.019759268
+    ],
+    "mass_space_inertia_tensor_diagonal_kg_m2": [
+      619.5943603286295,
+      2827.768814729575,
+      3109.583701975927
+    ],
+    "wheels4_sim_data_pointer_ephemeral": "0xf801de0",
+    "wheel4_size_bytes": 944,
+    "read_twice_identical": true,
+    "wheel_centers_relative_to_com": [
+      {
+        "wheel": "front_left",
+        "offset_from_com_cm_xyz": [
+          128.21363830566406,
+          -70.98548126220703,
+          -4.391208648681641
+        ]
+      },
+      {
+        "wheel": "front_right",
+        "offset_from_com_cm_xyz": [
+          128.21363830566406,
+          70.99822235107422,
+          -4.391197204589844
+        ]
+      },
+      {
+        "wheel": "rear_left",
+        "offset_from_com_cm_xyz": [
+          -172.25083923339844,
+          -70.98548126220703,
+          -4.391197204589844
+        ]
+      },
+      {
+        "wheel": "rear_right",
+        "offset_from_com_cm_xyz": [
+          -172.25083923339844,
+          70.99822235107422,
+          -4.3911285400390625
+        ]
+      }
+    ],
+    "wheel_data": [
+      {
+        "wheel": "front_left",
+        "radius_cm": 37.0,
+        "width_cm": 12.0,
+        "mass_kg": 20.0,
+        "moi_kg_cm2": 13690.0,
+        "damping_physx": 2500.0,
+        "brake_torque_kg_cm2_s2": 15000000.0,
+        "handbrake_torque_kg_cm2_s2": 0.0,
+        "max_steer_rad": 1.2217304706573486
+      },
+      {
+        "wheel": "front_right",
+        "radius_cm": 37.0,
+        "width_cm": 12.0,
+        "mass_kg": 20.0,
+        "moi_kg_cm2": 13690.0,
+        "damping_physx": 2500.0,
+        "brake_torque_kg_cm2_s2": 15000000.0,
+        "handbrake_torque_kg_cm2_s2": 0.0,
+        "max_steer_rad": 1.2217304706573486
+      },
+      {
+        "wheel": "rear_left",
+        "radius_cm": 37.0,
+        "width_cm": 12.0,
+        "mass_kg": 20.0,
+        "moi_kg_cm2": 13690.0,
+        "damping_physx": 2500.0,
+        "brake_torque_kg_cm2_s2": 15000000.0,
+        "handbrake_torque_kg_cm2_s2": 30000000.0,
+        "max_steer_rad": 0.0
+      },
+      {
+        "wheel": "rear_right",
+        "radius_cm": 37.0,
+        "width_cm": 12.0,
+        "mass_kg": 20.0,
+        "moi_kg_cm2": 13690.0,
+        "damping_physx": 2500.0,
+        "brake_torque_kg_cm2_s2": 15000000.0,
+        "handbrake_torque_kg_cm2_s2": 30000000.0,
+        "max_steer_rad": 0.0
+      }
+    ],
+    "suspension_data": [
+      {
+        "wheel": "front_left",
+        "spring_strength_kg_s2": 47732.671875,
+        "spring_damper_rate_kg_s": 10048.9833984375,
+        "max_compression_cm": 7.5,
+        "max_droop_cm": 7.5,
+        "sprung_mass_kg": 528.8938598632812,
+        "camber_at_rest_rad": 0.0,
+        "camber_at_max_compression_rad": 0.0,
+        "camber_at_max_droop_rad": 0.0
+      },
+      {
+        "wheel": "front_right",
+        "spring_strength_kg_s2": 47725.203125,
+        "spring_damper_rate_kg_s": 10047.4111328125,
+        "max_compression_cm": 7.5,
+        "max_droop_cm": 7.5,
+        "sprung_mass_kg": 528.8110961914062,
+        "camber_at_rest_rad": 0.0,
+        "camber_at_max_compression_rad": 0.0,
+        "camber_at_max_droop_rad": 0.0
+      },
+      {
+        "wheel": "rear_left",
+        "spring_strength_kg_s2": 35530.41796875,
+        "spring_damper_rate_kg_s": 7480.087890625,
+        "max_compression_cm": 7.5,
+        "max_droop_cm": 7.5,
+        "sprung_mass_kg": 393.6888427734375,
+        "camber_at_rest_rad": 0.0,
+        "camber_at_max_compression_rad": 0.0,
+        "camber_at_max_droop_rad": 0.0
+      },
+      {
+        "wheel": "rear_right",
+        "spring_strength_kg_s2": 35522.94140625,
+        "spring_damper_rate_kg_s": 7478.5146484375,
+        "max_compression_cm": 7.5,
+        "max_droop_cm": 7.5,
+        "sprung_mass_kg": 393.60601806640625,
+        "camber_at_rest_rad": 0.0,
+        "camber_at_max_compression_rad": 0.0,
+        "camber_at_max_droop_rad": 0.0
+      }
+    ],
+    "tire_data": [
+      {
+        "wheel": "front_left",
+        "lat_stiff_max_load": 3.0,
+        "lat_stiff_value": 20.0,
+        "long_stiff_value": 3000.0,
+        "camber_stiff_value": 5.729578018188477,
+        "friction_vs_slip_graph": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.10000000149011612,
+            1.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ],
+        "tire_type": 1
+      },
+      {
+        "wheel": "front_right",
+        "lat_stiff_max_load": 3.0,
+        "lat_stiff_value": 20.0,
+        "long_stiff_value": 3000.0,
+        "camber_stiff_value": 5.729578018188477,
+        "friction_vs_slip_graph": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.10000000149011612,
+            1.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ],
+        "tire_type": 1
+      },
+      {
+        "wheel": "rear_left",
+        "lat_stiff_max_load": 3.0,
+        "lat_stiff_value": 20.0,
+        "long_stiff_value": 3000.0,
+        "camber_stiff_value": 5.729578018188477,
+        "friction_vs_slip_graph": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.10000000149011612,
+            1.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ],
+        "tire_type": 1
+      },
+      {
+        "wheel": "rear_right",
+        "lat_stiff_max_load": 3.0,
+        "lat_stiff_value": 20.0,
+        "long_stiff_value": 3000.0,
+        "camber_stiff_value": 5.729578018188477,
+        "friction_vs_slip_graph": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.10000000149011612,
+            1.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ],
+        "tire_type": 1
+      }
+    ]
+  },
+  "source_frames": {
+    "memory_offsets_frame": "Monza UE4/CARLA left-handed local vehicle frame, X-forward, Y-right, Z-up; units cm.",
+    "roar_frame_conversion": "ROAR is right-handed; convert local vectors with (X, -Y, Z).",
+    "up_axis": [
+      0,
+      0,
+      1
+    ],
+    "forward_axis": [
+      1,
+      0,
+      0
+    ],
+    "centered_wheel_offsets": "PxVehicle mWheelCentreOffsets are relative to the directly memory-read body2Actor/COM pose. Quaternion is identity at this paused tick.",
+    "root_local_positions_from_live_memory_carla_cm": [
+      [
+        161.82400512695312,
+        -70.99184613022953,
+        36.815486907958984
+      ],
+      [
+        161.82400512695312,
+        70.99185748305172,
+        36.81549835205078
+      ],
+      [
+        -138.64047241210938,
+        -70.99184613022953,
+        36.81549835205078
+      ],
+      [
+        -138.64047241210938,
+        70.99185748305172,
+        36.81556701660156
+      ]
+    ],
+    "root_local_positions_from_live_memory_roar_cm": [
+      [
+        161.82400512695312,
+        70.99184613022953,
+        36.815486907958984
+      ],
+      [
+        161.82400512695312,
+        -70.99185748305172,
+        36.81549835205078
+      ],
+      [
+        -138.64047241210938,
+        70.99184613022953,
+        36.81549835205078
+      ],
+      [
+        -138.64047241210938,
+        -70.99185748305172,
+        36.81556701660156
+      ]
+    ],
+    "com_offsets_roar_cm": [
+      [
+        128.21363830566406,
+        70.98548126220703,
+        -4.391208648681641
+      ],
+      [
+        128.21363830566406,
+        -70.99822235107422,
+        -4.391197204589844
+      ],
+      [
+        -172.25083923339844,
+        70.98548126220703,
+        -4.391197204589844
+      ],
+      [
+        -172.25083923339844,
+        -70.99822235107422,
+        -4.3911285400390625
+      ]
+    ],
+    "physics_control_com_minus_memory_com_cm": [
+      11.389631986618042,
+      0.006364868022501469,
+      -71.20669376850128
+    ]
+  }
+}

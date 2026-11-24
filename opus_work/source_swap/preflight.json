@@ -1,0 +1,16 @@
+{
+  "exe_sha256": "33c07e801ce8f32599934fdf33511fd121cc8463029e8fa9b1eb5ccd74c45e0e",
+  "pdb_sha256": "b0846679b45b44235b9fa792567e6704ffe60cd4ec044ca100a703666479530c",
+  "source_sha256": "0eb82da7a2c493cb8eb405222bab329fef28d10d0cdb9c9450bbbb5a17f4edfc",
+  "symbol": "?UpdateDrag@UWheeledVehicleMovementComponent@@UEAAXM@Z",
+  "pdb_section_offset": 12173856,
+  "preferred_image_base": "0x140000000",
+  "rva": "0xb9d220",
+  "preferred_va": "0x140b9d220",
+  "entry_bytes": "40534883ec504883b9d001000000488b",
+  "source_calls_update_drag_from_tick_vehicle": true,
+  "source_applies_drag_via_body_instance_add_force": true,
+  "replacement_built": true,
+  "runtime_injection_attempted": true,
+  "runtime_invocation_verified": true
+}

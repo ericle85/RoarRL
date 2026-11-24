@@ -1,0 +1,161 @@
+{
+  "capture_date": "2026-11-24",
+  "simulator": "original unmodified Monza CARLA package; CARLA 0.9.12-dirty; client 0.9.12",
+  "submission_sha256": "8b5bfd3bb47bcfce7df8e73b26f9dba9141f0cb13c7efa899689a917d9461d3e",
+  "runner_sha256": "b28fe8b9e0f7cc7411f9d64a23a340feb2dac8213a0e9f12d0e42d24980b020f",
+  "port": 3213,
+  "headless_camera_omitted": true,
+  "control_steps_seconds": [
+    0.05,
+    0.005
+  ],
+  "lap_waypoint_count": 2775,
+  "target_total_waypoint_count": 8325,
+  "observed_final_progress_index": 8319,
+  "lap_completion": true,
+  "ticks": 6551,
+  "simulated_elapsed_seconds": 327.55000000004185,
+  "first_record_sim_time": 7.239680401235815,
+  "last_record_sim_time": 334.73968040127767,
+  "vehicle_world_transform_origin_z_m": {
+    "min": -0.0036839675158262253,
+    "max": 0.0031266403384506702,
+    "range": 0.0068106078542768955,
+    "percentiles_0_1_5_25_50_75_95_99_100": [
+      -0.0036839675158262253,
+      0.0013537596678361297,
+      0.0015229606069624424,
+      0.0016058540204539895,
+      0.0016369246877729893,
+      0.0016817092546261847,
+      0.0027204512152820826,
+      0.0029804420191794634,
+      0.0031266403384506702
+    ]
+  },
+  "maneuverable_waypoint_z_m_at_rule_progress_index": {
+    "min": -0.7423239827621728,
+    "max": 0.5999999642372131,
+    "range": 1.342323946999386,
+    "percentiles_0_1_5_25_50_75_95_99_100": [
+      -0.7423239827621728,
+      -0.7423210454871878,
+      -0.7423185658408329,
+      -0.7423064160393551,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.5999999642372131
+    ],
+    "meaning": "world map waypoint Z at furthest-progress index; not a measurement of road surface under the vehicle"
+  },
+  "major_collision_respawn_events": [],
+  "sampled_collision_impulse_max": 0.0,
+  "highest_vehicle_z_samples": [
+    {
+      "tick": 507,
+      "sim_time": 32.58968040123612,
+      "x": 268.9568176269531,
+      "y": 908.490966796875,
+      "z": 0.0031266403384506702,
+      "waypoint_index": 465,
+      "waypoint_z": -0.7423162389313802
+    },
+    {
+      "tick": 2650,
+      "sim_time": 139.73968040123336,
+      "x": 268.9522705078125,
+      "y": 908.4939575195312,
+      "z": 0.0031256102956831455,
+      "waypoint_index": 3240,
+      "waypoint_z": -0.7423162389313802
+    },
+    {
+      "tick": 4795,
+      "sim_time": 246.98968040125774,
+      "x": 269.3297119140625,
+      "y": 908.5265502929688,
+      "z": 0.0031256102956831455,
+      "waypoint_index": 6015,
+      "waypoint_z": -0.7423162389313802
+    },
+    {
+      "tick": 508,
+      "sim_time": 32.63968040123612,
+      "x": 271.37060546875,
+      "y": 908.7031860351562,
+      "z": 0.00312042236328125,
+      "waypoint_index": 466,
+      "waypoint_z": -0.7423065877519548
+    },
+    {
+      "tick": 4796,
+      "sim_time": 247.03968040125775,
+      "x": 271.73382568359375,
+      "y": 908.7376098632812,
+      "z": 0.0031192780006676912,
+      "waypoint_index": 6016,
+      "waypoint_z": -0.7423065877519548
+    }
+  ],
+  "lowest_vehicle_z_samples": [
+    {
+      "tick": 0,
+      "sim_time": 7.239680401235815,
+      "x": -283.80029296875,
+      "y": 391.699951171875,
+      "z": -0.0036839675158262253,
+      "waypoint_index": 0,
+      "waypoint_z": 0.0
+    },
+    {
+      "tick": 1,
+      "sim_time": 7.289680401235815,
+      "x": -283.80029296875,
+      "y": 391.699951171875,
+      "z": -0.001927184988744557,
+      "waypoint_index": 0,
+      "waypoint_z": 0.0
+    },
+    {
+      "tick": 2,
+      "sim_time": 7.339680401235815,
+      "x": -283.8003234863281,
+      "y": 391.699951171875,
+      "z": -0.0007155609200708568,
+      "waypoint_index": 0,
+      "waypoint_z": 0.0
+    },
+    {
+      "tick": 3,
+      "sim_time": 7.389680401235815,
+      "x": -283.8003234863281,
+      "y": 391.699951171875,
+      "z": 0.00011260985775152221,
+      "waypoint_index": 0,
+      "waypoint_z": 0.0
+    },
+    {
+      "tick": 4,
+      "sim_time": 7.439680401235814,
+      "x": -283.80035400390625,
+      "y": 391.699951171875,
+      "z": 0.0006744384882040322,
+      "waypoint_index": 0,
+      "waypoint_z": 0.0
+    }
+  ],
+  "artifacts": {
+    "trace": "height_trace_3lap.json",
+    "server_log": "carla_3lap.log"
+  },
+  "limitations": [
+    "vehicle Z is the actor transform origin, not chassis clearance or road surface height",
+    "waypoint Z is indexed by progress, not independently matched by XY; interpret as route-waypoint geometry only",
+    "camera sensor was omitted in memory for -nullrhi; submission was unchanged and does not use camera data"
+  ],
+  "completion_evidence": "The unmodified runner completed its loop and returned a result; its rule break condition is furthest_waypoints_index + 5 >= 8325. Last post-world-step sample precedes the final rule.tick; final internal progress therefore reached at least 8320.",
+  "observed_final_progress_index_note": "Last recorded post-world-step sample; final rule progress that triggered lap_finished was not sampled.",
+  "capture_completed_at_utc": "2026-11-24T18:38:22Z"
+}

@@ -1,0 +1,18 @@
+{
+  "component": "UWheeledVehicleMovementComponent::UpdateDrag(float)",
+  "source": "Engine/Plugins/Runtime/PhysXVehicles/Source/PhysXVehicles/Private/WheeledVehicleMovementComponent.cpp",
+  "binary_symbol": "?UpdateDrag@UWheeledVehicleMovementComponent@@UEAAXM@Z",
+  "rva": "0xb9d220",
+  "replacement_invocations_logged_at_least": 73728,
+  "binary_sha256": "33c07e801ce8f32599934fdf33511fd121cc8463029e8fa9b1eb5ccd74c45e0e",
+  "replacement_dll_sha256": "a07fab983e0dcebb6214df5d74076b12827418b53d6d3ee4c831aaca436384c5",
+  "baseline_fixture": "baseline/episodes.csv",
+  "replacement_fixture": "swap/episodes.csv",
+  "episode_count": 8,
+  "steps_per_episode": 180,
+  "episode_fields_bit_identical": true,
+  "three_lap_baseline_runs_seconds": [327.55000000004867, 327.7500000000636],
+  "three_lap_replacement_runs_seconds": [327.5500000000489, 327.7500000000636, 327.7500000000639],
+  "original_binary_modified": false,
+  "scope_limit": "One Tesla and the eight fixed episodes plus repeated camera-free three-lap runs; no claim for every vehicle, condition, or physics path."
+}

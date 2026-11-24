@@ -1,0 +1,71 @@
+{
+  "port": 2023,
+  "synchronous_mode": true,
+  "fixed_delta_seconds": 0.05,
+  "frame_returned_by_tick": 1010,
+  "snapshot_frame": 1010,
+  "elapsed_seconds": 4.5063603557646275,
+  "delta_seconds": 0.05000000074505806,
+  "actor_id": 2,
+  "transform": {
+    "location_m": [
+      -284.7003173828125,
+      -394.17376708984375,
+      0.0015777206281200051
+    ],
+    "rotation_deg": [
+      0.017382830381393433,
+      -110.00064086914062,
+      1.5109460036910605e-05
+    ]
+  },
+  "mass_kg": 1845.0,
+  "center_of_mass_m": [
+    0.44999998807907104,
+    0.0,
+    -0.29999998211860657
+  ],
+  "engine_moi": 1.0,
+  "wheel_values": [
+    {
+      "radius_api": 37.0,
+      "max_steer_angle_deg": 69.99999237060547,
+      "damping_rate_api": 0.25,
+      "max_brake_torque_api": 1500.0,
+      "lat_stiff_max_load": 3.0,
+      "lat_stiff_value": 20.0,
+      "long_stiff_value": 3000.0,
+      "tire_friction_api": 3.5
+    },
+    {
+      "radius_api": 37.0,
+      "max_steer_angle_deg": 69.99999237060547,
+      "damping_rate_api": 0.25,
+      "max_brake_torque_api": 1500.0,
+      "lat_stiff_max_load": 3.0,
+      "lat_stiff_value": 20.0,
+      "long_stiff_value": 3000.0,
+      "tire_friction_api": 3.5
+    },
+    {
+      "radius_api": 37.0,
+      "max_steer_angle_deg": 0.0,
+      "damping_rate_api": 0.25,
+      "max_brake_torque_api": 1500.0,
+      "lat_stiff_max_load": 3.0,
+      "lat_stiff_value": 20.0,
+      "long_stiff_value": 3000.0,
+      "tire_friction_api": 3.5
+    },
+    {
+      "radius_api": 37.0,
+      "max_steer_angle_deg": 0.0,
+      "damping_rate_api": 0.25,
+      "max_brake_torque_api": 1500.0,
+      "lat_stiff_max_load": 3.0,
+      "lat_stiff_value": 20.0,
+      "long_stiff_value": 3000.0,
+      "tire_friction_api": 3.5
+    }
+  ]
+}

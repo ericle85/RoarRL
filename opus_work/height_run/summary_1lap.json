@@ -1,0 +1,46 @@
+{
+  "capture_date": "2026-11-24",
+  "type": "initial one-lap pass; preserved separately from requested three-lap rerun",
+  "simulated_elapsed_seconds": 126.4999999999949,
+  "samples": 2470,
+  "rule_waypoints": 2775,
+  "actor_origin_z_m": {
+    "min": -0.003683929331600666,
+    "max": 0.00419223727658391,
+    "range": 0.007876166608184576
+  },
+  "major_collision_respawn_events": [
+    {
+      "type": "respawn",
+      "sim_time": 7.89999999999998,
+      "impulse": 34293.31843030615,
+      "location": [
+        -304.1243591308594,
+        459.2729187011719,
+        0.00419223727658391
+      ]
+    },
+    {
+      "type": "respawn",
+      "sim_time": 12.35000000000004,
+      "impulse": 36985.26098340966,
+      "location": [
+        -301.29937744140625,
+        449.6907653808594,
+        0.00017803162336349487
+      ]
+    },
+    {
+      "type": "respawn",
+      "sim_time": 16.250000000000096,
+      "impulse": 36237.6882775928,
+      "location": [
+        -298.05328369140625,
+        438.5559997558594,
+        9.693145693745464e-05
+      ]
+    }
+  ],
+  "trace": "height_trace.json",
+  "console_log": "not separately persisted for this initial pass"
+}

@@ -1,0 +1,8 @@
+{
+  "shape_count": 5,
+  "wheel_count": 4,
+  "standalone_cooked_vertices": 50,
+  "live_cooked_vertices": 50,
+  "max_nearest_vertex_distance_m": 3.2714522657066326e-07,
+  "note": "Bidirectional nearest-vertex bound after converting UE cm [X,Y,Z] to snippet m [Y,Z,X]."
+}

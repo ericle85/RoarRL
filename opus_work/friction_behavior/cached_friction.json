@@ -1,0 +1,56 @@
+{
+  "frame": 1010,
+  "wheels4_dynamic_pointer_ephemeral": "0xf8021b0",
+  "cached_friction_multipliers": [
+    2.450000047683716,
+    2.450000047683716,
+    2.450000047683716,
+    2.450000047683716
+  ],
+  "cached_hit_distances_cm": [
+    81.52250671386719,
+    81.5224838256836,
+    81.43093872070312,
+    81.43096923828125
+  ],
+  "cached_hit_counts": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "cached_query_types": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "cached_hit_planes": [
+    [
+      0.0,
+      0.0,
+      1.0,
+      -0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      -0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      -0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      -0.0
+    ]
+  ],
+  "dynamic_offsets": "mWheels4DynData vehicle+0x70; cached query data +96, friction +64, distances +80, counts +96",
+  "dynamic_read_twice_identical": true
+}

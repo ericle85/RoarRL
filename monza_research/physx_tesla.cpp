@@ -10,6 +10,8 @@
 extern void initPhysics();
 extern void cleanupPhysics();
 extern physx::PxVehicleDrive4W* gVehicle4W;
+extern physx::PxPhysics* gPhysics;
+extern physx::PxCooking* gCooking;
 extern physx::PxScene* gScene;
 extern physx::PxBatchQuery* gBatchQuery;
 extern snippetvehicle::VehicleSceneQueryData* gVehicleSceneQueryData;
@@ -23,6 +25,7 @@ struct Control {
 
 int main() {
     using namespace physx;
+    #include "tesla_setup.h"
     float mass, maxRpm, inertia, dampingFull, dampingEngaged, dampingDisengaged, switchTime, clutchStrength, finalRatio, firstRatio;
     if (!(std::cin >> mass >> maxRpm >> inertia >> dampingFull >> dampingEngaged >> dampingDisengaged >> switchTime >> clutchStrength >> finalRatio >> firstRatio)) return 1;
     float rpm[3], torque[3];
@@ -50,8 +53,25 @@ int main() {
     }
     initPhysics();
     auto* actor = gVehicle4W->getRigidDynamicActor();
-    const float oldMass = actor->getMass();
-    actor->setMassSpaceInertiaTensor(actor->getMassSpaceInertiaTensor() * (mass / oldMass));
+    PxConvexMeshDesc hull;
+    hull.points.count = sizeof(teslaHull) / sizeof(teslaHull[0]);
+    hull.points.stride = sizeof(PxVec3);
+    hull.points.data = teslaHull;
+    hull.flags = PxConvexFlag::eCOMPUTE_CONVEX;
+    auto* mesh = gCooking->createConvexMesh(hull, gPhysics->getPhysicsInsertionCallback());
+    PxShape* shapes[5];
+    if (!mesh || gVehicle4W->mWheelsSimData.getNbWheels() != 4 || actor->getNbShapes() != 5 || actor->getShapes(shapes, 5) != 5) {
+        if (mesh) mesh->release();
+        cleanupPhysics();
+        return 1;
+    }
+    shapes[4]->setGeometry(PxConvexMeshGeometry(mesh));
+    PxConvexMeshGeometry actualGeometry;
+    const bool replaced = shapes[4]->getConvexMeshGeometry(actualGeometry) && actualGeometry.convexMesh == mesh;
+    mesh->release();
+    if (!replaced) { cleanupPhysics(); return 1; }
+    actor->setCMassLocalPose(PxTransform(teslaCOM));
+    actor->setMassSpaceInertiaTensor(teslaInertia * (mass / 1845.0f));
     actor->setMass(mass);
     auto engine = gVehicle4W->mDriveSimData.getEngineData();
     engine.mMOI = inertia;
@@ -92,12 +112,34 @@ int main() {
         gVehicle4W->mWheelsSimData.setTireData(i, tire);
         gFrictionPairs->setTypePairFriction(0, tire.mType, friction);
         auto suspension = gVehicle4W->mWheelsSimData.getSuspensionData(i);
-        suspension.mSprungMass *= mass / oldMass;
+        suspension.mSprungMass = teslaSprungMasses[i] * mass / 1845.0f;
         suspension.mMaxCompression = 0.075f;
         suspension.mMaxDroop = 0.075f;
         suspension.mSpringStrength = 9.5f * 9.5f * suspension.mSprungMass;
         suspension.mSpringDamperRate = 2.0f * 9.5f * suspension.mSprungMass;
+        suspension.mCamberAtRest = 0.0f;
+        suspension.mCamberAtMaxCompression = 0.0f;
+        suspension.mCamberAtMaxDroop = 0.0f;
         gVehicle4W->mWheelsSimData.setSuspensionData(i, suspension);
+        gVehicle4W->mWheelsSimData.setWheelCentreOffset(i, teslaWheelOffsets[i]);
+        gVehicle4W->mWheelsSimData.setSuspForceAppPointOffset(i, teslaWheelOffsets[i]);
+        gVehicle4W->mWheelsSimData.setTireForceAppPointOffset(i, teslaWheelOffsets[i]);
+    }
+    auto ackermann = gVehicle4W->mDriveSimData.getAckermannGeometryData();
+    ackermann.mAxleSeparation = teslaWheelOffsets[0].z - teslaWheelOffsets[2].z;
+    ackermann.mFrontWidth = teslaWheelOffsets[1].x - teslaWheelOffsets[0].x;
+    ackermann.mRearWidth = teslaWheelOffsets[3].x - teslaWheelOffsets[2].x;
+    gVehicle4W->mDriveSimData.setAckermannGeometryData(ackermann);
+    if ((actor->getCMassLocalPose().p - teslaCOM).magnitude() > 1e-5f ||
+        (actor->getMassSpaceInertiaTensor() - teslaInertia * (mass / 1845.0f)).magnitude() > 1e-3f) {
+        cleanupPhysics();
+        return 1;
+    }
+    for (PxU32 i = 0; i < 4; ++i) {
+        if ((gVehicle4W->mWheelsSimData.getWheelCentreOffset(i) - teslaWheelOffsets[i]).magnitude() > 1e-5f) {
+            cleanupPhysics();
+            return 1;
+        }
     }
     gVehicle4W->mDriveDynData.forceGearChange(PxVehicleGearsData::eFIRST);
     gVehicle4W->mDriveDynData.setUseAutoGears(true);

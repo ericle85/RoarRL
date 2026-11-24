@@ -1,0 +1,8 @@
+{
+  "server_command": "cd Monza && WINEDEBUG=-all wine CarlaUE4/Binaries/Win64/CarlaUE4.exe -nullrhi -nosound -windowed -carla-rpc-port=2011",
+  "port_precheck": "lsof found no listener on localhost TCP 2011",
+  "result": "completed and cleaned up",
+  "capture": "isolated synchronous CARLA actor id 2, frame 24576, one tick at 0.05 seconds, then held without further ticks",
+  "server_cleanup": "Holder exited through finally cleanup; only this server was stopped; port 2011 is free",
+  "friction_limit": "No live contacted physical material or effective surface-tire pair decoded; API tire_friction and CommonTireConfig FrictionScale are both 3.5 but are not proof of the effective pair"
+}

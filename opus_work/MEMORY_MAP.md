@@ -1,6 +1,6 @@
 # Monza live-memory map
 
-This is a navigation aid for the existing Windows x86-64 Monza build running under Wine. It is not a complete PhysX layout or proof that the standalone simulation matches Monza. The repository also contains uncommitted, ongoing experiments; verify their status before relying on them.
+This is a navigation aid for the existing Windows x86-64 Monza build running under Wine. It is not a complete PhysX layout or proof that the standalone simulation matches Monza. Verify the status of ongoing experiments before relying on them.
 
 ## Identify the binary first
 
@@ -11,12 +11,12 @@ This is a navigation aid for the existing Windows x86-64 Monza build running und
 
 ## Capture workflow and limits
 
-The following describes the current local scripts, not a portable one-command harness. They are uncommitted at the time of writing and may change.
+The following describes the current local scripts, not a portable one-command harness.
 
 1. Run an isolated original Monza instance on localhost port `2011`; wait for the engine and RPC listener to initialize. `MONZA_SETUP.md` records the Wine and headless setup. The holder script connects to this fixed port. Avoid interfering with other sessions.
 2. Run `opus_work/verify_live/hold_capture.py` with the workspace Windows Python under Wine. It saves existing world settings, enables synchronous mode with a `0.05` s fixed tick, spawns one `vehicle.tesla.model3`, ticks once, records API/snapshot fields to `opus_work/verify_live/api_capture.json`, and sleeps for up to 600 seconds without issuing further ticks.
-3. While that client holds the world, run `opus_work/verify_live/read_memory.py` with the same Windows Python under Wine. It requires exactly one process named `CarlaUE4.exe`, enumerates committed readable memory, finds the configured vtable with type byte zero and a non-null actor pointer, requires exactly one candidate, and reads its wheel simulation block twice. It rejects unequal reads and writes `opus_work/verify_live/memory_capture.json`.
-4. Compare `frame_returned_by_tick` with `snapshot_frame`, check the candidate count and identification, and check `read_twice_identical`. A stable double-read while the synchronous client is not ticking is stronger than an unsynchronized scan, but it does not itself prove the pointer-to-CARLA-actor association or make every engine subsystem atomic. Prevent other clients from ticking the world.
+3. While that client holds the world, run `opus_work/verify_live/read_memory.py` with the same Windows Python under Wine. It requires exactly one process named `CarlaUE4.exe`, enumerates committed readable memory, finds the configured vtable with type byte zero and a non-null actor pointer, requires exactly one candidate, and reads the wheel simulation block and actor poses twice. It rejects unequal repeated reads and writes `opus_work/verify_live/memory_capture.json`.
+4. Run `python3 opus_work/verify_live/compare_capture.py` to check tick agreement, repeated reads, mass, world-pose consistency, and wheel anchors against the packaged asset. The source-layout helper `sh opus_work/verify_live/build_actor_layout.sh` requires the Epic checkout under `opus_work/build/unreal-4.26`; its host-compiled output is not an independent Windows ABI proof. A stable double-read while the synchronous client is not ticking is stronger than an unsynchronized scan, but does not itself prove the pointer-to-CARLA-actor association or make every engine subsystem atomic. Prevent other clients from ticking the world.
 5. Let the holder exit normally so its `finally` destroys its Tesla and restores the prior world settings; terminate only the server you started. Forced termination may bypass cleanup. Both JSON files are overwritten by later runs; preserve outputs separately before repeating.
 
 The earlier `opus_work/data/tesla_live_capture.json` is a separate, **not confirmed tick-synchronized** capture. Its rounded wheel values are useful as a cross-check, not as proof of the latest frame or final actor pose.
@@ -35,6 +35,8 @@ Offsets below are bytes, relative to the candidate or pointed-to structure, and 
 | wheels4 `+192 + 48*i` | wheel data for index `i` | Current probe reads radius, width, mass, inertia, damping, brake, handbrake, and steering fields. |
 | wheels4 `+384 + 64*i` | tire data for index `i` | Current probe reads tire stiffness, friction-versus-slip samples, and tire type; not the surface/tire friction-pair table. |
 | wheels4 `+784 + 12*i` | wheel-center offset vector for index `i` | Current probe interprets the four vectors as offsets relative to COM, ordered FL, FR, RL, RR. Verify alignment and order for a different binary. |
+| actor `+144`, `+176` | `body2World` and `body2Actor` transforms | Source-derived offsets; repeated reads and pose/anchor consistency support this interpretation for the captured candidate. |
+| actor `+256`, `+268` | inverse mass-space inertia diagonal and inverse mass | Source-derived offsets; reciprocals match the API mass and produce the inertia values below. |
 
 Cross-check candidate fields against CARLA API data and use controlled, reversible interventions when possible. An earlier two-vehicle torque/RPM intervention is described in `FINDINGS.md`; it supports candidate fields but did not establish an independent mapping to CARLA actor IDs. One matching vtable is not, by itself, proof of identity.
 
@@ -44,14 +46,16 @@ Cross-check candidate fields against CARLA API data and use controlled, reversib
 - ROAR uses a right-handed frame. `ROAR_PY/roar_py_carla/roar_py_carla/utils/convert_coordinate.py` converts CARLA locations `(x,y,z)` to ROAR `(x,-y,z)` and negates pitch and yaw when converting rotations. Apply the matching inverse on return. Record whether values are world, actor-local, or COM-local.
 - NVIDIA's standalone example uses **X lateral, Y up, Z forward**. The stored conversion from Unreal `(X,Y,Z)` to snippet `(Y,Z,X)` is for that example, not Monza's live runtime basis. Validate handedness and signs whenever transforming orientations or geometry; a cyclic permutation alone is not a general world-pose conversion.
 - Runtime PhysX uses Unreal centimeter-scale units. Examples: 37 cm wheel radius; angular inertia/torque-like quantities in kg·cm² or kg·cm²/s² are `10,000` times their kg·m² counterparts. CARLA API fields may have their own documented units; do not apply a blanket conversion to all scalar values.
-- The CARLA API reports `center_of_mass` approximately `(0.45, 0, -0.30)` m. This agrees with the extracted blueprint nudge but is not an independently read `PxRigidBody` local center-of-mass pose. Adding it to COM-relative wheel offsets to infer root-local positions assumes the final COM translation and identity rotation; those reconstructed positions remain estimates.
+- The CARLA API reports `center_of_mass` approximately `(0.45, 0, -0.30)` m, agreeing with the extracted blueprint nudge. It is not the final local PhysX COM pose captured below; do not add the API value to COM-relative wheel offsets as though it were that pose.
 
 ## Current evidence and remaining gaps
 
-`opus_work/verify_live/memory_capture.json` records a paused synchronous capture and repeats the wheel-block read. In that capture, reported wheel radii are 37 cm, widths 12 cm, mass 20 kg, and wheel-center offsets are approximately `(128.214, ±71, -4.391)` cm front and `(-172.251, ±71, -4.391)` cm rear, relative to the COM. Consult the actual JSON for signs, precision, frame, and all other fields.
+`opus_work/verify_live/comparison.json` records a paused synchronous capture at frame 277555. The candidate's directly read `body2Actor` COM pose has identity quaternion and position approximately `(33.610367, -0.006365, 41.206696)` cm in local CARLA/Unreal axes. Its reconstructed world COM position differs from the separately captured actor transform plus local pose by at most 0.0026 cm. The captured inverse mass gives approximately 1845 kg, and inverse mass-space inertia gives diagonal `(619.594, 2827.769, 3109.584)` kg·m². The offsets used for these actor fields come from the source-layout probe, not independently confirmed PDB fields.
 
-The packaged `TeslaPhysicsAsset` in `opus_work/data/tesla_blueprint.json` contains one 58-vertex chassis convex hull. `opus_work/vehicle_setup_tesla/tesla_setup.json` also records constraint anchors, but those anchors are not automatically the live wheel-center offsets. Asset extraction and the API agree on some input values; neither proves the live collision hull or final actor pose.
+The same capture reports wheel radii 37 cm, widths 12 cm, mass 20 kg, and wheel-center offsets approximately `(128.214, ±71, -4.391)` cm front and `(-172.251, ±71, -4.391)` cm rear, relative to the COM. Applying the captured COM pose reproduces the four extracted constraint anchors to within 0.000002 cm per component. Consult `memory_capture.json` and `comparison.json` for signs, precision, frame, and checks. This supports the interpretation for this candidate and tick, not every configuration.
 
-The live chassis convex vertices/shape transform, actor COM pose and inertia tensor, effective surface-by-tire friction-pair table, and candidate-to-actor association require independent verification. Treat friction scale `3.5`, tire friction-versus-slip graph values, and an effective material-pair friction as distinct quantities. Do not report a stable wheel block as proof of a whole-scene atomic snapshot.
+The packaged `TeslaPhysicsAsset` in `opus_work/data/tesla_blueprint.json` contains one 58-vertex chassis convex hull. `opus_work/vehicle_setup_tesla/tesla_setup.json` records the constraint anchors in asset and standalone-example bases. Asset extraction alone does not prove the live collision hull matches those vertices.
+
+The live chassis convex vertices/shape transform, effective surface-by-tire friction-pair table, and direct candidate-to-CARLA-actor pointer association remain unverified. Treat friction scale `3.5`, tire friction-versus-slip graph values, and an effective material-pair friction as distinct quantities. Do not report a stable wheel block as proof of a whole-scene atomic snapshot.
 
 For behavior checks, `monza_research/trajectories.csv` records eight controlled episodes and `baseline_trajectory.csv` records a controller lap. `opus_work/validation_compare.py` converts CARLA reference motion into the standalone replay's local forward/left frame and reports position, yaw, and speed errors. Passing its finite-output tests is not a trajectory match.

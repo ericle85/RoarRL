@@ -68,7 +68,7 @@ This result demonstrates that PhysX's vehicle example can run quickly without Un
 
 `physx_tesla.cpp` applies a subset of the exported Tesla data to the standalone example: mass, engine torque curve, RPM limit, drivetrain damping, first/final gear ratios, clutch, wheel radius and brake settings, tire stiffness, and a candidate friction-pair value. `tesla_compare.py` loads `tesla_model3_physics.json`, runs this experiment, and compares its speed against the previously recorded `accelerate_full` CARLA episode. Results are in `tesla_acceleration.csv` and `tesla_acceleration_comparison.json`.
 
-Over 180 steps of 0.05 seconds, with 0.01-second standalone substeps, speed RMSE was 2.66 m/s. The final speeds were 33.16 m/s standalone and 26.85 m/s in CARLA. These inputs and initial conditions are not fully matched: the standalone uses a flat plane and the NVIDIA example's chassis geometry, suspension defaults, differential and starting behavior; center of mass, drag, friction mapping, and controls are not fully matched or verified. The CARLA reference speed also drops sharply near the end, with no collision sensor in that earlier recording. This is a diagnostic of the incomplete setup, not a validation of numerical fidelity or a basis for fitting the physics.
+In this earlier experiment, over 180 steps of 0.05 seconds with 0.01-second standalone substeps, speed RMSE was 2.66 m/s; final speeds were 33.16 m/s standalone and 26.85 m/s in CARLA. The example was later found to have six wheels, so these historical results do not validate the four-wheel Tesla setup. The CARLA reference speed also drops sharply near the end, with no collision sensor in that earlier recording. This is a diagnostic of the incomplete setup, not a validation of numerical fidelity or a basis for fitting the physics.
 
 ## PhysX linkage and origin
 
@@ -139,11 +139,29 @@ Epic's UE 4.26 source at commit `941e4c47bdc1aa5353d334137abcfeae1043783e` was o
 
 These results support Epic's UE 4.26 source as a compatible core for the tested scenarios. They do not establish equivalence for every physics path or demonstrate a matching standalone or native macOS build.
 
+## Combined vehicle and core swap
+
+The NVIDIA vehicle replacement and Epic-source core DLLs were also run together inside Monza. All eight controlled episodes matched the original recorded position, yaw, and speed fields exactly, and the three-lap competition run finished in 327.75 simulated seconds. The comparison, trajectory, and lap time are in `opus_work/data/combined_epic_vehicle_comparison.json`, `trajectories_combined_epic_vehicle.csv`, and `laps_combined_epic_vehicle.txt`. These results cover the tested scenarios, not every PhysX function or path.
+
+## Live Tesla state and standalone chassis
+
+At a held synchronous tick, a single vehicle candidate was inspected via source-derived PhysX layouts and read-only process memory. The final local PhysX center-of-mass position was approximately `(0.336104, -0.000064, 0.412067)` m in CARLA's X-forward/Y-right/Z-up frame, with identity rotation. It differs from the `(0.45, 0, -0.30)` m value exposed by CARLA PhysicsControl, which agrees with the asset's COM nudge. Reconstructing the world COM from the actor transform and this local pose agreed within 0.0026 cm. The measured mass was approximately 1845 kg and mass-space inertia diagonal approximately `(619.594, 2827.769, 3109.584)` kg·m². Source-derived offsets, candidate identity assumptions, repeated reads, and checks are in `opus_work/verify_live/` and `opus_work/MEMORY_MAP.md`.
+
+The live wheel-center offsets relative to COM, transformed by the captured pose, reproduce the four extracted constraint anchors within 0.000002 cm per component. A separate live shape capture found one chassis and four wheel convex shapes. The authored asset has 58 chassis vertices; the live cooked chassis has 50. After conversion from Unreal centimeters `(X,Y,Z)` to the standalone snippet's meters `(Y,Z,X)`, the actual cooked standalone hull and live hull differed by at most `2.85e-7` m in a bidirectional convex-solid comparison. The comparison is in `opus_work/verify_hull_friction/cooked_geometry_comparison.json`; source-derived shape layouts and cooking settings remain qualifications.
+
+The standalone example was initially configured with six wheels, so a prior attempt to replace shape 4 replaced a wheel, not the chassis. The current build uses four wheels and verifies five actor shapes before replacing the chassis. A follow-up probe confirmed the actual chassis hull matches the live hull to within `3.28e-7` m by a bidirectional nearest-vertex bound (`opus_work/friction_behavior/four_wheel_hull_check.json`). The current prototype applies the captured COM, inertia, wheel offsets, and sprung masses, but not every original vehicle update or initial condition. Its full-throttle speed RMSE is 2.995 m/s for the recorded episode (`opus_work/friction_behavior/four_wheel_comparison.json`); this is a diagnostic, not a parameter-fitting target or a claim of equivalence.
+
+## Track height and sampled tire friction
+
+The unchanged user solution completed three laps of the original simulator in 327.55 simulated seconds without a recorded major collision or respawn in the headless camera-free run. The actor-origin world Z ranged from -0.003684 to 0.003127 m, a 6.8 mm range. Waypoint Z ranged from -0.7423 to 0.6000 m but is not a direct road-height measurement. These observations support a flat-plane approximation for that run, not proof that the entire collision surface is flat. The per-tick data and limits are in `opus_work/height_run/summary_3lap.json` and `height_trace_3lap.json`.
+
+A separate original-simulator three-lap run sampled the live PhysX suspension cache. Of 10,674 read attempts, 3,328 had four hit counts of one, query type zero, and finite friction values; all four wheels in every such sample reported `2.4500000477`. Those samples span all three laps and 34 estimated 250-waypoint progress bins. The other 7,346 attempts failed the validity checks; their individual causes were not established. Progress alignment was estimated rather than frame-exact, the material was not identified, and sampled values do not prove all locations have the same coefficient. The CARLA `3.5` tire setting is a scale, not a direct measurement of the contacted surface–tire pair. See `opus_work/friction_3lap/summary.json` and `friction_trace.jsonl`.
+
 ## Open questions
 
 - Identify local Unreal/CARLA patches. For the tested vehicle paths, the vehicle SDK matches the pinned NVIDIA source.
 - Automate the Epic-source core build; determine whether a macOS build can match using the same math functions as Wine's `ucrtbase`.
-- Identify the cause of the 25-tick startup delay and the remaining 5–8% acceleration deficit of the partial standalone Tesla.
+- Identify the cause of the approximately 25-tick startup delay and the remaining standalone acceleration and steering differences.
 - Apply and verify the matching PDB's vehicle types in Ghidra; layouts must be checked against the binary.
-- Extract missing runtime vehicle state, collision geometry, surface friction, and simulation-step settings.
+- Verify the surface-material identity and unsampled friction conditions; reproduce missing runtime vehicle state and simulation-step behavior.
 - Determine whether a standalone build using the matching PhysX implementation can reproduce the simulator and achieve useful throughput on Apple Silicon.

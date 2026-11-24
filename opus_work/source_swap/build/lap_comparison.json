@@ -1,0 +1,15 @@
+{
+  "baseline_runs_simulated_seconds": [
+    327.55000000004867,
+    327.7500000000636
+  ],
+  "update_drag_runs_simulated_seconds": [
+    327.5500000000489,
+    327.7500000000636,
+    327.7500000000639
+  ],
+  "lap_count": 3,
+  "camera": "omitted",
+  "runner": "opus_work/run_competition.py",
+  "comparison_scope": "Two baseline and three replacement runs; first paired run differs by 0.00000000000023 seconds, second pair is equal, and both reproduce the session-dependent 327.55/327.75 seconds noted in prior tests."
+}

@@ -1,0 +1,55 @@
+{
+  "live_basis_conversion": "CARLA/Unreal (X forward, Y right, Z up), cm -> snippet (X right, Y up, Z forward), m: [Y/100,Z/100,X/100]",
+  "shape_transform_and_geometry_scale": "Live chassis shape local pose is identity and convex geometry scale is identity; standalone mesh geometry uses identity scale. Both hulls compared in local chassis coordinates.",
+  "live_vertex_count": 50,
+  "standalone_cooked_vertex_count": 50,
+  "live_to_standalone_spatial_distance": {
+    "max_m": 2.285423589152272e-07,
+    "rms_m": 5.896097951734081e-08,
+    "count": 50
+  },
+  "standalone_to_live_spatial_distance": {
+    "max_m": 2.8535153584296487e-07,
+    "rms_m": 1.0407603995116499e-07,
+    "count": 50
+  },
+  "symmetric_hausdorff_m": 2.8535153584296487e-07,
+  "symmetric_vertex_rms_m": 8.458196970265228e-08,
+  "live_bounds_m": {
+    "snippet_x_CARLA_Y_m": [
+      -0.9615874481201172,
+      0.9615874481201172
+    ],
+    "snippet_y_CARLA_Z_m": [
+      0.20092662811279297,
+      1.4732237243652344
+    ],
+    "snippet_z_CARLA_X_m": [
+      -2.3625701904296874,
+      2.402579650878906
+    ]
+  },
+  "standalone_bounds_m": {
+    "snippet_x_CARLA_Y_m": [
+      -0.961587429,
+      0.961587429
+    ],
+    "snippet_y_CARLA_Z_m": [
+      0.200926587,
+      1.47322381
+    ],
+    "snippet_z_CARLA_X_m": [
+      -2.36257005,
+      2.40257955
+    ]
+  },
+  "live_convex_hull_volume_m3": 7.7172389202206695,
+  "standalone_convex_hull_volume_m3": 7.717239315930586,
+  "volume_difference_m3": 3.9570991638981923e-07,
+  "volume_difference_percent_of_live": 5.127610023229709e-06,
+  "cooking_note": "Standalone uses PhysX 3.4 PxCookingParams(PxTolerancesScale()) and PxConvexFlag::eCOMPUTE_CONVEX; live geometry is already cooked by Monza/Unreal from packaged asset and the precise cooking settings for that asset are not recovered here. Both outputs are compared as spatial solids; this does not prove identical cooking options.",
+  "no_comparison_tolerance_applied": true,
+  "live_frame": 24576,
+  "distance_method": "ConvexHull triangulates each cooked vertex set. For each vertex in each direction, distance to the opposing convex solid is zero if inside; otherwise the minimum Euclidean distance to its boundary triangles. For convex polytopes, directed Hausdorff maximum occurs at a vertex; RMS is vertex-sampled and is not area-weighted.",
+  "approximation": "SciPy ConvexHull's double-precision triangulation of float32 cooked vertices; triangle closest-point calculations; no surface-area weighting. Distances reflect captured hull vertices and do not include any separately applied body transform."
+}

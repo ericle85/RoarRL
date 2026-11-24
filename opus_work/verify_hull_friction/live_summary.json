@@ -1,0 +1,170 @@
+{
+  "frame": 24576,
+  "tick_agrees_with_snapshot": true,
+  "actor_id": 2,
+  "unique_pdb_candidate": true,
+  "wheel_block_double_read_identical": true,
+  "attached_shape_count": 5,
+  "attached_shapes": [
+    {
+      "shape_address_ephemeral": "0x36f39440",
+      "geometry_type_enum": 4,
+      "mesh_vertex_count": 50,
+      "local_pose": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "shape_address_ephemeral": "0x2c53abc0",
+      "geometry_type_enum": 4,
+      "mesh_vertex_count": 32,
+      "local_pose": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        161.82400512695312,
+        -70.9918441772461,
+        29.315486907958984
+      ]
+    },
+    {
+      "shape_address_ephemeral": "0x2c53acd0",
+      "geometry_type_enum": 4,
+      "mesh_vertex_count": 32,
+      "local_pose": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        161.82400512695312,
+        70.99185943603516,
+        29.31549835205078
+      ]
+    },
+    {
+      "shape_address_ephemeral": "0x2c53ade0",
+      "geometry_type_enum": 4,
+      "mesh_vertex_count": 32,
+      "local_pose": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        -138.64047241210938,
+        -70.9918441772461,
+        29.31549835205078
+      ]
+    },
+    {
+      "shape_address_ephemeral": "0x2c53aef0",
+      "geometry_type_enum": 4,
+      "mesh_vertex_count": 32,
+      "local_pose": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        -138.64047241210938,
+        70.99185943603516,
+        29.315567016601562
+      ]
+    }
+  ],
+  "live_chassis_shape": {
+    "geometry_type_enum": 4,
+    "live_convex_vertices": 50,
+    "packaged_authored_vertices": 58,
+    "live_vertex_to_nearest_authored_max_cm": 3.0755072587198445e-05,
+    "authored_vertex_to_live_nearest_max_cm": 90.66266632080088,
+    "authored_vertices_max_signed_outside_distance_to_live_planes_cm": 0.247370392665772,
+    "authored_vertices_outside_live_planes_over_0_01_cm": 14,
+    "transform": [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertex_buffer_read_twice_identical": true
+  },
+  "friction": {
+    "public_tire_friction_api_each_wheel": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "tire_config_scale": 3.5,
+    "live_friction_vs_slip_graph_per_wheel": [
+      [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.10000000149011612,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.10000000149011612,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.10000000149011612,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.10000000149011612,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ]
+    ],
+    "live_surface_material": null,
+    "live_surface_tire_friction_pair": null
+  },
+  "source_pair_formula": "UTireConfig::GetTireFriction: UPhysicalMaterial.Friction (or 1 when null) * FrictionScale * matching per-material scale if configured; PhysXVehicleManager applies this for each physical material/tire config pair.",
+  "evidence_limit": "The chassis shape is directly attached to the unique vtable/type-byte vehicle candidate; the source hull has 58 authored vertices while cooked runtime hull has 50. All 50 cooked vertices match authored vertices within 0.00004 cm. Source points may exceed cooked planes by up to 0.248 cm. Contact material and effective pair are not decoded; 3.5 is public wheel/API and tire-config scale, not independently measured contacted pair."
+}

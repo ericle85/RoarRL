@@ -20,16 +20,18 @@ if [ ! -d "$px/Source" ]; then
     cp "$reference"/PhysX_3.4/Source/compiler/make_osx64/Makefile* "$px/Source/compiler/make_osx64/"
 fi
 mkdir -p "$px/Lib/osx64" "$shared/lib/osx64"
+python3 "$here/tesla_setup_header.py" "$out/tesla_setup.h"
+python3 "$here/prepare_vehicle_snippet.py" "$px/Snippets/SnippetVehicle4W/SnippetVehicle4W.cpp" "$out/tesla_vehicle.cpp"
 printf '%s\n' '#!/bin/sh' 'exec /usr/bin/clang++ "$@" -Wno-error' > "$out/clang"
 chmod +x "$out/clang"
 make -C "$px/Source/compiler/make_osx64" -j4 release \
     APPLE_OSX_SDK_CURRENT_VERSION="$(xcrun --show-sdk-path)" \
     CXX="$out/clang" CC=/usr/bin/clang CCLD=/usr/bin/clang++
 clang++ -arch x86_64 -std=c++11 -O2 -DNDEBUG -DPX_PHYSX_STATIC_LIB -DPX_SUPPORT_PVD=0 \
-    -I"$px/Include" -I"$px/Source/Common/src" -I"$px/Snippets/SnippetVehicleCommon" \
+    -I"$out" -I"$px/Include" -I"$px/Source/Common/src" -I"$px/Snippets/SnippetVehicle4W" -I"$px/Snippets/SnippetVehicleCommon" \
     -I"$shared/include" -I"$shared/src/foundation/include" \
     "$here/../monza_research/physx_tesla.cpp" \
-    "$px/Snippets/SnippetVehicle4W/SnippetVehicle4W.cpp" \
+    "$out/tesla_vehicle.cpp" \
     "$px/Snippets/SnippetVehicleCommon/SnippetVehicle4WCreate.cpp" \
     "$px/Snippets/SnippetVehicleCommon/SnippetVehicleCreate.cpp" \
     "$px/Snippets/SnippetVehicleCommon/SnippetVehicleSceneQuery.cpp" \

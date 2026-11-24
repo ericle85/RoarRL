@@ -1,0 +1,99 @@
+{
+  "pid_ephemeral": 32,
+  "actor_address_ephemeral": "0x36f36670",
+  "shape_manager_layout": "Host x64 UE-pinned PhysX source compile: NpRigidDynamic size 384, NpShapeManager offset 40, manager size 40; PtrTable has inline single-pointer storage when count is 1.",
+  "shape_count": 5,
+  "ptrtable_word": "0x1fb43340",
+  "shapes": [
+    {
+      "shape_address": "0x36f39440",
+      "vtable": "0x6ffffcd7b560",
+      "first_32_hex": "60b5d7fcff6f000008000300cdcdcdcde0a05d3200000000d8b6d7fcff6f0000",
+      "geometry_kind_at_shape_plus_152": 4,
+      "geometry_union_hex": "040000000000803f0000803f0000803f0000000000000000000000000000803f00b224360000000000000000cdcdcdcd20b224360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd",
+      "convex_mesh_pointer_at_shape_plus_184": "0x3624b200",
+      "local_pose_quaternion_xyzw_position_xyz": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scb_raw_hex": "7066f336000000008066eb0d0000000000000081cdcdcdcd0000000000000000cdcdcdcdcdcdcdcded8b0000ff3efeff000001000b00c00000000000ff3efeffee8b00000800c0000000000000000000000000000000803f000000000000000000000000a1da223f0b010000cdcdcdcd040000000000803f0000803f0000803f0000000000000000000000000000803f00b224360000000000000000cdcdcdcd20b224360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd"
+    },
+    {
+      "shape_address": "0x2c53abc0",
+      "vtable": "0x6ffffcd7b560",
+      "first_32_hex": "60b5d7fcff6f000008000300cdcdcdcd0000000000000000d8b6d7fcff6f0000",
+      "geometry_kind_at_shape_plus_152": 4,
+      "geometry_union_hex": "04000000f9ff933f0000803ffdff933f0000000000000000000000000000803f40db24360000000000000000cdcdcdcd60db24360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd",
+      "convex_mesh_pointer_at_shape_plus_184": "0x3624db40",
+      "local_pose_quaternion_xyzw_position_xyz": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        161.82400512695312,
+        -70.9918441772461,
+        29.315486907958984
+      ],
+      "scb_raw_hex": "7066f336000000008066eb0d0000000000000081cdcdcdcd0000000000000000cdcdcdcdcdcdcdcded8b000000000000000000000300c000000000000000000000000000000000000000000000000000000000000000803ff2d22143d3fb8dc21e86ea41000000400b010000cdcdcdcd04000000f9ff933f0000803ffdff933f0000000000000000000000000000803f40db24360000000000000000cdcdcdcd60db24360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd"
+    },
+    {
+      "shape_address": "0x2c53acd0",
+      "vtable": "0x6ffffcd7b560",
+      "first_32_hex": "60b5d7fcff6f000008000300cdcdcdcd0000000000000000d8b6d7fcff6f0000",
+      "geometry_kind_at_shape_plus_152": 4,
+      "geometry_union_hex": "04000000f9ff933f0000803ffdff933f0000000000000000000000000000803f40db24360000000000000000cdcdcdcd60db24360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd",
+      "convex_mesh_pointer_at_shape_plus_184": "0x3624db40",
+      "local_pose_quaternion_xyzw_position_xyz": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        161.82400512695312,
+        70.99185943603516,
+        29.31549835205078
+      ],
+      "scb_raw_hex": "7066f336000000008066eb0d0000000000000081cdcdcdcd0000000000000000cdcdcdcdcdcdcdcded8b000000000000000000000300c000000000000000000000000000000000000000000000000000000000000000803ff2d22143d5fb8d422486ea41000000400b010000cdcdcdcd04000000f9ff933f0000803ffdff933f0000000000000000000000000000803f40db24360000000000000000cdcdcdcd60db24360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd"
+    },
+    {
+      "shape_address": "0x2c53ade0",
+      "vtable": "0x6ffffcd7b560",
+      "first_32_hex": "60b5d7fcff6f000008000300cdcdcdcd0000000000000000d8b6d7fcff6f0000",
+      "geometry_kind_at_shape_plus_152": 4,
+      "geometry_union_hex": "04000000f9ff933f0000803ffdff933f0000000000000000000000000000803f40db24360000000000000000cdcdcdcd60db24360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd",
+      "convex_mesh_pointer_at_shape_plus_184": "0x3624db40",
+      "local_pose_quaternion_xyzw_position_xyz": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        -138.64047241210938,
+        -70.9918441772461,
+        29.31549835205078
+      ],
+      "scb_raw_hex": "7066f336000000008066eb0d0000000000000081cdcdcdcd0000000000000000cdcdcdcdcdcdcdcded8b000000000000000000000300c000000000000000000000000000000000000000000000000000000000000000803ff6a30ac3d3fb8dc22486ea41000000400b010000cdcdcdcd04000000f9ff933f0000803ffdff933f0000000000000000000000000000803f40db24360000000000000000cdcdcdcd60db24360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd"
+    },
+    {
+      "shape_address": "0x2c53aef0",
+      "vtable": "0x6ffffcd7b560",
+      "first_32_hex": "60b5d7fcff6f000008000300cdcdcdcd0000000000000000d8b6d7fcff6f0000",
+      "geometry_kind_at_shape_plus_152": 4,
+      "geometry_union_hex": "04000000f9ff933f0000803ffdff933f0000000000000000000000000000803f40db24360000000000000000cdcdcdcd60db24360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd",
+      "convex_mesh_pointer_at_shape_plus_184": "0x3624db40",
+      "local_pose_quaternion_xyzw_position_xyz": [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        -138.64047241210938,
+        70.99185943603516,
+        29.315567016601562
+      ],
+      "scb_raw_hex": "7066f336000000008066eb0d0000000000000081cdcdcdcd0000000000000000cdcdcdcdcdcdcdcded8b000000000000000000000300c000000000000000000000000000000000000000000000000000000000000000803ff6a30ac3d5fb8d424886ea41000000400b010000cdcdcdcd04000000f9ff933f0000803ffdff933f0000000000000000000000000000803f40db24360000000000000000cdcdcdcd60db24360000000000cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd00000000cdcdcdcdcdcdcdcdcdcdcdcd"
+    }
+  ]
+}
