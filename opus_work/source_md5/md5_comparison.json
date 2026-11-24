@@ -1,0 +1,52 @@
+{
+  "pdb_source_files": 15792,
+  "by_tree": {
+    "C:\\Users\\gamev\\Desktop\\carla\\": {
+      "missing": 3860,
+      "match": 268
+    },
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\": {
+      "match": 11024,
+      "differs": 19,
+      "missing": 13
+    }
+  },
+  "differs_by_dir": {
+    "UnrealEngine\\Engine\\Source\\Runtime\\Engine": 11,
+    "UnrealEngine\\Engine\\Source\\Runtime\\VulkanRHI": 2,
+    "UnrealEngine\\Engine\\Plugins\\Experimental\\GeometryProcessing": 1,
+    "UnrealEngine\\Engine\\Plugins\\Runtime\\AudioSynesthesia": 1,
+    "UnrealEngine\\Engine\\Source\\Runtime\\Experimental": 1,
+    "UnrealEngine\\Engine\\Source\\Runtime\\Landscape": 1,
+    "UnrealEngine\\Engine\\Source\\Runtime\\RenderCore": 1,
+    "UnrealEngine\\Engine\\Source\\Runtime\\Slate": 1
+  },
+  "missing_by_dir": {
+    "carla\\Unreal\\CarlaUE4\\Intermediate\\Build": 3316,
+    "carla\\Unreal\\CarlaUE4\\Plugins\\Carla": 544,
+    "UnrealEngine\\Engine\\Source\\Runtime\\Experimental": 11,
+    "UnrealEngine\\Engine\\Source\\Runtime\\Engine": 1,
+    "UnrealEngine\\Engine\\Source\\ThirdParty\\Eigen": 1
+  },
+  "differs": [
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Plugins\\Experimental\\GeometryProcessing\\Source\\GeometricObjects\\Public\\Util\\DynamicVector.h",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Plugins\\Runtime\\AudioSynesthesia\\Source\\AudioSynesthesiaCore\\Private\\PeakPicker.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Classes\\Engine\\EngineTypes.h",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Classes\\Materials\\Material.h",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Classes\\Materials\\MaterialExpressionMakeMaterialAttributes.h",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Private\\DistanceFieldAtlas.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Private\\Materials\\Material.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Private\\Materials\\MaterialExpressions.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Private\\Materials\\MaterialInterface.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Private\\Materials\\MaterialShader.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Private\\Materials\\MaterialShared.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Public\\SceneTypes.h",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Engine\\Public\\ShowFlagsValues.inl",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Experimental\\Voronoi\\Private\\Voronoi\\Voronoi.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Landscape\\Public\\LandscapeRender.h",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\RenderCore\\Private\\RenderGraphPrivate.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\Slate\\Private\\Framework\\Application\\SlateApplication.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\VulkanRHI\\Private\\VulkanMemory.cpp",
+    "C:\\Users\\gamev\\Desktop\\UnrealEngine\\Engine\\Source\\Runtime\\VulkanRHI\\Public\\VulkanMemory.h"
+  ]
+}

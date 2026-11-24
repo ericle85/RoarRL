@@ -23,6 +23,13 @@ struct Control {
     float steer;
 };
 
+static float interp(float dt, float current, float target, float rise, float fall) {
+    const float delta = target - current;
+    const bool rising = ((delta > 0.0f) == (current > 0.0f)) || (delta != 0.0f && current == 0.0f);
+    const float limit = dt * (rising ? rise : fall);
+    return current + std::fmax(-limit, std::fmin(limit, delta));
+}
+
 int main() {
     using namespace physx;
     #include "tesla_setup.h"
@@ -141,9 +148,16 @@ int main() {
             return 1;
         }
     }
-    gVehicle4W->mDriveDynData.forceGearChange(PxVehicleGearsData::eFIRST);
+    gVehicle4W->mDriveDynData.forceGearChange(PxVehicleGearsData::eNEUTRAL); gVehicle4W->mDriveDynData.setAutoBoxSwitchTime(0.0f);
     gVehicle4W->mDriveDynData.setUseAutoGears(true);
     std::puts(replay ? "step,x_m,y_m,yaw_rad,speed_m_per_s" : "step,speed_m_per_s");
+    Control smooth{0, 0, 0};
+    const PxVehiclePadSmoothingData pad = {{6.0f, 6.0f, 12.0f, 2.5f, 2.5f}, {10.0f, 10.0f, 12.0f, 5.0f, 5.0f}};
+    PxFixedSizeLookupTable<8> steerTable;
+    steerTable.addPair(0.0f, 1.0f);
+    steerTable.addPair(20.0f / 3.6f, 0.9f);
+    steerTable.addPair(60.0f / 3.6f, 0.8f);
+    steerTable.addPair(120.0f / 3.6f, 0.7f);
     PxVec3 initialPosition(0), initialForward(0), initialRight(0);
     for (int step = -30; step < steps; ++step) {
         if (step == 0 && startSpeed > 0) {
@@ -162,10 +176,9 @@ int main() {
             initialRight = PxVec3(initialForward.z, 0, -initialForward.x);
         }
         const Control control = step < 0 ? Control{0, 0, 0} : replay ? controls[step] : Control{1, 0, 0};
-        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_ACCEL, control.throttle);
-        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_BRAKE, control.brake);
-        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_STEER_LEFT, std::fmax(0.0f, -control.steer));
-        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_STEER_RIGHT, std::fmax(0.0f, control.steer));
+        smooth.throttle = interp(0.05f, smooth.throttle, control.throttle, 6.0f, 10.0f);
+        smooth.brake = interp(0.05f, smooth.brake, control.brake, 6.0f, 10.0f);
+        smooth.steer = interp(0.05f, smooth.steer, control.steer, 2.5f, 5.0f);
         for (int substep = 0; substep < 5; ++substep) {
             PxVehicleWheels* vehicles[] = {gVehicle4W};
             auto* results = gVehicleSceneQueryData->getRaycastQueryResultBuffer(0);
@@ -175,6 +188,12 @@ int main() {
             const auto forward = actor->getGlobalPose().q.rotate(PxVec3(0, 0, 1));
             const float forwardSpeed = actor->getLinearVelocity().dot(forward);
             if (std::fabs(forwardSpeed) > 0.01f) actor->addForce(-forward * (0.625f * forwardSpeed * std::fabs(forwardSpeed) * dragCoefficient * dragArea));
+            PxVehicleDrive4WRawInputData raw;
+            raw.setAnalogAccel(smooth.throttle);
+            raw.setAnalogBrake(smooth.brake);
+            raw.setAnalogSteer(smooth.steer);
+            raw.setAnalogHandbrake(0.0f);
+            PxVehicleDrive4WSmoothAnalogRawInputsAndSetAnalogInputs(pad, steerTable, raw, 0.01f, false, *gVehicle4W);
             PxVehicleUpdates(0.01f, gScene->getGravity(), *gFrictionPairs, 1, vehicles, queries);
             gScene->simulate(0.01f);
             gScene->fetchResults(true);

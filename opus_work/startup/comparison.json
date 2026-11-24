@@ -1,0 +1,178 @@
+{
+  "accelerate_half": {
+    "errors": {
+      "x_m": {
+        "rmse": 0.18372262515040674,
+        "max_abs": 0.5340569559014483
+      },
+      "y_m": {
+        "rmse": 0.17721252679339372,
+        "max_abs": 0.6602084981271936
+      },
+      "yaw_rad": {
+        "rmse": 0.02285944724728002,
+        "max_abs": 0.06375091002124907
+      },
+      "speed_m_per_s": {
+        "rmse": 0.12455970568745309,
+        "max_abs": 0.4829072132651139
+      }
+    },
+    "first_moving_step": 34,
+    "carla_first_moving_step": 35
+  },
+  "accelerate_full": {
+    "errors": {
+      "x_m": {
+        "rmse": 0.45658767249862886,
+        "max_abs": 2.0762250219237046
+      },
+      "y_m": {
+        "rmse": 0.15553931075039487,
+        "max_abs": 1.0638594361892864
+      },
+      "yaw_rad": {
+        "rmse": 0.02694208692150872,
+        "max_abs": 0.15243957046791934
+      },
+      "speed_m_per_s": {
+        "rmse": 0.8124967868214475,
+        "max_abs": 4.5317522399993315
+      }
+    },
+    "first_moving_step": 22,
+    "carla_first_moving_step": 25
+  },
+  "brake_half": {
+    "errors": {
+      "x_m": {
+        "rmse": 0.2612569143638461,
+        "max_abs": 0.39615131375731494
+      },
+      "y_m": {
+        "rmse": 0.07024604641526988,
+        "max_abs": 0.10734892925647062
+      },
+      "yaw_rad": {
+        "rmse": 0.0022425942488618384,
+        "max_abs": 0.0032265113757974063
+      },
+      "speed_m_per_s": {
+        "rmse": 0.39210001289944457,
+        "max_abs": 2.7843657004772226
+      }
+    },
+    "first_moving_step": 22,
+    "carla_first_moving_step": 25
+  },
+  "brake_full": {
+    "errors": {
+      "x_m": {
+        "rmse": 0.2841090430997189,
+        "max_abs": 0.374192005048684
+      },
+      "y_m": {
+        "rmse": 0.06510691925919,
+        "max_abs": 0.09624335851399639
+      },
+      "yaw_rad": {
+        "rmse": 0.004978556011683409,
+        "max_abs": 0.00865215608489801
+      },
+      "speed_m_per_s": {
+        "rmse": 0.4530950660053121,
+        "max_abs": 3.1308709652521856
+      }
+    },
+    "first_moving_step": 22,
+    "carla_first_moving_step": 25
+  },
+  "left_small": {
+    "errors": {
+      "x_m": {
+        "rmse": 3.9650302908640427,
+        "max_abs": 11.155876399142432
+      },
+      "y_m": {
+        "rmse": 3.9055118174371293,
+        "max_abs": 12.673341304281937
+      },
+      "yaw_rad": {
+        "rmse": 0.17111408637722272,
+        "max_abs": 0.5460766203581651
+      },
+      "speed_m_per_s": {
+        "rmse": 3.3429697402964407,
+        "max_abs": 6.327631943620949
+      }
+    },
+    "first_moving_step": 34,
+    "carla_first_moving_step": 34
+  },
+  "right_small": {
+    "errors": {
+      "x_m": {
+        "rmse": 3.5745212064481113,
+        "max_abs": 10.377826410698876
+      },
+      "y_m": {
+        "rmse": 3.6417016870595775,
+        "max_abs": 12.10141019454528
+      },
+      "yaw_rad": {
+        "rmse": 0.15638911280553763,
+        "max_abs": 0.5149474846560824
+      },
+      "speed_m_per_s": {
+        "rmse": 3.2601238479367147,
+        "max_abs": 6.31775128799548
+      }
+    },
+    "first_moving_step": 34,
+    "carla_first_moving_step": 34
+  },
+  "left_large": {
+    "errors": {
+      "x_m": {
+        "rmse": 2.0132338697526078,
+        "max_abs": 4.303535241146747
+      },
+      "y_m": {
+        "rmse": 7.3972959803549365,
+        "max_abs": 20.167118267277633
+      },
+      "yaw_rad": {
+        "rmse": 0.5656271268583322,
+        "max_abs": 1.573530254865687
+      },
+      "speed_m_per_s": {
+        "rmse": 3.8574207309620134,
+        "max_abs": 6.801095689090502
+      }
+    },
+    "first_moving_step": 34,
+    "carla_first_moving_step": 34
+  },
+  "right_large": {
+    "errors": {
+      "x_m": {
+        "rmse": 1.990880853233861,
+        "max_abs": 4.220498441995655
+      },
+      "y_m": {
+        "rmse": 7.258217745401488,
+        "max_abs": 20.12765346555243
+      },
+      "yaw_rad": {
+        "rmse": 0.5239670647902288,
+        "max_abs": 1.456963359087008
+      },
+      "speed_m_per_s": {
+        "rmse": 3.830077970266294,
+        "max_abs": 6.781767334977763
+      }
+    },
+    "first_moving_step": 34,
+    "carla_first_moving_step": 34
+  }
+}
