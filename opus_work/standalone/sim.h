@@ -84,6 +84,7 @@ struct Sim {
     void simulate(float dt, bool lastSubstep);
     void initComponent(const float* captured);
     void syncComponent();
+    void componentRotator(float* rotator);
 };
 
 }

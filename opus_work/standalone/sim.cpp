@@ -478,4 +478,6 @@ void Sim::syncComponent() {
     std::memcpy(component.rotation, cachedQuat, sizeof(cachedQuat));
 }
 
+void Sim::componentRotator(float* rotator) { quatToRotator(exe.at<UeAtan2>(rvaUeAtan2), component.rotation, rotator); }
+
 }

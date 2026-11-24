@@ -1,0 +1,47 @@
+#include "sim.h"
+#include <fcntl.h>
+#include <io.h>
+
+using namespace monza;
+
+static bool readFloats(float* out, size_t count) { return std::fread(out, sizeof(float), count, stdin) == count; }
+
+static void writeState(Sim& sim) {
+    const PxVec3 velocity = sim.actor->getLinearVelocity();
+    float rotator[3] = {};
+    sim.componentRotator(rotator);
+    const float state[9] = {1e-2f * sim.component.translation[0], 1e-2f * sim.component.translation[1], 1e-2f * sim.component.translation[2],
+                            rotator[0], rotator[1], rotator[2], 1e-2f * velocity.x, 1e-2f * velocity.y, 1e-2f * velocity.z};
+    std::fwrite(state, sizeof(float), 9, stdout);
+    std::fflush(stdout);
+}
+
+static void frame(Sim& sim, const float* control) {
+    for (int substep = 0; substep < 10; ++substep) {
+        const float dt = substep == 9 ? 0.005000002682209015f : 0.004999999888241291f;
+        sim.raycasts();
+        if (substep == 0) sim.updateInputs(control[0], control[1], control[2], false);
+        sim.tickVehicle(dt);
+        sim.vehicleUpdate(dt);
+        sim.simulate(dt, substep == 9);
+    }
+    sim.syncComponent();
+}
+
+int main(int argc, char** argv) {
+    if (argc < 5) return std::fprintf(stderr, "usage: closed_loop <exe> <scene> <setup> <friction>\n"), 2;
+    _setmode(_fileno(stdin), _O_BINARY);
+    _setmode(_fileno(stdout), _O_BINARY);
+    Sim sim;
+    if (!sim.create(argv[1], argv[2], argv[3], argv[4])) return 1;
+    alignas(16) float spawn[16] = {};
+    if (!readFloats(spawn, 16)) return 1;
+    sim.initComponent(spawn);
+    writeState(sim);
+    float control[3] = {};
+    while (readFloats(control, 3)) {
+        frame(sim, control);
+        writeState(sim);
+    }
+    return 0;
+}

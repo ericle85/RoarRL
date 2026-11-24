@@ -23,16 +23,19 @@ cl() {
 }
 cl /Fo"$out/sim.obj" -- "$here/sim.cpp"
 cl /Fo"$out/verify.obj" -- "$here/verify.cpp"
+cl /Fo"$out/closed_loop.obj" -- "$here/closed_loop.cpp"
 for dll in PhysX3CookingPROFILE_x64 PxPvdSDKPROFILE_x64; do
     [ -f "$out/$dll.lib" ] && continue
     { echo "LIBRARY $dll.dll"; echo EXPORTS; "$llvm/llvm-objdump" -p "$work/../Monza/Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/$dll.dll" | awk '/Ordinal +RVA +Name/{f=1;next} f&&NF>=3{print $NF}'; } > "$out/$dll.def"
     "$llvm/llvm-dlltool" -m i386:x86-64 -d "$out/$dll.def" -l "$out/$dll.lib"
 done
-"$lld" /nologo /base:0x180000000 /out:"$out/verify.exe" \
+for main in verify closed_loop; do
+"$lld" /nologo /base:0x180000000 /out:"$out/$main.exe" \
     /libpath:"$xwin/crt/lib/x86_64" /libpath:"$xwin/sdk/lib/um/x86_64" /libpath:"$xwin/sdk/lib/ucrt/x86_64" \
-    "$out/verify.obj" "$out/sim.obj" "$core/obj/PhysXExtensions.lib" \
+    "$out/$main.obj" "$out/sim.obj" "$core/obj/PhysXExtensions.lib" \
     "$vehicle/PhysX3PROFILE_x64.lib" "$vehicle/PhysX3CommonPROFILE_x64.lib" "$vehicle/PxFoundationPROFILE_x64.lib" "$out/PxPvdSDKPROFILE_x64.lib" "$out/PhysX3CookingPROFILE_x64.lib" \
     msvcrt.lib ucrt.lib vcruntime.lib kernel32.lib 2>&1 | grep -v "export of deleting dtor" || true
+done
 test -f "$out/verify.exe"
 cp "$work/../Monza/Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/"*.dll "$out/"
 printf '%s\n' "$out/verify.exe"

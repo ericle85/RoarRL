@@ -1,0 +1,126 @@
+import asyncio
+import csv
+import os
+import struct
+import subprocess
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+
+exe, scene, setup, friction, spawn_path, out_path = sys.argv[1:7]
+late_first_control = len(sys.argv) > 7 and sys.argv[7] == "1"
+sim_exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "standalone", "closed_loop.exe")
+root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+code = os.path.join(root, "ROAR_Competition", "competition_code")
+sys.path[:0] = [os.path.join(root, "ROAR_PY", "roar_py_core"), os.path.join(root, "ROAR_PY", "roar_py_carla"), code]
+os.chdir(code)
+
+import carla
+import roar_py_interface
+from roar_py_carla.actors.carla_vehicle import RoarPyCarlaVehicle
+from roar_py_carla.utils.convert_coordinate import location_from_carla, rotation_from_carla
+from competition_runner import RoarCompetitionRule
+from submission import RoarCompetitionSolution
+
+
+class Sim:
+    def __init__(self):
+        self.process = subprocess.Popen([sim_exe, exe, scene, setup, friction], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.process.stdin.write(open(spawn_path, "rb").read())
+        self.process.stdin.flush()
+        self.read()
+
+    def read(self):
+        data = self.process.stdout.read(36)
+        if len(data) != 36:
+            raise RuntimeError("closed_loop.exe stopped")
+        self.state = struct.unpack("<9f", data)
+
+    def frame(self, steer, throttle, brake):
+        self.process.stdin.write(struct.pack("<3f", steer, throttle, brake))
+        self.process.stdin.flush()
+        self.read()
+
+
+class Vehicle:
+    def __init__(self, sim):
+        self.sim = sim
+        self.action = None
+
+    def get_3d_location(self):
+        x, y, z = self.sim.state[0:3]
+        return location_from_carla(carla.Location(x=x, y=y, z=z))
+
+    def get_roll_pitch_yaw(self):
+        pitch, yaw, roll = self.sim.state[3:6]
+        return rotation_from_carla(carla.Rotation(pitch=pitch, yaw=yaw, roll=roll))
+
+    def get_linear_3d_velocity(self):
+        x, y, z = self.sim.state[6:9]
+        return location_from_carla(carla.Vector3D(x=x, y=y, z=z))
+
+    async def apply_action(self, action):
+        self.action = action
+        return True
+
+
+class Sensor:
+    def __init__(self, observe):
+        self.observe = observe
+        self.data = None
+
+    def receive(self):
+        self.data = self.observe()
+
+    def get_last_observation(self):
+        return self.data
+
+    def get_last_gym_observation(self):
+        return self.data.convert_obs_to_gym_obs()
+
+
+async def main():
+    sim = Sim()
+    vehicle = Vehicle(sim)
+    location = Sensor(lambda: roar_py_interface.RoarPyLocationInWorldSensorData(*vehicle.get_3d_location()))
+    velocity = Sensor(lambda: roar_py_interface.RoarPyVelocimeterSensorData(vehicle.get_linear_3d_velocity()))
+    rpy = Sensor(lambda: roar_py_interface.RoarPyRollPitchYawSensorData(vehicle.get_roll_pitch_yaw()))
+    collision = Sensor(lambda: SimpleNamespace(impulse_normal=np.zeros(3)))
+    sensors = [location, velocity, rpy, collision]
+    waypoints = roar_py_interface.RoarPyWaypoint.load_waypoint_list(
+        np.load(os.path.join(root, "ROAR_PY", "roar_py_carla", "roar_py_carla", "assets", "waypoints", "Monza.npz")))
+    solution = RoarCompetitionSolution(waypoints, vehicle, None, location, velocity, rpy, None, collision, target_speed=34.25)
+    rule = RoarCompetitionRule(waypoints * 3, vehicle, None)
+    for _ in range(20):
+        sim.frame(0.0, 0.0, 0.0)
+    rule.initialize_race()
+    for sensor in sensors:
+        sensor.receive()
+    await solution.initialize()
+    log = open(out_path, "w", newline="")
+    writer = csv.writer(log)
+    writer.writerow(["tick", "x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "throttle", "steer", "brake", "hand_brake", "reverse"])
+    tick = 0
+    while True:
+        for sensor in sensors:
+            sensor.receive()
+        await rule.tick()
+        if rule.lap_finished():
+            break
+        observation = [*location.get_last_gym_observation(), *rpy.get_last_gym_observation(), *velocity.get_last_gym_observation()]
+        await solution.step()
+        control = RoarPyCarlaVehicle.translate_action_to_carla_vehicle_control(True, vehicle.action)
+        writer.writerow([tick, *map(repr, map(float, observation)), repr(control.throttle), repr(control.steer), repr(control.brake),
+                         int(control.hand_brake), int(control.reverse)])
+        clamp = lambda value: min(max(value, -1.0), 1.0)
+        if tick == 0 and late_first_control:
+            sim.frame(0.0, 0.0, 0.0)
+        else:
+            sim.frame(clamp(control.steer), clamp(control.throttle), clamp(control.brake))
+        tick += 1
+    log.close()
+    print(f"Solution finished in {tick * 0.05} seconds after {tick} ticks")
+
+
+asyncio.run(main())

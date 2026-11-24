@@ -157,11 +157,30 @@ The unchanged user solution completed three laps of the original simulator in 32
 
 A separate original-simulator three-lap run sampled the live PhysX suspension cache. Of 10,674 read attempts, 3,328 had four hit counts of one, query type zero, and finite friction values; all four wheels in every such sample reported `2.4500000477`. Those samples span all three laps and 34 estimated 250-waypoint progress bins. The other 7,346 attempts failed the validity checks; their individual causes were not established. Progress alignment was estimated rather than frame-exact, the material was not identified, and sampled values do not prove all locations have the same coefficient. The CARLA `3.5` tire setting is a scale, not a direct measurement of the contacted surface–tire pair. See `opus_work/friction_3lap/summary.json` and `friction_trace.jsonl`.
 
+## Component transform without oracle data
+
+The standalone (`opus_work/standalone/`) rebuilds the vehicle's Unreal component transform, used by drag's forward vector, without reading it from the oracle. With only the spawn component transform as an initial condition, `verify` matched both captured runs with zero mismatches: 65,748 substeps for run 1 and 65,710 for run 0.
+
+- The component syncs once per frame, after the frame's ten substeps (`component_timing.py`). Bodies that are asleep are not synced.
+- `USkeletalMeshComponent::GetComponentTransformFromBodyInstance` returns `RootBodyData.TransformToRoot * BodyTransform`. `TransformToRoot` is computed once at spawn as `ComponentToWorld.GetRelativeTransform(BodyWorld)`, so its float rounding depends on the spawn. For this spawn it is about a 2⁻¹⁵ cm Z offset plus a tiny rotation. A value read from a different spawn (Z 4.196e-5 cm) failed on every frame; computing it from the captured spawn state matched.
+- `SyncComponentToRBPhysics` skips the update when the new transform is within 1e-4 of the current one. Otherwise it moves by `old + (new − old)`, converts the quaternion to an `FRotator` and back, and passes it through `FRotationConversionCache`. The stored location and rotator are each compared with tolerance 1e-4, and the quaternion is rebuilt from the normalized rotator. Normalizing each angle shifts it by +360 and back, which rounds yaw and roll to the float spacing near 360 (yaw steps of about 1.5e-5°).
+- `FQuat::Rotator` cannot be called from the exe because its stats scope crashes, and `FRotator::Quaternion` reads `GlobalVectorConstants` that stay zero because the exe's static initializers never run. Both were ported from source and checked instruction by instruction against the disassembly and the exe's constant tables; `FMath::Atan2` is still called from the exe.
+
+## Closed-loop competition run
+
+`run_closed_loop.sh` drives the standalone with the unchanged competition solution and rule. Fake location, roll/pitch/yaw, velocity and collision sensors are fed by the sim, using CARLA's conversions (float32 ×0.01, ROAR's coordinate changes), and controls are applied the same frame as raw steer, throttle and brake. The sim runs as `closed_loop.exe` over a pipe because it maps `CarlaUE4.exe` at the same image base as `python.exe`.
+
+- Run 1 matched Monza's per-tick observations and controls bit for bit for all 6,555 ticks, finishing three laps in 327.75 simulated seconds.
+- In Monza's run 0, the solution's first control reached the vehicle one frame late and every later control was on time. This explains the session-dependent 327.55/327.75 lap times. With the first control delayed by one frame, the standalone matched run 0 bit for bit for all 6,551 ticks (327.55 s).
+- Three laps take about 21 s of wall time under Wine.
+
+These results cover one vehicle and controller, two spawns, no collisions or respawns, and no handbrake. The camera and occupancy-map sensors are not simulated.
+
 ## Open questions
 
 - Identify local Unreal/CARLA patches. For the tested vehicle paths, the vehicle SDK matches the pinned NVIDIA source.
 - Automate the Epic-source core build; determine whether a macOS build can match using the same math functions as Wine's `ucrtbase`.
-- Identify the cause of the approximately 25-tick startup delay and the remaining standalone acceleration and steering differences.
 - Apply and verify the matching PDB's vehicle types in Ghidra; layouts must be checked against the binary.
-- Verify the surface-material identity and unsampled friction conditions; reproduce missing runtime vehicle state and simulation-step behavior.
-- Determine whether a standalone build using the matching PhysX implementation can reproduce the simulator and achieve useful throughput on Apple Silicon.
+- Verify the surface-material identity and unsampled friction conditions.
+- Capture and verify handbrake, collision, respawn and reverse behavior in the standalone.
+- Run the standalone without Wine and measure its throughput for RL.
