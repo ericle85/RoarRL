@@ -415,7 +415,24 @@ static bool quatsEqual(const float* a, const float* b, float tolerance) {
     return within(a, b, 4, 1.0f, tolerance) || within(a, b, 4, -1.0f, tolerance);
 }
 
+static void quatMultiply(const float* a, const float* b, float* out) {
+    const float swapA[4] = {b[3], b[2], b[1], b[0]}, swapB[4] = {b[2], b[3], b[0], b[1]}, swapC[4] = {b[1], b[0], b[3], b[2]};
+    const float maskA[4] = {1.f, -1.f, 1.f, -1.f}, maskB[4] = {1.f, 1.f, -1.f, -1.f}, maskC[4] = {-1.f, 1.f, 1.f, -1.f};
+    for (int i = 0; i < 4; ++i) {
+        const float r0 = a[3] * b[i];
+        const float r1 = (a[0] * swapA[i]) * maskA[i] + r0;
+        const float r2 = (a[1] * swapB[i]) * maskB[i] + r1;
+        out[i] = (a[2] * swapC[i]) * maskC[i] + r2;
+    }
+}
+
 void Sim::initComponent(const float* captured) {
+    const PxTransform pose = actor->getGlobalPose();
+    const PxQuat inverse(-pose.q.x, -pose.q.y, -pose.q.z, pose.q.w);
+    const PxVec3 offset = rotate(inverse, PxVec3(captured[4] - pose.p.x, captured[5] - pose.p.y, captured[6] - pose.p.z));
+    const float inverseQuat[4] = {inverse.x, inverse.y, inverse.z, inverse.w};
+    rootTranslation[0] = offset.x, rootTranslation[1] = offset.y, rootTranslation[2] = offset.z;
+    quatMultiply(inverseQuat, captured, rootRotation);
     std::memcpy(component.rotation, captured, sizeof(component));
     std::memcpy(cachedQuat, component.rotation, sizeof(cachedQuat));
     quatToRotator(exe.at<UeAtan2>(rvaUeAtan2), component.rotation, relativeRotation);
@@ -426,9 +443,11 @@ void Sim::syncComponent() {
     if (actor->isSleeping()) return;
     const UeAtan2 atan2 = exe.at<UeAtan2>(rvaUeAtan2);
     const PxTransform pose = actor->getGlobalPose();
-    const PxVec3 target = pose.p + rotate(pose.q, PxVec3(0.0f, 0.0f, 3.0517578125e-05f));
+    const PxVec3 target = rotate(pose.q, PxVec3(rootTranslation[0], rootTranslation[1], rootTranslation[2])) + pose.p;
     const float goal[3] = {target.x, target.y, target.z};
-    alignas(16) const float bodyQuat[4] = {pose.q.x, pose.q.y, pose.q.z, pose.q.w};
+    const float actorQuat[4] = {pose.q.x, pose.q.y, pose.q.z, pose.q.w};
+    alignas(16) float bodyQuat[4] = {};
+    quatMultiply(actorQuat, rootRotation, bodyQuat);
     if (within(goal, component.translation, 3, 1.0f, 1e-4f) && quatsEqual(bodyQuat, component.rotation, 1e-4f)) return;
     float moveRotator[3] = {};
     alignas(16) float moveQuat[4] = {};
@@ -439,7 +458,12 @@ void Sim::syncComponent() {
     const bool still = same(end, component.translation, 3);
     if (still && quatsEqual(moveQuat, component.rotation, 1.e-8f)) return;
     float newRotator[3] = {};
-    std::memcpy(newRotator, moveRotator, sizeof(newRotator));
+    if (same(cachedQuat, moveQuat, 4)) std::memcpy(newRotator, cachedRotator, sizeof(newRotator));
+    else {
+        alignas(16) float normalized[4] = {};
+        normalizeQuat(moveQuat, normalized);
+        quatToRotator(atan2, normalized, newRotator);
+    }
     const bool diffLocation = !within(end, component.translation, 3, 1.0f, 1e-4f);
     const bool diffRotation = !rotatorsEqual(newRotator, relativeRotation);
     if (!diffLocation && !diffRotation) return;

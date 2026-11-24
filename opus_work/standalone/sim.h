@@ -71,6 +71,7 @@ struct Sim {
     UeTransform component{};
     float relativeRotation[3] = {}, cachedRotator[3] = {};
     alignas(16) float cachedQuat[4] = {};
+    float rootTranslation[3] = {}, rootRotation[4] = {0, 0, 0, 1};
     float dragCoefficient = 0.15f, chassisWidth = 180.0f, chassisHeight = 140.0f, debugDrag = 0.0f;
 
     bool create(const char* exePath, const char* scenePath, const char* setupPath, const char* frictionPath);
