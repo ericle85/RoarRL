@@ -1,0 +1,27 @@
+{
+  "source": "Monza running under Wine; one spawned Tesla and a read-only PhysX memory scan",
+  "capture_tick": null,
+  "capture_tick_note": "The capture was not confirmed to be synchronized to a known simulation tick.",
+  "vehicle_candidate": {
+    "identification": "One candidate with the expected vehicle vtable, type byte, actor pointer, and Tesla engine and gear values.",
+    "vtable": "0x1483704c0",
+    "type": 0,
+    "layout": "PDB wheel simulation subobject offset 16; wheels4 simulation pointer offset 32 within that subobject; wheel center array offset 784 in a 944-byte PhysX wheels4 simulation structure."
+  },
+  "wheel_center_offsets_from_com_cm": {
+    "front_left": [128.214, -70.985, -4.391],
+    "front_right": [128.214, 70.998, -4.391],
+    "rear_left": [-172.251, -70.985, -4.391],
+    "rear_right": [-172.251, 70.998, -4.391]
+  },
+  "wheel_center_note": "Values are rounded to 0.001 cm and are relative to the live PhysX center of mass, not the packaged constraint anchors.",
+  "runtime_vehicle_basis": {
+    "forward": [1, 0, 0],
+    "up": [0, 0, 1],
+    "source": "UE 4.26 PhysXVehicleManager.cpp"
+  },
+  "carla_physics_control_center_of_mass_m": [0.45, 0.0, -0.30],
+  "center_of_mass_note": "The CARLA API value agrees with the extracted nudge. The actor's internal PhysX center-of-mass pose was not independently read; equality is not established.",
+  "chassis_hull_note": "The packaged physics asset contains one 58-vertex convex chassis hull. Its live PhysX collision shape and vertices were not independently verified.",
+  "asset_data": "opus_work/data/tesla_blueprint.json"
+}

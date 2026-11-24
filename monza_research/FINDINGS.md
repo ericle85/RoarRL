@@ -137,12 +137,12 @@ Epic's UE 4.26 source at commit `941e4c47bdc1aa5353d334137abcfeae1043783e` was o
 - An overlay replaced the five core DLLs while leaving Monza's vehicle SDK and the rest of the simulator unchanged. All eight controlled episodes matched the original recorded fields bit-for-bit across 180 steps each (`opus_work/data/epic_source_comparison.json` and `opus_work/data/trajectories_epic_source.csv`).
 - The camera-free three-lap competition run finished in 327.75 simulated seconds, matching the original (`opus_work/data/laps_epic_source.txt`).
 
-These results support Epic's UE 4.26 source as a compatible core for the tested scenarios. They do not establish equivalence for every physics path or demonstrate a standalone or native macOS build. The core and vehicle source replacements were tested separately, not together.
+These results support Epic's UE 4.26 source as a compatible core for the tested scenarios. They do not establish equivalence for every physics path or demonstrate a matching standalone or native macOS build.
 
 ## Open questions
 
 - Identify local Unreal/CARLA patches. For the tested vehicle paths, the vehicle SDK matches the pinned NVIDIA source.
-- Automate the Epic-source core build and test the core and vehicle replacements together; determine whether a macOS build can match using the same math functions as Wine's `ucrtbase`.
+- Automate the Epic-source core build; determine whether a macOS build can match using the same math functions as Wine's `ucrtbase`.
 - Identify the cause of the 25-tick startup delay and the remaining 5–8% acceleration deficit of the partial standalone Tesla.
 - Apply and verify the matching PDB's vehicle types in Ghidra; layouts must be checked against the binary.
 - Extract missing runtime vehicle state, collision geometry, surface friction, and simulation-step settings.

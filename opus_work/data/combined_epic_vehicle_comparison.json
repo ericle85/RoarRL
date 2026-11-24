@@ -1,0 +1,68 @@
+{
+ "trajectories_original.csv vs trajectories_combined_epic_vehicle.csv": {
+  "accelerate_half": {
+   "identical": true,
+   "first_differing_step": null,
+   "max_position_m": 0.0,
+   "final_position_m": 0.0,
+   "max_speed_m_per_s": 0.0,
+   "max_yaw_rad": 0.0
+  },
+  "accelerate_full": {
+   "identical": true,
+   "first_differing_step": null,
+   "max_position_m": 0.0,
+   "final_position_m": 0.0,
+   "max_speed_m_per_s": 0.0,
+   "max_yaw_rad": 0.0
+  },
+  "brake_half": {
+   "identical": true,
+   "first_differing_step": null,
+   "max_position_m": 0.0,
+   "final_position_m": 0.0,
+   "max_speed_m_per_s": 0.0,
+   "max_yaw_rad": 0.0
+  },
+  "brake_full": {
+   "identical": true,
+   "first_differing_step": null,
+   "max_position_m": 0.0,
+   "final_position_m": 0.0,
+   "max_speed_m_per_s": 0.0,
+   "max_yaw_rad": 0.0
+  },
+  "left_small": {
+   "identical": true,
+   "first_differing_step": null,
+   "max_position_m": 0.0,
+   "final_position_m": 0.0,
+   "max_speed_m_per_s": 0.0,
+   "max_yaw_rad": 0.0
+  },
+  "right_small": {
+   "identical": true,
+   "first_differing_step": null,
+   "max_position_m": 0.0,
+   "final_position_m": 0.0,
+   "max_speed_m_per_s": 0.0,
+   "max_yaw_rad": 0.0
+  },
+  "left_large": {
+   "identical": true,
+   "first_differing_step": null,
+   "max_position_m": 0.0,
+   "final_position_m": 0.0,
+   "max_speed_m_per_s": 0.0,
+   "max_yaw_rad": 0.0
+  },
+  "right_large": {
+   "identical": true,
+   "first_differing_step": null,
+   "max_position_m": 0.0,
+   "final_position_m": 0.0,
+   "max_speed_m_per_s": 0.0,
+   "max_yaw_rad": 0.0
+  }
+ }
+}

@@ -13,6 +13,7 @@ ASSETS = {
     "BP_TeslaM3.VehicleMesh": (f"{VEHICLES}/Tesla/BP_TeslaM3", "VehicleMesh"),
     **{f"BP_Tesla_{w}": (f"{VEHICLES}/Tesla/BP_Tesla_{w}", "Default__") for w in ("FLW", "FRW", "RLW", "RRW")},
     "CommonTireConfig": (f"{VEHICLES}/CommonTireConfig", ""),
+    "TeslaPhysicsAsset": ("CarlaUE4/Content/Carla/Static/Vehicles/4Wheeled/Tesla/SM_TeslaM3_PhysicsAsset", "SkeletalBodySetup"),
 }
 PHYSICS_KEYS = re.compile(r"^(bSubstepping\w*|MaxSubstep\w+|MaxPhysicsDeltaTime|DefaultGravityZ|bEnablePCM|bEnableStabilization|BounceThresholdVelocity)=(.*)$")
 
@@ -33,4 +34,6 @@ if __name__ == "__main__":
     result = main(sys.argv[1], Path(sys.argv[2]))
     (here / "data" / "tesla_blueprint.json").write_text(json.dumps(result, indent=1, default=str) + "\n", encoding="utf-8")
     assert result["assets"]["CommonTireConfig"]["CommonTireConfig (TireConfig)"]["FrictionScale"] == 3.5
+    chassis = result["assets"]["TeslaPhysicsAsset"]["SkeletalBodySetup_0 (SkeletalBodySetup)"]
+    assert chassis["BoneName"] == "Vehicle_Base" and len(chassis["AggGeom"]["ConvexElems"][0]["VertexData"]) == 58
     print(json.dumps({"extracted_files": result["extracted_files"], **result["default_engine_physics"]}))

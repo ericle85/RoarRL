@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstdio>
 #include <iostream>
+#include <string>
+#include <vector>
 #include "SnippetVehicleSceneQuery.h"
 
 extern void initPhysics();
@@ -12,6 +14,12 @@ extern physx::PxScene* gScene;
 extern physx::PxBatchQuery* gBatchQuery;
 extern snippetvehicle::VehicleSceneQueryData* gVehicleSceneQueryData;
 extern physx::PxVehicleDrivableSurfaceToTireFrictionPairs* gFrictionPairs;
+
+struct Control {
+    float throttle;
+    float brake;
+    float steer;
+};
 
 int main() {
     using namespace physx;
@@ -24,7 +32,22 @@ int main() {
     float startSpeed, dragCoefficient, dragArea;
     int steps;
     if (!(std::cin >> startSpeed >> steps >> dragCoefficient >> dragArea)) return 1;
-    if (mass <= 0 || maxRpm <= 0 || inertia <= 0 || radius <= 0 || torque[1] <= 0 || friction <= 0) return 1;
+    if (mass <= 0 || maxRpm <= 0 || inertia <= 0 || radius <= 0 || torque[1] <= 0 || friction <= 0 || steps <= 0 || steps > 1000000) return 1;
+    std::string mode;
+    const bool replay = static_cast<bool>(std::cin >> mode);
+    if (replay && mode != "replay") return 1;
+    std::vector<Control> controls;
+    if (replay) {
+        controls.reserve(steps);
+        for (int i = 0; i < steps; ++i) {
+            Control control;
+            if (!(std::cin >> control.throttle >> control.brake >> control.steer) ||
+                !std::isfinite(control.throttle) || !std::isfinite(control.brake) || !std::isfinite(control.steer) ||
+                control.throttle < 0 || control.throttle > 1 || control.brake < 0 || control.brake > 1 ||
+                control.steer < -1 || control.steer > 1) return 1;
+            controls.push_back(control);
+        }
+    }
     initPhysics();
     auto* actor = gVehicle4W->getRigidDynamicActor();
     const float oldMass = actor->getMass();
@@ -78,7 +101,8 @@ int main() {
     }
     gVehicle4W->mDriveDynData.forceGearChange(PxVehicleGearsData::eFIRST);
     gVehicle4W->mDriveDynData.setUseAutoGears(true);
-    std::puts("step,speed_m_per_s");
+    std::puts(replay ? "step,x_m,y_m,yaw_rad,speed_m_per_s" : "step,speed_m_per_s");
+    PxVec3 initialPosition(0), initialForward(0), initialRight(0);
     for (int step = -30; step < steps; ++step) {
         if (step == 0 && startSpeed > 0) {
             const auto forward = actor->getGlobalPose().q.rotate(PxVec3(0, 0, 1));
@@ -88,7 +112,18 @@ int main() {
             for (PxU32 i = 0; i < 4; ++i) gVehicle4W->mWheelsDynData.setWheelRotationSpeed(i, wheelOmega);
             gVehicle4W->mDriveDynData.setEngineRotationSpeed(wheelOmega * firstRatio * finalRatio);
         }
-        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_ACCEL, step < 0 ? 0.0f : 1.0f);
+        if (step == 0) {
+            initialPosition = actor->getGlobalPose().p;
+            initialForward = actor->getGlobalPose().q.rotate(PxVec3(0, 0, 1));
+            initialForward.y = 0;
+            initialForward.normalize();
+            initialRight = PxVec3(initialForward.z, 0, -initialForward.x);
+        }
+        const Control control = step < 0 ? Control{0, 0, 0} : replay ? controls[step] : Control{1, 0, 0};
+        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_ACCEL, control.throttle);
+        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_BRAKE, control.brake);
+        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_STEER_LEFT, std::fmax(0.0f, -control.steer));
+        gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_STEER_RIGHT, std::fmax(0.0f, control.steer));
         for (int substep = 0; substep < 5; ++substep) {
             PxVehicleWheels* vehicles[] = {gVehicle4W};
             auto* results = gVehicleSceneQueryData->getRaycastQueryResultBuffer(0);
@@ -105,7 +140,16 @@ int main() {
         if (step >= 0) {
             const auto speed = actor->getLinearVelocity().magnitude();
             if (!std::isfinite(speed)) { cleanupPhysics(); return 1; }
-            std::printf("%d,%.8f\n", step, speed);
+            if (replay) {
+                const auto pose = actor->getGlobalPose();
+                const auto forward = pose.q.rotate(PxVec3(0, 0, 1));
+                const auto offset = pose.p - initialPosition;
+                const auto velocity = actor->getLinearVelocity();
+                std::printf("%d,%.8f,%.8f,%.8f,%.8f\n", step, offset.dot(initialForward), -offset.dot(initialRight),
+                            std::atan2(-forward.dot(initialRight), forward.dot(initialForward)), std::hypot(velocity.x, velocity.z));
+            } else {
+                std::printf("%d,%.8f\n", step, speed);
+            }
         }
     }
     cleanupPhysics();
