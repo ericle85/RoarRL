@@ -1,0 +1,1072 @@
+{
+  "source_revision": "5e42a5f112351a223c19c17bb331e6c55037b8eb",
+  "target": "x86_64-pc-windows-msvc",
+  "classes": {
+    "PxVehicleWheels": {
+      "pdb_size": 192,
+      "source_size": 192,
+      "source_alignment": 8,
+      "fields": [
+        {
+          "pdb_name": "mWheelsSimData",
+          "source_name": "mWheelsSimData",
+          "pdb_offset": 16,
+          "source_offset": 16,
+          "match": true
+        },
+        {
+          "pdb_name": "mWheelsDynData",
+          "source_name": "mWheelsDynData",
+          "pdb_offset": 112,
+          "source_offset": 112,
+          "match": true
+        },
+        {
+          "pdb_name": "mActor",
+          "source_name": "mActor",
+          "pdb_offset": 160,
+          "source_offset": 160,
+          "match": true
+        },
+        {
+          "pdb_name": "mNbNonDrivenWheels",
+          "source_name": "mNbNonDrivenWheels",
+          "pdb_offset": 168,
+          "source_offset": 168,
+          "match": true
+        },
+        {
+          "pdb_name": "mOnConstraintReleaseCounter",
+          "source_name": "mOnConstraintReleaseCounter",
+          "pdb_offset": 172,
+          "source_offset": 172,
+          "match": true
+        },
+        {
+          "pdb_name": "mType",
+          "source_name": "mType",
+          "pdb_offset": 173,
+          "source_offset": 173,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad0",
+          "pdb_offset": 174,
+          "source_offset": 174,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleDrive": {
+      "pdb_size": 288,
+      "source_size": 288,
+      "source_alignment": 8,
+      "fields": [
+        {
+          "pdb_name": "mDriveDynData",
+          "source_name": "mDriveDynData",
+          "pdb_offset": 192,
+          "source_offset": 192,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleWheelsSimData": {
+      "pdb_size": 96,
+      "source_size": 96,
+      "source_alignment": 8,
+      "fields": [
+        {
+          "pdb_name": "mNormalisedLoadFilter",
+          "source_name": "mNormalisedLoadFilter",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mWheels4SimData",
+          "source_name": "mWheels4SimData",
+          "pdb_offset": 32,
+          "source_offset": 32,
+          "match": true
+        },
+        {
+          "pdb_name": "mNbWheels4",
+          "source_name": "mNbWheels4",
+          "pdb_offset": 40,
+          "source_offset": 40,
+          "match": true
+        },
+        {
+          "pdb_name": "mNbActiveWheels",
+          "source_name": "mNbActiveWheels",
+          "pdb_offset": 44,
+          "source_offset": 44,
+          "match": true
+        },
+        {
+          "pdb_name": "mAntiRollBars",
+          "source_name": "mAntiRollBars",
+          "pdb_offset": 48,
+          "source_offset": 48,
+          "match": true
+        },
+        {
+          "pdb_name": "mNbAntiRollBars4",
+          "source_name": "mNbAntiRollBars4",
+          "pdb_offset": 56,
+          "source_offset": 56,
+          "match": true
+        },
+        {
+          "pdb_name": "mNbActiveAntiRollBars",
+          "source_name": "mNbActiveAntiRollBars",
+          "pdb_offset": 60,
+          "source_offset": 60,
+          "match": true
+        },
+        {
+          "pdb_name": "mActiveWheelsBitmapBuffer",
+          "source_name": "mActiveWheelsBitmapBuffer",
+          "pdb_offset": 64,
+          "source_offset": 64,
+          "match": true
+        },
+        {
+          "pdb_name": "mThresholdLongitudinalSpeed",
+          "source_name": "mThresholdLongitudinalSpeed",
+          "pdb_offset": 68,
+          "source_offset": 68,
+          "match": true
+        },
+        {
+          "pdb_name": "mLowForwardSpeedSubStepCount",
+          "source_name": "mLowForwardSpeedSubStepCount",
+          "pdb_offset": 72,
+          "source_offset": 72,
+          "match": true
+        },
+        {
+          "pdb_name": "mHighForwardSpeedSubStepCount",
+          "source_name": "mHighForwardSpeedSubStepCount",
+          "pdb_offset": 76,
+          "source_offset": 76,
+          "match": true
+        },
+        {
+          "pdb_name": "mMinLongSlipDenominator",
+          "source_name": "mMinLongSlipDenominator",
+          "pdb_offset": 80,
+          "source_offset": 80,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 84,
+          "source_offset": 84,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleEngineData": {
+      "pdb_size": 112,
+      "source_size": 112,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mTorqueCurve",
+          "source_name": "mTorqueCurve",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mMOI",
+          "source_name": "mMOI",
+          "pdb_offset": 80,
+          "source_offset": 80,
+          "match": true
+        },
+        {
+          "pdb_name": "mPeakTorque",
+          "source_name": "mPeakTorque",
+          "pdb_offset": 84,
+          "source_offset": 84,
+          "match": true
+        },
+        {
+          "pdb_name": "mMaxOmega",
+          "source_name": "mMaxOmega",
+          "pdb_offset": 88,
+          "source_offset": 88,
+          "match": true
+        },
+        {
+          "pdb_name": "mDampingRateFullThrottle",
+          "source_name": "mDampingRateFullThrottle",
+          "pdb_offset": 92,
+          "source_offset": 92,
+          "match": true
+        },
+        {
+          "pdb_name": "mDampingRateZeroThrottleClutchEngaged",
+          "source_name": "mDampingRateZeroThrottleClutchEngaged",
+          "pdb_offset": 96,
+          "source_offset": 96,
+          "match": true
+        },
+        {
+          "pdb_name": "mDampingRateZeroThrottleClutchDisengaged",
+          "source_name": "mDampingRateZeroThrottleClutchDisengaged",
+          "pdb_offset": 100,
+          "source_offset": 100,
+          "match": true
+        },
+        {
+          "pdb_name": "mRecipMOI",
+          "source_name": "mRecipMOI",
+          "pdb_offset": 104,
+          "source_offset": 104,
+          "match": true
+        },
+        {
+          "pdb_name": "mRecipMaxOmega",
+          "source_name": "mRecipMaxOmega",
+          "pdb_offset": 108,
+          "source_offset": 108,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleGearsData": {
+      "pdb_size": 144,
+      "source_size": 144,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mRatios",
+          "source_name": "mRatios",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mFinalRatio",
+          "source_name": "mFinalRatio",
+          "pdb_offset": 128,
+          "source_offset": 128,
+          "match": true
+        },
+        {
+          "pdb_name": "mNbRatios",
+          "source_name": "mNbRatios",
+          "pdb_offset": 132,
+          "source_offset": 132,
+          "match": true
+        },
+        {
+          "pdb_name": "mSwitchTime",
+          "source_name": "mSwitchTime",
+          "pdb_offset": 136,
+          "source_offset": 136,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 140,
+          "source_offset": 140,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleAutoBoxData": {
+      "pdb_size": 256,
+      "source_size": 256,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mUpRatios",
+          "source_name": "mUpRatios",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mDownRatios",
+          "source_name": "mDownRatios",
+          "pdb_offset": 128,
+          "source_offset": 128,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleDifferential4WData": {
+      "pdb_size": 32,
+      "source_size": 32,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mFrontRearSplit",
+          "source_name": "mFrontRearSplit",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mFrontLeftRightSplit",
+          "source_name": "mFrontLeftRightSplit",
+          "pdb_offset": 4,
+          "source_offset": 4,
+          "match": true
+        },
+        {
+          "pdb_name": "mRearLeftRightSplit",
+          "source_name": "mRearLeftRightSplit",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        },
+        {
+          "pdb_name": "mCentreBias",
+          "source_name": "mCentreBias",
+          "pdb_offset": 12,
+          "source_offset": 12,
+          "match": true
+        },
+        {
+          "pdb_name": "mFrontBias",
+          "source_name": "mFrontBias",
+          "pdb_offset": 16,
+          "source_offset": 16,
+          "match": true
+        },
+        {
+          "pdb_name": "mRearBias",
+          "source_name": "mRearBias",
+          "pdb_offset": 20,
+          "source_offset": 20,
+          "match": true
+        },
+        {
+          "pdb_name": "mType",
+          "source_name": "mType",
+          "pdb_offset": 24,
+          "source_offset": 24,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 28,
+          "source_offset": 28,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleAckermannGeometryData": {
+      "pdb_size": 16,
+      "source_size": 16,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mAccuracy",
+          "source_name": "mAccuracy",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mFrontWidth",
+          "source_name": "mFrontWidth",
+          "pdb_offset": 4,
+          "source_offset": 4,
+          "match": true
+        },
+        {
+          "pdb_name": "mRearWidth",
+          "source_name": "mRearWidth",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        },
+        {
+          "pdb_name": "mAxleSeparation",
+          "source_name": "mAxleSeparation",
+          "pdb_offset": 12,
+          "source_offset": 12,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleClutchData": {
+      "pdb_size": 16,
+      "source_size": 16,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mStrength",
+          "source_name": "mStrength",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mAccuracyMode",
+          "source_name": "mAccuracyMode",
+          "pdb_offset": 4,
+          "source_offset": 4,
+          "match": true
+        },
+        {
+          "pdb_name": "mEstimateIterations",
+          "source_name": "mEstimateIterations",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 12,
+          "source_offset": 12,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleTireLoadFilterData": {
+      "pdb_size": 32,
+      "source_size": 32,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mMinNormalisedLoad",
+          "source_name": "mMinNormalisedLoad",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mMinFilteredNormalisedLoad",
+          "source_name": "mMinFilteredNormalisedLoad",
+          "pdb_offset": 4,
+          "source_offset": 4,
+          "match": true
+        },
+        {
+          "pdb_name": "mMaxNormalisedLoad",
+          "source_name": "mMaxNormalisedLoad",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        },
+        {
+          "pdb_name": "mMaxFilteredNormalisedLoad",
+          "source_name": "mMaxFilteredNormalisedLoad",
+          "pdb_offset": 12,
+          "source_offset": 12,
+          "match": true
+        },
+        {
+          "pdb_name": "mDenominator",
+          "source_name": "mDenominator",
+          "pdb_offset": 16,
+          "source_offset": 16,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 20,
+          "source_offset": 20,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleWheelData": {
+      "pdb_size": 48,
+      "source_size": 48,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mRadius",
+          "source_name": "mRadius",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mWidth",
+          "source_name": "mWidth",
+          "pdb_offset": 4,
+          "source_offset": 4,
+          "match": true
+        },
+        {
+          "pdb_name": "mMass",
+          "source_name": "mMass",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        },
+        {
+          "pdb_name": "mMOI",
+          "source_name": "mMOI",
+          "pdb_offset": 12,
+          "source_offset": 12,
+          "match": true
+        },
+        {
+          "pdb_name": "mDampingRate",
+          "source_name": "mDampingRate",
+          "pdb_offset": 16,
+          "source_offset": 16,
+          "match": true
+        },
+        {
+          "pdb_name": "mMaxBrakeTorque",
+          "source_name": "mMaxBrakeTorque",
+          "pdb_offset": 20,
+          "source_offset": 20,
+          "match": true
+        },
+        {
+          "pdb_name": "mMaxHandBrakeTorque",
+          "source_name": "mMaxHandBrakeTorque",
+          "pdb_offset": 24,
+          "source_offset": 24,
+          "match": true
+        },
+        {
+          "pdb_name": "mMaxSteer",
+          "source_name": "mMaxSteer",
+          "pdb_offset": 28,
+          "source_offset": 28,
+          "match": true
+        },
+        {
+          "pdb_name": "mToeAngle",
+          "source_name": "mToeAngle",
+          "pdb_offset": 32,
+          "source_offset": 32,
+          "match": true
+        },
+        {
+          "pdb_name": "mRecipRadius",
+          "source_name": "mRecipRadius",
+          "pdb_offset": 36,
+          "source_offset": 36,
+          "match": true
+        },
+        {
+          "pdb_name": "mRecipMOI",
+          "source_name": "mRecipMOI",
+          "pdb_offset": 40,
+          "source_offset": 40,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 44,
+          "source_offset": 44,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleSuspensionData": {
+      "pdb_size": 48,
+      "source_size": 48,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mSpringStrength",
+          "source_name": "mSpringStrength",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mSpringDamperRate",
+          "source_name": "mSpringDamperRate",
+          "pdb_offset": 4,
+          "source_offset": 4,
+          "match": true
+        },
+        {
+          "pdb_name": "mMaxCompression",
+          "source_name": "mMaxCompression",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        },
+        {
+          "pdb_name": "mMaxDroop",
+          "source_name": "mMaxDroop",
+          "pdb_offset": 12,
+          "source_offset": 12,
+          "match": true
+        },
+        {
+          "pdb_name": "mSprungMass",
+          "source_name": "mSprungMass",
+          "pdb_offset": 16,
+          "source_offset": 16,
+          "match": true
+        },
+        {
+          "pdb_name": "mCamberAtRest",
+          "source_name": "mCamberAtRest",
+          "pdb_offset": 20,
+          "source_offset": 20,
+          "match": true
+        },
+        {
+          "pdb_name": "mCamberAtMaxCompression",
+          "source_name": "mCamberAtMaxCompression",
+          "pdb_offset": 24,
+          "source_offset": 24,
+          "match": true
+        },
+        {
+          "pdb_name": "mCamberAtMaxDroop",
+          "source_name": "mCamberAtMaxDroop",
+          "pdb_offset": 28,
+          "source_offset": 28,
+          "match": true
+        },
+        {
+          "pdb_name": "mRecipMaxCompression",
+          "source_name": "mRecipMaxCompression",
+          "pdb_offset": 32,
+          "source_offset": 32,
+          "match": true
+        },
+        {
+          "pdb_name": "mRecipMaxDroop",
+          "source_name": "mRecipMaxDroop",
+          "pdb_offset": 36,
+          "source_offset": 36,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 40,
+          "source_offset": 40,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleTireData": {
+      "pdb_size": 64,
+      "source_size": 64,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mLatStiffX",
+          "source_name": "mLatStiffX",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mLatStiffY",
+          "source_name": "mLatStiffY",
+          "pdb_offset": 4,
+          "source_offset": 4,
+          "match": true
+        },
+        {
+          "pdb_name": "mLongitudinalStiffnessPerUnitGravity",
+          "source_name": "mLongitudinalStiffnessPerUnitGravity",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        },
+        {
+          "pdb_name": "mCamberStiffnessPerUnitGravity",
+          "source_name": "mCamberStiffnessPerUnitGravity",
+          "pdb_offset": 12,
+          "source_offset": 12,
+          "match": true
+        },
+        {
+          "pdb_name": "mFrictionVsSlipGraph",
+          "source_name": "mFrictionVsSlipGraph",
+          "pdb_offset": 16,
+          "source_offset": 16,
+          "match": true
+        },
+        {
+          "pdb_name": "mType",
+          "source_name": "mType",
+          "pdb_offset": 40,
+          "source_offset": 40,
+          "match": true
+        },
+        {
+          "pdb_name": "mRecipLongitudinalStiffnessPerUnitGravity",
+          "source_name": "mRecipLongitudinalStiffnessPerUnitGravity",
+          "pdb_offset": 44,
+          "source_offset": 44,
+          "match": true
+        },
+        {
+          "pdb_name": "mFrictionVsSlipGraphRecipx1Minusx0",
+          "source_name": "mFrictionVsSlipGraphRecipx1Minusx0",
+          "pdb_offset": 48,
+          "source_offset": 48,
+          "match": true
+        },
+        {
+          "pdb_name": "mFrictionVsSlipGraphRecipx2Minusx1",
+          "source_name": "mFrictionVsSlipGraphRecipx2Minusx1",
+          "pdb_offset": 52,
+          "source_offset": 52,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 56,
+          "source_offset": 56,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleWheelsDynData": {
+      "pdb_size": 48,
+      "source_size": 48,
+      "source_alignment": 8,
+      "fields": [
+        {
+          "pdb_name": "mWheels4DynData",
+          "source_name": "mWheels4DynData",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mTireForceCalculators",
+          "source_name": "mTireForceCalculators",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        },
+        {
+          "pdb_name": "mUserDatas",
+          "source_name": "mUserDatas",
+          "pdb_offset": 16,
+          "source_offset": 16,
+          "match": true
+        },
+        {
+          "pdb_name": "mNbWheels4",
+          "source_name": "mNbWheels4",
+          "pdb_offset": 24,
+          "source_offset": 24,
+          "match": true
+        },
+        {
+          "pdb_name": "mNbActiveWheels",
+          "source_name": "mNbActiveWheels",
+          "pdb_offset": 28,
+          "source_offset": 28,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 32,
+          "source_offset": 32,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleDriveSimData": {
+      "pdb_size": 528,
+      "source_size": 528,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mEngine",
+          "source_name": "mEngine",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mGears",
+          "source_name": "mGears",
+          "pdb_offset": 112,
+          "source_offset": 112,
+          "match": true
+        },
+        {
+          "pdb_name": "mClutch",
+          "source_name": "mClutch",
+          "pdb_offset": 256,
+          "source_offset": 256,
+          "match": true
+        },
+        {
+          "pdb_name": "mAutoBox",
+          "source_name": "mAutoBox",
+          "pdb_offset": 272,
+          "source_offset": 272,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleDriveDynData": {
+      "pdb_size": 96,
+      "source_size": 96,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mControlAnalogVals",
+          "source_name": "mControlAnalogVals",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "mUseAutoGears",
+          "source_name": "mUseAutoGears",
+          "pdb_offset": 64,
+          "source_offset": 64,
+          "match": true
+        },
+        {
+          "pdb_name": "mGearUpPressed",
+          "source_name": "mGearUpPressed",
+          "pdb_offset": 65,
+          "source_offset": 65,
+          "match": true
+        },
+        {
+          "pdb_name": "mGearDownPressed",
+          "source_name": "mGearDownPressed",
+          "pdb_offset": 66,
+          "source_offset": 66,
+          "match": true
+        },
+        {
+          "pdb_name": "mCurrentGear",
+          "source_name": "mCurrentGear",
+          "pdb_offset": 68,
+          "source_offset": 68,
+          "match": true
+        },
+        {
+          "pdb_name": "mTargetGear",
+          "source_name": "mTargetGear",
+          "pdb_offset": 72,
+          "source_offset": 72,
+          "match": true
+        },
+        {
+          "pdb_name": "mEnginespeed",
+          "source_name": "mEnginespeed",
+          "pdb_offset": 76,
+          "source_offset": 76,
+          "match": true
+        },
+        {
+          "pdb_name": "mGearSwitchTime",
+          "source_name": "mGearSwitchTime",
+          "pdb_offset": 80,
+          "source_offset": 80,
+          "match": true
+        },
+        {
+          "pdb_name": "mAutoBoxSwitchTime",
+          "source_name": "mAutoBoxSwitchTime",
+          "pdb_offset": 84,
+          "source_offset": 84,
+          "match": true
+        },
+        {
+          "pdb_name": "mPad",
+          "source_name": "mPad",
+          "pdb_offset": 88,
+          "source_offset": 88,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleDriveSimData4W": {
+      "pdb_size": 576,
+      "source_size": 576,
+      "source_alignment": 4,
+      "fields": [
+        {
+          "pdb_name": "mDiff",
+          "source_name": "mDiff",
+          "pdb_offset": 528,
+          "source_offset": 528,
+          "match": true
+        },
+        {
+          "pdb_name": "mAckermannGeometry",
+          "source_name": "mAckermannGeometry",
+          "pdb_offset": 560,
+          "source_offset": 560,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleDrive4W": {
+      "pdb_size": 864,
+      "source_size": 864,
+      "source_alignment": 8,
+      "fields": [
+        {
+          "pdb_name": "mDriveSimData",
+          "source_name": "mDriveSimData",
+          "pdb_offset": 288,
+          "source_offset": 288,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleWheelQueryResult": {
+      "pdb_size": 16,
+      "source_size": 16,
+      "source_alignment": 8,
+      "fields": [
+        {
+          "pdb_name": "wheelQueryResults",
+          "source_name": "wheelQueryResults",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "nbWheelQueryResults",
+          "source_name": "nbWheelQueryResults",
+          "pdb_offset": 8,
+          "source_offset": 8,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    },
+    "PxVehicleWheelConcurrentUpdateData": {
+      "pdb_size": 64,
+      "source_size": 64,
+      "source_alignment": 8,
+      "fields": [
+        {
+          "pdb_name": "localPose",
+          "source_name": "localPose",
+          "pdb_offset": 0,
+          "source_offset": 0,
+          "match": true
+        },
+        {
+          "pdb_name": "hitActor",
+          "source_name": "hitActor",
+          "pdb_offset": 32,
+          "source_offset": 32,
+          "match": true
+        },
+        {
+          "pdb_name": "hitActorForce",
+          "source_name": "hitActorForce",
+          "pdb_offset": 40,
+          "source_offset": 40,
+          "match": true
+        },
+        {
+          "pdb_name": "hitActorForcePosition",
+          "source_name": "hitActorForcePosition",
+          "pdb_offset": 52,
+          "source_offset": 52,
+          "match": true
+        }
+      ],
+      "source_only_fields": []
+    }
+  },
+  "verified_pdb_enum_values": {
+    "PxVehicleGearsData": {
+      "eREVERSE": 0,
+      "eNEUTRAL": 1,
+      "eFIRST": 2,
+      "eSECOND": 3,
+      "eTHIRD": 4,
+      "eFOURTH": 5,
+      "eFIFTH": 6,
+      "eSIXTH": 7,
+      "eSEVENTH": 8,
+      "eEIGHTH": 9,
+      "eNINTH": 10,
+      "eTENTH": 11,
+      "eELEVENTH": 12,
+      "eTWELFTH": 13,
+      "eTHIRTEENTH": 14,
+      "eFOURTEENTH": 15,
+      "eFIFTEENTH": 16,
+      "eSIXTEENTH": 17,
+      "eSEVENTEENTH": 18,
+      "eEIGHTEENTH": 19,
+      "eNINETEENTH": 20,
+      "eTWENTIETH": 21,
+      "eTWENTYFIRST": 22,
+      "eTWENTYSECOND": 23,
+      "eTWENTYTHIRD": 24,
+      "eTWENTYFOURTH": 25,
+      "eTWENTYFIFTH": 26,
+      "eTWENTYSIXTH": 27,
+      "eTWENTYSEVENTH": 28,
+      "eTWENTYEIGHTH": 29,
+      "eTWENTYNINTH": 30,
+      "eTHIRTIETH": 31,
+      "eGEARSRATIO_COUNT": 32
+    },
+    "PxVehicleDifferential4WData": {
+      "eDIFF_TYPE_LS_4WD": 0,
+      "eDIFF_TYPE_LS_FRONTWD": 1,
+      "eDIFF_TYPE_LS_REARWD": 2,
+      "eDIFF_TYPE_OPEN_4WD": 3,
+      "eDIFF_TYPE_OPEN_FRONTWD": 4,
+      "eDIFF_TYPE_OPEN_REARWD": 5,
+      "eMAX_NB_DIFF_TYPES": 6
+    },
+    "PxVehicleClutchAccuracyMode": {
+      "eESTIMATE": 0,
+      "eBEST_POSSIBLE": 1
+    },
+    "PxVehicleDrive4WControl": {
+      "eANALOG_INPUT_ACCEL": 0,
+      "eANALOG_INPUT_BRAKE": 1,
+      "eANALOG_INPUT_HANDBRAKE": 2,
+      "eANALOG_INPUT_STEER_LEFT": 3,
+      "eANALOG_INPUT_STEER_RIGHT": 4,
+      "eMAX_NB_DRIVE4W_ANALOG_INPUTS": 5
+    }
+  },
+  "limitations": "Windows-target syntax-only comparison; sizes and direct member offsets do not establish equal alignment, field types, all nested transitive layouts, enum exhaustiveness, implementation, build options or numerical behavior."
+}

@@ -1,0 +1,368 @@
+
+
+                     Types (TPI Stream)                     
+============================================================
+  Showing 1 records.
+    0x5F5A0 | LF_FIELDLIST [size = 784]
+              - LF_BCLASS
+                type = 0x56DAE, offset = 0, attrs = public
+              - LF_ONEMETHOD [name = `getVehicleType`]
+                type = 0x5F4F8, vftable offset = -1, attrs = public
+              - LF_METHOD [name = `getRigidDynamicActor`, # overloads = 2, overload list = 0x5F50B]
+              - LF_ONEMETHOD [name = `computeForwardSpeed`]
+                type = 0x5F50D, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `computeSidewaysSpeed`]
+                type = 0x5F50D, vftable offset = -1, attrs = public
+              - LF_MEMBER [name = `mWheelsSimData`, Type = 0x377FE, offset = 16, attrs = public]
+              - LF_MEMBER [name = `mWheelsDynData`, Type = 0x5F519, offset = 112, attrs = public]
+              - LF_ONEMETHOD [name = `setToRestState`]
+                type = 0x5F51C, vftable offset = -1, attrs = protected
+              - LF_ONEMETHOD [name = `isValid`]
+                type = 0x5F51E, vftable offset = -1, attrs = protected
+              - LF_ONEMETHOD [name = `computeByteSize`]
+                type = 0x5F52B, vftable offset = -1, attrs = protected static
+              - LF_ONEMETHOD [name = `patchupPointers`]
+                type = 0x5F538, vftable offset = -1, attrs = protected static
+              - LF_ONEMETHOD [name = `init`]
+                type = 0x5F53A, vftable offset = 40, attrs = protected intro virtual
+              - LF_ONEMETHOD [name = `free`]
+                type = 0x5F51C, vftable offset = -1, attrs = protected
+              - LF_ONEMETHOD [name = `setup`]
+                type = 0x5F550, vftable offset = -1, attrs = protected
+              - LF_MEMBER [name = `mActor`, Type = 0x12606, offset = 160, attrs = protected]
+              - LF_MEMBER [name = `mNbNonDrivenWheels`, Type = 0x0075 (unsigned), offset = 168, attrs = private]
+              - LF_MEMBER [name = `mOnConstraintReleaseCounter`, Type = 0x0020 (unsigned char), offset = 172, attrs = private]
+              - LF_MEMBER [name = `mType`, Type = 0x0020 (unsigned char), offset = 173, attrs = protected]
+              - LF_MEMBER [name = `mPad`, Type = 0x5F556, offset = 174, attrs = protected]
+              - LF_ONEMETHOD [name = `requiresObjects`]
+                type = 0x5F55C, vftable offset = 48, attrs = public intro virtual
+              - LF_ONEMETHOD [name = `getConcreteTypeName`]
+                type = 0x5F55F, vftable offset = -1, attrs = public virtual
+              - LF_ONEMETHOD [name = `isKindOf`]
+                type = 0x5F562, vftable offset = -1, attrs = public virtual
+              - LF_ONEMETHOD [name = `exportExtraData`]
+                type = 0x5F56B, vftable offset = 56, attrs = public intro virtual
+              - LF_ONEMETHOD [name = `importExtraData`]
+                type = 0x5F574, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `resolveReferences`]
+                type = 0x5F574, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getBinaryMetaData`]
+                type = 0x5F584, vftable offset = -1, attrs = public static
+              - LF_ONEMETHOD [name = `getNbNonDrivenWheels`]
+                type = 0x5F4F8, vftable offset = -1, attrs = public
+              - LF_METHOD [name = `PxVehicleWheels`, # overloads = 3, overload list = 0x5F593]
+              - LF_ONEMETHOD [name = `~PxVehicleWheels`]
+                type = 0x5F51C, vftable offset = -1, attrs = public virtual
+              - LF_ONEMETHOD [name = `release`]
+                type = 0x5F51C, vftable offset = -1, attrs = public virtual
+              - LF_ONEMETHOD [name = `operator=`]
+                type = 0x5F598, vftable offset = -1, attrs = public compiler-generated
+              - LF_ONEMETHOD [name = `__vecDelDtor`]
+                type = 0x5F599, vftable offset = 24, attrs = public intro virtual compiler-generated
+
+
+                     Types (TPI Stream)                     
+============================================================
+  Showing 1 records.
+    0x5F71F | LF_FIELDLIST [size = 2288]
+              - LF_ONEMETHOD [name = `allocate`]
+                type = 0x5F615, vftable offset = -1, attrs = public static
+              - LF_ONEMETHOD [name = `setChassisMass`]
+                type = 0x5F61E, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `free`]
+                type = 0x5F620, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `operator=`]
+                type = 0x5F631, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `copy`]
+                type = 0x5F637, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbWheels`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getSuspensionData`]
+                type = 0x5F64B, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getWheelData`]
+                type = 0x5F65C, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getTireData`]
+                type = 0x5F667, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getSuspTravelDirection`]
+                type = 0x5F66A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getSuspForceAppPointOffset`]
+                type = 0x5F66A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getTireForceAppPointOffset`]
+                type = 0x5F66A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getWheelCentreOffset`]
+                type = 0x5F66A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getWheelShapeMapping`]
+                type = 0x5F66D, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getSceneQueryFilterData`]
+                type = 0x5F676, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbAntiRollBars`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getAntiRollBarData`]
+                type = 0x5F680, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getTireLoadFilterData`]
+                type = 0x5F692, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setSuspensionData`]
+                type = 0x5F69A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setWheelData`]
+                type = 0x5F6A3, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setTireData`]
+                type = 0x5F6A7, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setSuspTravelDirection`]
+                type = 0x5F6B2, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setSuspForceAppPointOffset`]
+                type = 0x5F6B2, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setTireForceAppPointOffset`]
+                type = 0x5F6B2, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setWheelCentreOffset`]
+                type = 0x5F6B2, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setWheelShapeMapping`]
+                type = 0x5F6BC, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setSceneQueryFilterData`]
+                type = 0x5F6C0, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setTireLoadFilterData`]
+                type = 0x5F6C4, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `addAntiRollBarData`]
+                type = 0x5F6C9, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `disableWheel`]
+                type = 0x5F6CC, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `enableWheel`]
+                type = 0x5F6CC, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getIsWheelDisabled`]
+                type = 0x5F6CE, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setSubStepCount`]
+                type = 0x5F6D9, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setMinLongSlipDenominator`]
+                type = 0x5F61E, vftable offset = -1, attrs = public
+              - LF_MEMBER [name = `mNormalisedLoadFilter`, Type = 0x5F682, offset = 0, attrs = private]
+              - LF_MEMBER [name = `mWheels4SimData`, Type = 0x5F6E8, offset = 32, attrs = private]
+              - LF_MEMBER [name = `mNbWheels4`, Type = 0x0075 (unsigned), offset = 40, attrs = private]
+              - LF_MEMBER [name = `mNbActiveWheels`, Type = 0x0075 (unsigned), offset = 44, attrs = private]
+              - LF_MEMBER [name = `mAntiRollBars`, Type = 0x5F6EA, offset = 48, attrs = private]
+              - LF_MEMBER [name = `mNbAntiRollBars4`, Type = 0x0075 (unsigned), offset = 56, attrs = private]
+              - LF_MEMBER [name = `mNbActiveAntiRollBars`, Type = 0x0075 (unsigned), offset = 60, attrs = private]
+              - LF_MEMBER [name = `mActiveWheelsBitmapBuffer`, Type = 0x33B59, offset = 64, attrs = private]
+              - LF_MEMBER [name = `mThresholdLongitudinalSpeed`, Type = 0x0040 (float), offset = 68, attrs = private]
+              - LF_MEMBER [name = `mLowForwardSpeedSubStepCount`, Type = 0x0075 (unsigned), offset = 72, attrs = private]
+              - LF_MEMBER [name = `mHighForwardSpeedSubStepCount`, Type = 0x0075 (unsigned), offset = 76, attrs = private]
+              - LF_MEMBER [name = `mMinLongSlipDenominator`, Type = 0x0040 (float), offset = 80, attrs = private]
+              - LF_MEMBER [name = `mPad`, Type = 0x2479C, offset = 84, attrs = private]
+              - LF_ONEMETHOD [name = `isValid`]
+                type = 0x5F6ED, vftable offset = -1, attrs = private
+              - LF_ONEMETHOD [name = `computeByteSize`]
+                type = 0x5F6EE, vftable offset = -1, attrs = private static
+              - LF_ONEMETHOD [name = `patchUpPointers`]
+                type = 0x5F6F1, vftable offset = -1, attrs = private static
+              - LF_METHOD [name = `PxVehicleWheelsSimData`, # overloads = 3, overload list = 0x5F703]
+              - LF_ONEMETHOD [name = `getBinaryMetaData`]
+                type = 0x5F705, vftable offset = -1, attrs = public static
+              - LF_ONEMETHOD [name = `getNbWheels4`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbSuspensionData`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbWheelData`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbSuspTravelDirection`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbTireData`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbSuspForceAppPointOffset`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbTireForceAppPointOffset`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbWheelCentreOffset`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbWheelShapeMapping`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbSceneQueryFilterData`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getMinLongSlipDenominator`]
+                type = 0x5F708, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setThresholdLongSpeed`]
+                type = 0x5F61E, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getThresholdLongSpeed`]
+                type = 0x5F708, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setLowForwardSpeedSubStepCount`]
+                type = 0x5F6CC, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getLowForwardSpeedSubStepCount`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setHighForwardSpeedSubStepCount`]
+                type = 0x5F6CC, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getHighForwardSpeedSubStepCount`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setWheelEnabledState`]
+                type = 0x5F70D, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getWheelEnabledState`]
+                type = 0x5F6CE, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbWheelEnabledState`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbAntiRollBars4`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbAntiRollBarData`]
+                type = 0x5F63F, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setAntiRollBarData`]
+                type = 0x5F716, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `~PxVehicleWheelsSimData`]
+                type = 0x5F620, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `__vecDelDtor`]
+                type = 0x5F71A, vftable offset = -1, attrs = public compiler-generated
+
+
+                     Types (TPI Stream)                     
+============================================================
+  Showing 1 records.
+    0x6BFCC | LF_FIELDLIST [size = 736]
+              - LF_METHOD [name = `PxVehicleWheelsDynData`, # overloads = 2, overload list = 0x6BF53]
+              - LF_ONEMETHOD [name = `~PxVehicleWheelsDynData`]
+                type = 0x6BF56, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setToRestState`]
+                type = 0x6BF56, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setTireForceShaderFunction`]
+                type = 0x6BF5B, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setTireForceShaderData`]
+                type = 0x6BF62, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getTireForceShaderData`]
+                type = 0x6BF72, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setWheelRotationSpeed`]
+                type = 0x6BF78, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getWheelRotationSpeed`]
+                type = 0x6BF7D, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setWheelRotationAngle`]
+                type = 0x6BF78, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getWheelRotationAngle`]
+                type = 0x6BF7D, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setUserData`]
+                type = 0x6BF87, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getUserData`]
+                type = 0x6BF89, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `copy`]
+                type = 0x6BF91, vftable offset = -1, attrs = public
+              - LF_MEMBER [name = `mWheels4DynData`, Type = 0x6BF9D, offset = 0, attrs = private]
+              - LF_ONEMETHOD [name = `isValid`]
+                type = 0x6BF9F, vftable offset = -1, attrs = private
+              - LF_MEMBER [name = `mTireForceCalculators`, Type = 0x6BFA7, offset = 8, attrs = private]
+              - LF_MEMBER [name = `mUserDatas`, Type = 0x31BC, offset = 16, attrs = private]
+              - LF_MEMBER [name = `mNbWheels4`, Type = 0x0075 (unsigned), offset = 24, attrs = private]
+              - LF_MEMBER [name = `mNbActiveWheels`, Type = 0x0075 (unsigned), offset = 28, attrs = private]
+              - LF_MEMBER [name = `mPad`, Type = 0x56969, offset = 32, attrs = private]
+              - LF_ONEMETHOD [name = `computeByteSize`]
+                type = 0x6BFAA, vftable offset = -1, attrs = private static
+              - LF_ONEMETHOD [name = `patchUpPointers`]
+                type = 0x6BFB8, vftable offset = -1, attrs = private static
+              - LF_ONEMETHOD [name = `getBinaryMetaData`]
+                type = 0x6BFC1, vftable offset = -1, attrs = public static
+              - LF_ONEMETHOD [name = `getNbWheelRotationSpeed`]
+                type = 0x6BFC3, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getNbWheelRotationAngle`]
+                type = 0x6BFC3, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getWheel4DynData`]
+                type = 0x6BFC7, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `__vecDelDtor`]
+                type = 0x6BFC9, vftable offset = -1, attrs = public compiler-generated
+
+
+                     Types (TPI Stream)                     
+============================================================
+  Showing 1 records.
+    0x6C094 | LF_FIELDLIST [size = 988]
+              - LF_NESTTYPE [name = `<unnamed-enum-eMAX_NB_ANALOG_INPUTS>`, parent = 0x5E249]
+              - LF_ONEMETHOD [name = `setToRestState`]
+                type = 0x6C061, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setAnalogInput`]
+                type = 0x6C063, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getAnalogInput`]
+                type = 0x6C06E, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setGearUp`]
+                type = 0x6C071, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setGearDown`]
+                type = 0x6C071, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getGearUp`]
+                type = 0x6C075, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getGearDown`]
+                type = 0x6C075, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setUseAutoGears`]
+                type = 0x6C071, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getUseAutoGears`]
+                type = 0x6C075, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `toggleAutoGears`]
+                type = 0x6C061, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setCurrentGear`]
+                type = 0x6C078, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getCurrentGear`]
+                type = 0x6C07A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setTargetGear`]
+                type = 0x6C078, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getTargetGear`]
+                type = 0x6C07A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `startGearChange`]
+                type = 0x6C080, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `forceGearChange`]
+                type = 0x6C080, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setEngineRotationSpeed`]
+                type = 0x6C082, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getEngineRotationSpeed`]
+                type = 0x6C084, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getGearSwitchTime`]
+                type = 0x6C084, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getAutoBoxSwitchTime`]
+                type = 0x6C084, vftable offset = -1, attrs = public
+              - LF_MEMBER [name = `mControlAnalogVals`, Type = 0x3B667, offset = 0, attrs = public]
+              - LF_MEMBER [name = `mUseAutoGears`, Type = 0x0030 (bool), offset = 64, attrs = public]
+              - LF_MEMBER [name = `mGearUpPressed`, Type = 0x0030 (bool), offset = 65, attrs = public]
+              - LF_MEMBER [name = `mGearDownPressed`, Type = 0x0030 (bool), offset = 66, attrs = public]
+              - LF_MEMBER [name = `mCurrentGear`, Type = 0x0075 (unsigned), offset = 68, attrs = public]
+              - LF_MEMBER [name = `mTargetGear`, Type = 0x0075 (unsigned), offset = 72, attrs = public]
+              - LF_MEMBER [name = `mEnginespeed`, Type = 0x0040 (float), offset = 76, attrs = public]
+              - LF_MEMBER [name = `mGearSwitchTime`, Type = 0x0040 (float), offset = 80, attrs = public]
+              - LF_MEMBER [name = `mAutoBoxSwitchTime`, Type = 0x0040 (float), offset = 84, attrs = public]
+              - LF_MEMBER [name = `mPad`, Type = 0x2479C, offset = 88, attrs = private]
+              - LF_ONEMETHOD [name = `isValid`]
+                type = 0x6C075, vftable offset = -1, attrs = private
+              - LF_METHOD [name = `PxVehicleDriveDynData`, # overloads = 2, overload list = 0x6C08B]
+              - LF_ONEMETHOD [name = `getNbAnalogInput`]
+                type = 0x6C07A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setGearChange`]
+                type = 0x6C080, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `getGearChange`]
+                type = 0x6C07A, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setGearSwitchTime`]
+                type = 0x6C082, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setAutoBoxSwitchTime`]
+                type = 0x6C082, vftable offset = -1, attrs = public
+
+
+                     Types (TPI Stream)                     
+============================================================
+  Showing 1 records.
+    0x6C185 | LF_FIELDLIST [size = 392]
+              - LF_BCLASS
+                type = 0x377B4, offset = 0, attrs = public
+              - LF_ONEMETHOD [name = `allocate`]
+                type = 0x6C11C, vftable offset = -1, attrs = public static
+              - LF_ONEMETHOD [name = `free`]
+                type = 0x6C129, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `setup`]
+                type = 0x6C12E, vftable offset = -1, attrs = public
+              - LF_ONEMETHOD [name = `create`]
+                type = 0x6C139, vftable offset = -1, attrs = public static
+              - LF_ONEMETHOD [name = `setToRestState`]
+                type = 0x6C129, vftable offset = -1, attrs = public
+              - LF_MEMBER [name = `mDriveSimData`, Type = 0x6C09A, offset = 288, attrs = public]
+              - LF_ONEMETHOD [name = `isValid`]
+                type = 0x6C142, vftable offset = -1, attrs = private
+              - LF_METHOD [name = `PxVehicleDrive4W`, # overloads = 3, overload list = 0x6C15C]
+              - LF_ONEMETHOD [name = `~PxVehicleDrive4W`]
+                type = 0x6C129, vftable offset = -1, attrs = protected virtual
+              - LF_ONEMETHOD [name = `isKindOf`]
+                type = 0x6C163, vftable offset = -1, attrs = protected virtual
+              - LF_ONEMETHOD [name = `createObject`]
+                type = 0x6C172, vftable offset = -1, attrs = public static
+              - LF_ONEMETHOD [name = `getBinaryMetaData`]
+                type = 0x6C175, vftable offset = -1, attrs = public static
+              - LF_ONEMETHOD [name = `getConcreteTypeName`]
+                type = 0x6C177, vftable offset = -1, attrs = public virtual
+              - LF_ONEMETHOD [name = `operator=`]
+                type = 0x6C17C, vftable offset = -1, attrs = public compiler-generated
+              - LF_ONEMETHOD [name = `__local_vftable_ctor_closure`]
+                type = 0x6C129, vftable offset = -1, attrs = public compiler-generated
+              - LF_ONEMETHOD [name = `__vecDelDtor`]
+                type = 0x6C182, vftable offset = 24, attrs = protected intro virtual compiler-generated

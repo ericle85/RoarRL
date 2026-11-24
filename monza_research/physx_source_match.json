@@ -1,0 +1,129 @@
+{
+  "source_revision": "5e42a5f112351a223c19c17bb331e6c55037b8eb",
+  "source_url": "https://github.com/NVIDIAGameWorks/PhysX-3.4/blob/5e42a5f112351a223c19c17bb331e6c55037b8eb/PhysX_3.4/Source/PhysXVehicle/src/PxVehicleUpdate.cpp",
+  "source_sha256": "34c08e786fa4bfb133fe625d0113ed19d6c5d6b88f2281c43685ef1747bc912d",
+  "binary_function": "PxVehicleUpdate::updateDrive4W",
+  "binary_address": "0x146660010",
+  "matches": [
+    {
+      "function": "getAnalogInput",
+      "binary_address": "0x14666e8e0",
+      "source_lines": [
+        4874,
+        4875,
+        4876
+      ]
+    },
+    {
+      "function": "isOnDynamicActor",
+      "binary_address": "0x14666d2c0",
+      "source_lines": [
+        4890
+      ]
+    },
+    {
+      "function": "setInternalDynamicsToZero",
+      "binary_address": "0x14666d3b0",
+      "source_lines": [
+        4899
+      ]
+    },
+    {
+      "function": "getWheelShapeMapping",
+      "binary_address": "0x146634750",
+      "source_lines": [
+        4968
+      ]
+    },
+    {
+      "function": "getWheelRotationAngle",
+      "binary_address": "0x1466350f0",
+      "source_lines": [
+        4974
+      ]
+    },
+    {
+      "function": "processGears",
+      "binary_address": "0x146658000",
+      "source_lines": [
+        4989
+      ]
+    },
+    {
+      "function": "storeRaycasts",
+      "binary_address": "0x14666e290",
+      "source_lines": [
+        5090
+      ]
+    },
+    {
+      "function": "processSuspTireWheels",
+      "binary_address": "0x146659120",
+      "source_lines": [
+        5134,
+        5255
+      ]
+    },
+    {
+      "function": "storeSuspWheelTireResults",
+      "binary_address": "0x14666e580",
+      "source_lines": [
+        5148,
+        5269
+      ]
+    },
+    {
+      "function": "storeHitActorForces",
+      "binary_address": "0x14666e010",
+      "source_lines": [
+        5149,
+        5270
+      ]
+    },
+    {
+      "function": "solveDrive4WInternaDynamicsEnginePlusDrivenWheels",
+      "binary_address": "0x14665bd40",
+      "source_lines": [
+        5201
+      ]
+    },
+    {
+      "function": "integrateWheelRotationAngles",
+      "binary_address": "0x14665dcc0",
+      "source_lines": [
+        5207,
+        5276
+      ]
+    },
+    {
+      "function": "integrateUndriveWheelRotationSpeeds",
+      "binary_address": "0x14665dac0",
+      "source_lines": [
+        5273
+      ]
+    },
+    {
+      "function": "procesAntiRollSuspension",
+      "binary_address": "0x14665b750",
+      "source_lines": [
+        5287
+      ]
+    },
+    {
+      "function": "integrateBody",
+      "binary_address": "0x14666ce50",
+      "source_lines": [
+        5290
+      ]
+    },
+    {
+      "function": "computeWheelLocalPoses",
+      "binary_address": "0x14665e350",
+      "source_lines": [
+        5320,
+        5334
+      ]
+    }
+  ],
+  "limitations": "Matching direct calls and signatures do not establish identical implementation, constants, structure layouts, or build settings. Inlined code is not compared."
+}
