@@ -1,0 +1,140 @@
+{
+ "core_precise": {
+  "exports": {
+   "PxFoundationPROFILE_x64.dll": {
+    "epic": 163,
+    "ours": 165,
+    "epic_only": [
+     "?getSize@MutexImpl@shdfnd@physx@@SAAEBIXZ",
+     "?getSize@SListImpl@shdfnd@physx@@SAAEBIXZ",
+     "?getSize@SyncImpl@shdfnd@physx@@SAAEBIXZ",
+     "?getSize@ThreadImpl@shdfnd@physx@@SAAEBIXZ",
+     "?lockReader@ReadWriteLock@shdfnd@physx@@QEAAXXZ"
+    ],
+    "ours_only": [
+     "?TlsGetValue@shdfnd@physx@@YA_KI@Z",
+     "?TlsSetValue@shdfnd@physx@@YAII_K@Z",
+     "?getSize@MutexImpl@shdfnd@physx@@SAIXZ",
+     "?getSize@SListImpl@shdfnd@physx@@SAIXZ",
+     "?getSize@SyncImpl@shdfnd@physx@@SAIXZ",
+     "?getSize@ThreadImpl@shdfnd@physx@@SAIXZ",
+     "?lockReader@ReadWriteLock@shdfnd@physx@@QEAAX_N@Z"
+    ]
+   },
+   "PxPvdSDKPROFILE_x64.dll": {
+    "epic": 39,
+    "ours": 38,
+    "epic_only": [
+     "??_FSocket@shdfnd@physx@@QEAAXXZ"
+    ],
+    "ours_only": []
+   },
+   "PhysX3CommonPROFILE_x64.dll": {
+    "epic": 484,
+    "ours": 486,
+    "epic_only": [
+     "??0HeightFieldUtil@Gu@physx@@QEAA@AEBVPxHeightFieldGeometry@2@AEBVHeightField@12@@Z",
+     "?ceilUp@HeightFieldUtil@Gu@physx@@SAMM@Z",
+     "?floorDown@HeightFieldUtil@Gu@physx@@SAMM@Z",
+     "?getEdgeDirection@HeightFieldUtil@Gu@physx@@QEBA?AVPxVec3@3@II@Z",
+     "?getFaceIndexAtTriangleIndex@HeightFieldUtil@Gu@physx@@QEBAII@Z",
+     "?getSmoothNormalAtShapePoint@HeightFieldUtil@Gu@physx@@QEBA?AVPxVec3@3@MM@Z",
+     "?initialize@HeightFieldUtil@Gu@physx@@AEAAXXZ",
+     "?isBoundaryEdge@HeightFieldUtil@Gu@physx@@QEBA_NI@Z",
+     "?isCollisionEdge@HeightFieldUtil@Gu@physx@@QEBA_NI@Z",
+     "?isCollisionEdge@HeightFieldUtil@Gu@physx@@QEBA_NIIPEIBIIII@Z"
+    ],
+    "ours_only": [
+     "??$collide@$00$00@MeshRayCollider@@SAXAEBVPxVec3@physx@@0M_NPEBVRTreeTriangleMesh@Gu@2@AEAU?$MeshHitCallback@UPxRaycastHit@physx@@@42@PEBV12@@Z",
+     "??$collide@$00$0A@@MeshRayCollider@@SAXAEBVPxVec3@physx@@0M_NPEBVRTreeTriangleMesh@Gu@2@AEAU?$MeshHitCallback@UPxRaycastHit@physx@@@42@PEBV12@@Z",
+     "??$collide@$0A@$00@MeshRayCollider@@SAXAEBVPxVec3@physx@@0M_NPEBVRTreeTriangleMesh@Gu@2@AEAU?$MeshHitCallback@UPxRaycastHit@physx@@@42@PEBV12@@Z",
+     "??$collide@$0A@$0A@@MeshRayCollider@@SAXAEBVPxVec3@physx@@0M_NPEBVRTreeTriangleMesh@Gu@2@AEAU?$MeshHitCallback@UPxRaycastHit@physx@@@42@PEBV12@@Z",
+     "??0HeightFieldTraceUtil@Gu@physx@@QEAA@AEBVPxHeightFieldGeometry@2@@Z",
+     "??4HeightFieldTraceUtil@Gu@physx@@QEAAAEAV012@$$QEAV012@@Z",
+     "??4HeightFieldTraceUtil@Gu@physx@@QEAAAEAV012@AEBV012@@Z",
+     "?ceilUp@HeightFieldTraceUtil@Gu@physx@@SAMM@Z",
+     "?floorDown@HeightFieldTraceUtil@Gu@physx@@SAMM@Z",
+     "?getSample@HeightField@Gu@physx@@UEBAAEBUPxHeightFieldSample@3@II@Z",
+     "?initialize@HeightFieldUtil@Gu@physx@@QEAAXXZ",
+     "?invalidateRanks@RadixSort@Cm@physx@@QEAAXXZ"
+    ]
+   },
+   "PhysX3PROFILE_x64.dll": {
+    "epic": 152,
+    "ours": 152,
+    "epic_only": [],
+    "ours_only": []
+   },
+   "PhysX3CookingPROFILE_x64.dll": {
+    "epic": 2,
+    "ours": 2,
+    "epic_only": [],
+    "ours_only": []
+   }
+  },
+  "missing_imports": {
+   "CarlaUE4.exe -> pxfoundationprofile_x64.dll": [
+    "?getSize@SListImpl@shdfnd@physx@@SAAEBIXZ",
+    "?getSize@SyncImpl@shdfnd@physx@@SAAEBIXZ",
+    "?getSize@ThreadImpl@shdfnd@physx@@SAAEBIXZ"
+   ],
+   "ApexFrameworkPROFILE_x64.dll -> pxfoundationprofile_x64.dll": [
+    "?getSize@MutexImpl@shdfnd@physx@@SAAEBIXZ",
+    "?getSize@SyncImpl@shdfnd@physx@@SAAEBIXZ",
+    "?getSize@ThreadImpl@shdfnd@physx@@SAAEBIXZ",
+    "?lockReader@ReadWriteLock@shdfnd@physx@@QEAAXXZ"
+   ],
+   "APEX_ClothingPROFILE_x64.dll -> pxfoundationprofile_x64.dll": [
+    "?getSize@MutexImpl@shdfnd@physx@@SAAEBIXZ",
+    "?getSize@SyncImpl@shdfnd@physx@@SAAEBIXZ",
+    "?lockReader@ReadWriteLock@shdfnd@physx@@QEAAXXZ"
+   ],
+   "APEX_LegacyPROFILE_x64.dll -> pxfoundationprofile_x64.dll": [
+    "?getSize@MutexImpl@shdfnd@physx@@SAAEBIXZ",
+    "?lockReader@ReadWriteLock@shdfnd@physx@@QEAAXXZ"
+   ]
+  }
+ },
+ "core_7f12de6": {
+  "exports": {
+   "PxFoundationPROFILE_x64.dll": {
+    "epic": 163,
+    "ours": 163,
+    "epic_only": [],
+    "ours_only": []
+   },
+   "PxPvdSDKPROFILE_x64.dll": {
+    "epic": 39,
+    "ours": 38,
+    "epic_only": [
+     "??_FSocket@shdfnd@physx@@QEAAXXZ"
+    ],
+    "ours_only": []
+   },
+   "PhysX3CommonPROFILE_x64.dll": {
+    "epic": 484,
+    "ours": 488,
+    "epic_only": [],
+    "ours_only": [
+     "??$collide@$00$00@MeshRayCollider@@SAXAEBVPxVec3@physx@@0M_NPEBVRTreeTriangleMesh@Gu@2@AEAU?$MeshHitCallback@UPxRaycastHit@physx@@@42@PEBV12@@Z",
+     "??$collide@$00$0A@@MeshRayCollider@@SAXAEBVPxVec3@physx@@0M_NPEBVRTreeTriangleMesh@Gu@2@AEAU?$MeshHitCallback@UPxRaycastHit@physx@@@42@PEBV12@@Z",
+     "??$collide@$0A@$00@MeshRayCollider@@SAXAEBVPxVec3@physx@@0M_NPEBVRTreeTriangleMesh@Gu@2@AEAU?$MeshHitCallback@UPxRaycastHit@physx@@@42@PEBV12@@Z",
+     "??$collide@$0A@$0A@@MeshRayCollider@@SAXAEBVPxVec3@physx@@0M_NPEBVRTreeTriangleMesh@Gu@2@AEAU?$MeshHitCallback@UPxRaycastHit@physx@@@42@PEBV12@@Z"
+    ]
+   },
+   "PhysX3PROFILE_x64.dll": {
+    "epic": 152,
+    "ours": 152,
+    "epic_only": [],
+    "ours_only": []
+   },
+   "PhysX3CookingPROFILE_x64.dll": {
+    "epic": 2,
+    "ours": 2,
+    "epic_only": [],
+    "ours_only": []
+   }
+  },
+  "missing_imports": {}
+ }
+}

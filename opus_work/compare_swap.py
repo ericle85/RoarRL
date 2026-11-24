@@ -1,6 +1,7 @@
 import csv
 import json
 import math
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -32,7 +33,7 @@ def compare(left, right):
 if __name__ == "__main__":
     data = Path(__file__).resolve().parent / "data"
     result = {f"{x} vs {y}": compare(data / x, data / y) for x, y in zip(sys.argv[1::2], sys.argv[2::2])}
-    (data / "vehicle_swap_comparison.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    (data / os.environ.get("COMPARISON_OUT", "vehicle_swap_comparison.json")).write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     for pair, rows in result.items():
         print(pair)
         for name, d in rows.items():

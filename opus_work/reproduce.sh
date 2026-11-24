@@ -8,8 +8,6 @@ monza="$repo/Monza"
 research="$repo/monza_research"
 data="$here/data"
 xwin="${XWIN:-$here/build/xwin}"
-wpython="$repo/windows-python/python.exe"
-winpath() { printf 'Z:%s' "$1" | tr / '\\'; }
 
 command -v wine >/dev/null
 test -x /opt/homebrew/opt/lld/bin/lld-link || brew install lld
@@ -25,40 +23,9 @@ for variant in fast_static precise_static precise_dynamic; do
     sh "$here/build_vehicle_swap.sh" "$physx" "$xwin" "$variant"
 done
 
-wait_ready() {
-    until grep -q 'Engine is initialized' "$1" 2>/dev/null && lsof -nP -iTCP:"$2" -sTCP:LISTEN >/dev/null 2>&1; do
-        kill -0 "$3" 2>/dev/null || { echo "simulator on port $2 exited" >&2; exit 1; }
-        sleep 1
-    done
-}
-
-stop_port() {
-    pkill -f "carla-rpc-port=$1" || true
-    while lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; do sleep 1; done
-}
-
-session() {
-    name=$1 port=$2 dll=$3
-    log="$here/build/$name.log"
-    rm -f "$log"
-    stop_port "$port"
-    args="-nullrhi -nosound -windowed -carla-rpc-port=$port -abslog=$(winpath "$log")"
-    if [ -z "$dll" ]; then
-        (cd "$monza" && WINEDEBUG=-all wine CarlaUE4/Binaries/Win64/CarlaUE4.exe $args > /dev/null 2>&1) &
-    else
-        rm -f /tmp/monza_vehicle_swap.log
-        (cd "$monza" && WINEDEBUG=-all wine "$here/build/monza_launch.exe" "$(winpath "$dll")" "$(winpath "$monza/CarlaUE4/Binaries/Win64/CarlaUE4.exe")" "$args" > /dev/null 2>&1) &
-    fi
-    wait_ready "$log" "$port" $!
-    test -z "$dll" || grep 'patched 843 skipped 40 missing 0' /tmp/monza_vehicle_swap.log
-    (cd "$research" && WINEDEBUG=-all wine "$wpython" -u collect.py "$port" "../opus_work/data/trajectories_$name.csv")
-    WINEDEBUG=-all wine "$wpython" -u "$here/run_competition.py" "$port" 2>&1 | grep -E 'finished in' | tee "$data/laps_$name.txt"
-    stop_port "$port"
-}
-
-session original 3100 ""
+sh "$here/session.sh" original 3100 "$monza"
 for variant in fast_static precise_static precise_dynamic; do
-    session "$variant" 3100 "$here/build/$variant/vehicle_swap.dll"
+    sh "$here/session.sh" "$variant" 3100 "$monza" "$here/build/$variant/vehicle_swap.dll"
 done
 
 python3 "$here/compare_swap.py" \
@@ -66,3 +33,32 @@ python3 "$here/compare_swap.py" \
     trajectories_original.csv trajectories_fast_static.csv \
     trajectories_original.csv trajectories_precise_static.csv \
     trajectories_original.csv trajectories_precise_dynamic.csv
+
+history="$here/build/physx-history"
+test -d "$history" || git clone -q --filter=blob:none --no-checkout https://github.com/NVIDIAGameWorks/PhysX-3.4.git "$history"
+early="$here/build/physx-7f12de6"
+if [ ! -d "$early" ]; then
+    git -C "$history" worktree add -q --no-checkout "$early" 7f12de6
+    git -C "$early" sparse-checkout set --no-cone PhysX_3.4/Source PhysX_3.4/Include PxShared Externals/nvToolsExt
+    git -C "$early" checkout -q 7f12de6
+fi
+python3 "$here/scan_physx_history.py" "$history" "$xwin"
+python3 "$here/build_core_physx.py" "$physx" "$xwin" "$here/build/core_precise"
+python3 "$here/build_core_physx.py" "$early" "$xwin" "$here/build/core_7f12de6"
+python3 "$here/compare_core_exports.py" core_precise core_7f12de6
+
+mkdir -p "$here/build/core_epic"
+for dll in PxFoundation PxPvdSDK PhysX3Common PhysX3 PhysX3Cooking; do
+    cp "$monza/Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015/${dll}PROFILE_x64.dll" "$here/build/core_epic/"
+done
+python3 "$here/make_overlay.py" core_epic "$here/build/core_epic"
+sh "$here/session.sh" overlay_epic_control 3100 "$here/build/overlays/core_epic"
+COMPARISON_OUT=overlay_control_comparison.json python3 "$here/compare_swap.py" trajectories_original.csv trajectories_overlay_epic_control.csv
+
+python3 "$here/make_overlay.py" core_7f12de6 "$here/build/core_7f12de6"
+if sh "$here/session.sh" core_7f12de6 3100 "$here/build/overlays/core_7f12de6"; then
+    echo "core_7f12de6 unexpectedly started" > "$data/core_7f12de6_result.txt"
+else
+    grep -h 'ErrorMessage' "$here"/build/overlays/core_7f12de6/CarlaUE4/Saved/Crashes/*/CrashContext.runtime-xml | tail -1 > "$data/core_7f12de6_result.txt"
+fi
+cat "$data/core_7f12de6_result.txt"

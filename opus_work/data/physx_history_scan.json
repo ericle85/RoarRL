@@ -1,0 +1,282 @@
+{
+ "epic_requirements": {
+  "getSize_returns_reference": true,
+  "lockReader_without_argument": true,
+  "heightfield_isBoundaryEdge": true,
+  "pxscene_vtable_entries": 118,
+  "pxscene_slot_117": "PxPvdSceneClient *physx::PxScene::getScenePvdClient()"
+ },
+ "matching_commits": [],
+ "revisions": [
+  {
+   "commit": "3dfe210",
+   "subject": "Initial commit: PhysX 3.4.0 Update @ 21294896 APEX 1.4.0 Update @ 21275617",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "ef6937e",
+   "subject": "PhysX 3.4 / APEX 1.4 release candidate @21506124",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "6456680",
+   "subject": "PhysX 3.4, APEX 1.4 release candidate update: @21511067-21511214",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "c7a9217",
+   "subject": "PhysX 3.4, APEX 1.4 release candidate update: @21542069",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "bb5e110",
+   "subject": "PhysX 3.4, APEX 1.4 release candidate update: @21549663",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "81a7646",
+   "subject": "PhysX 3.4, APEX 1.4 release candidate update: @21553043",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "e95cdef",
+   "subject": "Pre-release comments marking end of beta.",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "7840347",
+   "subject": "PhysX 3.4, APEX 1.4 final release @21757769",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "2398860",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @21821222",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "d11708e",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @22017166",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "7f12de6",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @22121272",
+   "getSize_returns_reference": true,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "d1c812f",
+   "subject": "PhysX 3.4.1, APEX 1.4.1 Release @22845541",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": null,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "d5334b8",
+   "subject": "Update README.md",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": null,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "3cc1861",
+   "subject": "PhysX 3.4.1, APEX 1.4.1 Release @23131702",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": null,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "4bda45c",
+   "subject": "Merge branch 'master'",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": null,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "57b71f8",
+   "subject": "PhysX 3.4.1, APEX 1.4.1 Release @23173160",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": null,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "1f557ee",
+   "subject": "Merge branch 'master'",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": null,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "983c93a",
+   "subject": "PhysX 3.4.1, APEX 1.4.1 Release @23307153",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "b6db9a5",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @23472123",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": true,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "52dae55",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @23576764",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "2c6bbe4",
+   "subject": "Add ParamTool.exe",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": true,
+   "pxscene_vtable_entries": 114,
+   "pxscene_slot_117": null
+  },
+  {
+   "commit": "238605d",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @23879214",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  },
+  {
+   "commit": "5f95687",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @23933511",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  },
+  {
+   "commit": "b99b378",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @24214033",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  },
+  {
+   "commit": "3f9977d",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @24698370",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  },
+  {
+   "commit": "ad993f2",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @24990349",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  },
+  {
+   "commit": "78cab22",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @25256367",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  },
+  {
+   "commit": "326e240",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @25354359",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  },
+  {
+   "commit": "0be9978",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @25354359",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  },
+  {
+   "commit": "5e42a5f",
+   "subject": "PhysX 3.4, APEX 1.4 patch release @25354359",
+   "getSize_returns_reference": false,
+   "lockReader_without_argument": false,
+   "heightfield_isBoundaryEdge": false,
+   "pxscene_vtable_entries": 119,
+   "pxscene_slot_117": "void physx::PxScene::shiftOrigin(const PxVec3 &)"
+  }
+ ]
+}

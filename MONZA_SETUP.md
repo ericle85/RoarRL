@@ -52,6 +52,4 @@ The command skips the RGB camera in memory without editing the runner. The camer
 
 The camera-free diagnostic completed one lap in 113.15 simulated seconds and 15.29 seconds wall time, approximately 7.4 times faster than real time. This is one run, not a performance guarantee. The runner has since been changed to request three laps, so its current result will differ. CARLA printed a version warning: the client is `0.9.12` and the simulator reports `0.9.12-dirty`.
 
-The full runner was not retested after moving Windows Python from `/private/tmp` into the workspace. Python, CARLA, and NumPy imports succeeded after the move. The headless mode does not provide camera images; graphical operation remains unverified.
-
-Overall, lossless simulation results compared to natively running on windows.
+The full runner was not retested after moving Windows Python from `/private/tmp` into the workspace. Python, CARLA, and NumPy imports succeeded after the move. The headless mode does not provide camera images; graphical operation remains unverified. Simulation equivalence with native Windows has not been tested.

@@ -54,7 +54,7 @@ The competition runner passes `auto_gear=True` when spawning the Tesla. In the c
 
 `trajectories.csv` contains controlled runs. `baseline_trajectory.csv` records one original competition-controller lap in headless CARLA: 11,086 fixed steps of 0.05 seconds, with no collision impulse over the test's threshold. Its controller source was obtained from the competition repository's `upstream/main` at commit `ab19e1b`, and the camera was omitted because the headless rendering backend could not provide it.
 
-`fit.json` and `baseline_comparison.json` describe an early fitted approximation. It drifted by about 5.1 m RMSE over five-second open-loop windows on the baseline run. This approximation is not the recovered PhysX implementation and should be used only as a preliminary comparison.
+An early fitted approximation drifted by about 5.1 m RMSE over five-second open-loop windows on the baseline run. It did not recover the PhysX implementation and has been removed. The original trajectories remain available as reference data.
 
 ## Standalone CPU proof of concept
 
@@ -116,10 +116,23 @@ Within these tests, Epic's prebuilt vehicle SDK behaves identically to the pinne
 
 `opus_work/reproduce.sh <PhysX-3.4 checkout>` recreates the asset extraction (`opus_work/data/tesla_blueprint.json`), the mid-race comparison, all three swap builds, fresh original and swapped simulator sessions, the eight episodes, the three-lap runs and the comparison. Links use `/Brepro`; with the tools recorded in `opus_work/data/build_manifest.json`, two consecutive `precise_dynamic` builds produced the same DLL, SHA-256 `3e9e6e0c2e095b7e9c6b5a34a2d3d0fb37aece1fef90be7591e7631ed9466a53`. Its code was identical to the DLL used in the tests above, which differed only in the link timestamp.
 
+## Core PhysX DLL swap attempt
+
+The five core DLLs (`PxFoundation`, `PxPvdSDK`, `PhysX3Common`, `PhysX3`, `PhysX3Cooking`) were rebuilt from NVIDIA source and loaded into an otherwise unchanged Monza.
+
+- `opus_work/build_core_physx.py` reads NVIDIA's `vc14win64` profile x64 projects (sources, defines, static and DLL dependencies, the AVX custom-build step) and builds them with `clang-cl`, `/fp:precise`, `/MD`, `PX_NVTX=0`, archiving static projects with `llvm-lib`. Three source changes are needed for clang and are applied to a copy of the tree: 32 MSVC `__m128` union-member accesses in `PsWindowsInlineAoS.h` are rewritten as pointer reinterpretation, cloth's `sse2/SimdTypes.h` uses its non-MSVC struct wrapper under clang, and one `unsigned long(mask)` cast is parenthesized. Cloth's AVX file also gets `-mfma -ffp-contract=off`.
+- `opus_work/make_overlay.py` creates a Monza overlay: an APFS clone of `CarlaUE4.exe` (byte-identical), copies of the `Saved` directories, real files only for the replaced DLLs, and symlinks to the untouched `Monza/` for everything else. An overlay containing copies of Epic's own five DLLs reproduced all eight original episodes bit-for-bit (`opus_work/data/overlay_control_comparison.json`) and the 327.75-second three-lap time, so the overlay itself does not change results.
+- `opus_work/compare_core_exports.py` compares export tables and the imports of `CarlaUE4.exe`, the APEX and NvCloth DLLs and the rebuilt DLLs (`opus_work/data/core_export_comparison.json`). With the pinned `5e42a5f`, `PhysX3` and `PhysX3Cooking` export exactly Epic's names, but 12 imports of the executable and APEX are missing from Foundation: Epic's `MutexImpl/SyncImpl/SListImpl/ThreadImpl::getSize` return `const uint32_t&` and `ReadWriteLock::lockReader` takes no argument, whereas the pinned source returns `uint32_t` and takes `bool`. Common also exports a different heightfield utility API.
+- `opus_work/scan_physx_history.py` checked all 30 commits of NVIDIA's public PhysX-3.4 repository (`opus_work/data/physx_history_scan.json`). Epic's Foundation signatures and heightfield API exist only in the first 11 commits, through `7f12de6` (patch release @22121272).
+- Built at `7f12de6`, the five DLLs satisfy every import of the executable, APEX and NvCloth; the export tables differ only by an MSVC default-constructor-closure thunk and four template instances exported by clang. Monza with these DLLs crashed in `FPhysScene_PhysX::InitPhysScene + 0x652` with an access violation at `0xcdcdcdcdcdcdcdd5`. The disassembly calls `PxPhysics::createScene`, then the scene's virtual slot 117 (`0x3a8`), then slot 1 of the returned object with argument 7; `PxPvdSceneClient` slot 1 is `setScenePvdFlags` and 7 is its three flags, so Epic's `PxScene` has `getScenePvdClient` at slot 117.
+- In the public history, `PxScene` has 114 virtual entries through `2c6bbe4` and 119 from `238605d`, where slot 117 is `shiftOrigin` and the five added scene-query methods are `setSceneQueryUpdateMode`, `getSceneQueryUpdateMode`, `sceneQueriesUpdate`, `checkQueries` and `fetchQueries`. No public commit has the Foundation signatures together with a `PxScene` that has `getScenePvdClient` at slot 117.
+
+Epic's core PhysX DLLs therefore come from a PhysX 3.4 tree that is not any public NVIDIA commit: early Foundation and heightfield code combined with part of the later scene-query API. The vehicle SDK is separate and matched the public source exactly. Reproducing the core requires Epic's PhysX 3.4 source as distributed with Unreal Engine 4.26 (`Engine/Source/ThirdParty/PhysX3`), not the public repository.
+
 ## Open questions
 
 - Identify local Unreal/CARLA patches. For the tested vehicle paths, the vehicle SDK matches the pinned NVIDIA source.
-- Determine whether the core PhysX rigid-body solver and scene queries can be replaced the same way, and whether a macOS build can match bit-for-bit using the same math functions as Wine's `ucrtbase`.
+- Obtain Epic's UE 4.26 PhysX 3.4 source and test whether its core DLLs reproduce Monza bit-for-bit, and whether a macOS build can match using the same math functions as Wine's `ucrtbase`.
 - Identify the cause of the 25-tick startup delay and the remaining 5–8% acceleration deficit of the partial standalone Tesla.
 - Apply and verify the matching PDB's vehicle types in Ghidra; layouts must be checked against the binary.
 - Extract missing runtime vehicle state, collision geometry, surface friction, and simulation-step settings.

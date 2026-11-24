@@ -1,0 +1,50 @@
+
+/var/folders/t7/638rnfjx7vd2n1kyp7mj3mtm0000gn/T/tmpry5k6p74/gears.obj:	file format coff-x86-64
+
+Disassembly of section .text:
+
+0000000000000000 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)>:
+       0: 41 80 78 41 01               	cmpb	$0x1, 0x41(%r8)
+       5: 75 30                        	jne	0x37 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0x37>
+       7: 8b 8a 84 00 00 00            	movl	0x84(%rdx), %ecx
+       d: ff c9                        	decl	%ecx
+       f: 41 8b 40 44                  	movl	0x44(%r8), %eax
+      13: 39 c1                        	cmpl	%eax, %ecx
+      15: 74 20                        	je	0x37 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0x37>
+      17: 41 3b 40 48                  	cmpl	0x48(%r8), %eax
+      1b: 75 1a                        	jne	0x37 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0x37>
+      1d: 41 c7 40 50 00 00 00 00      	movl	$0x0, 0x50(%r8)
+      25: 83 f8 01                     	cmpl	$0x1, %eax
+      28: 83 d0 01                     	adcl	$0x1, %eax
+      2b: 41 89 40 48                  	movl	%eax, 0x48(%r8)
+      2f: 41 c7 40 44 01 00 00 00      	movl	$0x1, 0x44(%r8)
+      37: 41 8b 40 44                  	movl	0x44(%r8), %eax
+      3b: 41 80 78 42 01               	cmpb	$0x1, 0x42(%r8)
+      40: 75 34                        	jne	0x76 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0x76>
+      42: 85 c0                        	testl	%eax, %eax
+      44: 74 2e                        	je	0x74 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0x74>
+      46: 41 3b 40 48                  	cmpl	0x48(%r8), %eax
+      4a: 75 2a                        	jne	0x76 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0x76>
+      4c: 8d 48 ff                     	leal	-0x1(%rax), %ecx
+      4f: 45 31 c9                     	xorl	%r9d, %r9d
+      52: 83 f8 03                     	cmpl	$0x3, %eax
+      55: 44 0f 43 c9                  	cmovael	%ecx, %r9d
+      59: 41 c7 40 50 00 00 00 00      	movl	$0x0, 0x50(%r8)
+      61: 45 89 48 48                  	movl	%r9d, 0x48(%r8)
+      65: 41 c7 40 44 01 00 00 00      	movl	$0x1, 0x44(%r8)
+      6d: b8 01 00 00 00               	movl	$0x1, %eax
+      72: eb 02                        	jmp	0x76 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0x76>
+      74: 31 c0                        	xorl	%eax, %eax
+      76: 41 8b 48 48                  	movl	0x48(%r8), %ecx
+      7a: 39 c8                        	cmpl	%ecx, %eax
+      7c: 74 2d                        	je	0xab <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0xab>
+      7e: f3 41 0f 10 48 50            	movss	0x50(%r8), %xmm1
+      84: 0f 2e 8a 88 00 00 00         	ucomiss	0x88(%rdx), %xmm1
+      8b: 76 14                        	jbe	0xa1 <void __cdecl physx::processGears(float, class physx::PxVehicleGearsData const &, class physx::PxVehicleDriveDynData &)+0xa1>
+      8d: 41 89 48 44                  	movl	%ecx, 0x44(%r8)
+      91: 41 c7 40 50 00 00 00 00      	movl	$0x0, 0x50(%r8)
+      99: 66 41 c7 40 41 00 00         	movw	$0x0, 0x41(%r8)
+      a0: c3                           	retq
+      a1: f3 0f 58 c1                  	addss	%xmm1, %xmm0
+      a5: f3 41 0f 11 40 50            	movss	%xmm0, 0x50(%r8)
+      ab: c3                           	retq

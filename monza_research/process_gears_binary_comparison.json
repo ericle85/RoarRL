@@ -1,0 +1,15 @@
+{
+  "function": "physx::processGears",
+  "monza_address": "0x146658000",
+  "source_revision": "5e42a5f112351a223c19c17bb331e6c55037b8eb",
+  "source_sha256": "34c08e786fa4bfb133fe625d0113ed19d6c5d6b88f2281c43685ef1747bc912d",
+  "compiler": "Homebrew clang version 22.1.8",
+  "target": "x86_64-pc-windows-msvc",
+  "optimization": "-O2",
+  "source_object_instruction_count": 44,
+  "monza_instruction_count": 55,
+  "source_object_bytes": 172,
+  "monza_bytes": 200,
+  "machine_code_identical": false,
+  "limitations": "The source is compiled as an isolated COFF function using Clang and macOS SDK headers, not the original MSVC toolchain. Different code generation and a byte mismatch do not establish semantic difference or equivalence."
+}

@@ -16,7 +16,7 @@ Graphical attempts used Wine DirectX 12 and Whisky/DXVK DirectX 11. They either 
 
 ## Fit a model from recorded trajectories
 
-`collect.py` recorded controlled throttle, brake, and steering runs. `fit.py` fitted an approximate acceleration and yaw-rate model; `baseline.py` recorded the original competition controller, and `compare.py` replayed its controls through the fitted model. The fitted model drifted substantially and does not recover the physics implementation. These records are reference data, not the preferred reconstruction method.
+`collect.py` recorded controlled throttle, brake, and steering runs, and `baseline.py` recorded the original competition controller. An early fitted acceleration and yaw-rate model drifted substantially and did not recover the physics implementation; the fitting and replay artifacts were removed. The original trajectories remain as reference data, not as the preferred reconstruction method.
 
 ## Inspect and decompile the packaged executable
 

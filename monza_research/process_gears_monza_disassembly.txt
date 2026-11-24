@@ -1,0 +1,61 @@
+
+/Users/ericle/reverseROAR/Monza/CarlaUE4/Binaries/Win64/CarlaUE4.exe:	file format coff-x86-64
+
+Disassembly of section .text:
+
+0000000144952a90 <src_strerror>:
+146658000: 45 33 c9                    	xorl	%r9d, %r9d
+146658003: 0f 28 c8                    	movaps	%xmm0, %xmm1
+146658006: 45 38 48 41                 	cmpb	%r9b, 0x41(%r8)
+14665800a: 74 46                       	je	0x146658052 <src_strerror+0x1d055c2>
+14665800c: 8b 82 84 00 00 00           	movl	0x84(%rdx), %eax
+146658012: 41 8b 48 44                 	movl	0x44(%r8), %ecx
+146658016: ff c8                       	decl	%eax
+146658018: 3b c1                       	cmpl	%ecx, %eax
+14665801a: 74 36                       	je	0x146658052 <src_strerror+0x1d055c2>
+14665801c: 41 3b 48 48                 	cmpl	0x48(%r8), %ecx
+146658020: 75 30                       	jne	0x146658052 <src_strerror+0x1d055c2>
+146658022: 85 c9                       	testl	%ecx, %ecx
+146658024: 75 0a                       	jne	0x146658030 <src_strerror+0x1d055a0>
+146658026: 41 c7 40 48 02 00 00 00     	movl	$0x2, 0x48(%r8)
+14665802e: eb 16                       	jmp	0x146658046 <src_strerror+0x1d055b6>
+146658030: 83 f9 01                    	cmpl	$0x1, %ecx
+146658033: 75 0a                       	jne	0x14665803f <src_strerror+0x1d055af>
+146658035: 41 c7 40 48 02 00 00 00     	movl	$0x2, 0x48(%r8)
+14665803d: eb 07                       	jmp	0x146658046 <src_strerror+0x1d055b6>
+14665803f: 8d 41 01                    	leal	0x1(%rcx), %eax
+146658042: 41 89 40 48                 	movl	%eax, 0x48(%r8)
+146658046: 45 89 48 50                 	movl	%r9d, 0x50(%r8)
+14665804a: 41 c7 40 44 01 00 00 00     	movl	$0x1, 0x44(%r8)
+146658052: 45 38 48 42                 	cmpb	%r9b, 0x42(%r8)
+146658056: 74 3e                       	je	0x146658096 <src_strerror+0x1d05606>
+146658058: 41 8b 40 44                 	movl	0x44(%r8), %eax
+14665805c: 85 c0                       	testl	%eax, %eax
+14665805e: 74 36                       	je	0x146658096 <src_strerror+0x1d05606>
+146658060: 41 3b 40 48                 	cmpl	0x48(%r8), %eax
+146658064: 75 30                       	jne	0x146658096 <src_strerror+0x1d05606>
+146658066: 83 f8 02                    	cmpl	$0x2, %eax
+146658069: 75 0a                       	jne	0x146658075 <src_strerror+0x1d055e5>
+14665806b: 49 c7 40 44 01 00 00 00     	movq	$0x1, 0x44(%r8)
+146658073: eb 1d                       	jmp	0x146658092 <src_strerror+0x1d05602>
+146658075: 83 f8 01                    	cmpl	$0x1, %eax
+146658078: 75 0a                       	jne	0x146658084 <src_strerror+0x1d055f4>
+14665807a: 49 c7 40 44 01 00 00 00     	movq	$0x1, 0x44(%r8)
+146658082: eb 0e                       	jmp	0x146658092 <src_strerror+0x1d05602>
+146658084: ff c8                       	decl	%eax
+146658086: 41 c7 40 44 01 00 00 00     	movl	$0x1, 0x44(%r8)
+14665808e: 41 89 40 48                 	movl	%eax, 0x48(%r8)
+146658092: 45 89 48 50                 	movl	%r9d, 0x50(%r8)
+146658096: 41 8b 40 48                 	movl	0x48(%r8), %eax
+14665809a: 41 39 40 44                 	cmpl	%eax, 0x44(%r8)
+14665809e: 74 27                       	je	0x1466580c7 <src_strerror+0x1d05637>
+1466580a0: f3 41 0f 10 40 50           	movss	0x50(%r8), %xmm0
+1466580a6: 0f 2f 82 88 00 00 00        	comiss	0x88(%rdx), %xmm0
+1466580ad: 76 0e                       	jbe	0x1466580bd <src_strerror+0x1d0562d>
+1466580af: 41 89 40 44                 	movl	%eax, 0x44(%r8)
+1466580b3: 45 89 48 50                 	movl	%r9d, 0x50(%r8)
+1466580b7: 66 45 89 48 41              	movw	%r9w, 0x41(%r8)
+1466580bc: c3                          	retq
+1466580bd: f3 0f 58 c1                 	addss	%xmm1, %xmm0
+1466580c1: f3 41 0f 11 40 50           	movss	%xmm0, 0x50(%r8)
+1466580c7: c3                          	retq
