@@ -78,6 +78,7 @@ using UpdatesFn = void (*)(PxReal, const PxVec3&, const PxVehicleDrivableSurface
 using SmoothFn = void (*)(const PxVehiclePadSmoothingData&, const PxFixedSizeLookupTable<8>&, const PxVehicleDrive4WRawInputData&, PxReal, bool, PxVehicleDrive4W&);
 using UeTireForce = void (*)(const void*, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32&, PxF32&, PxF32&, PxF32&);
 using UeForwardVector = void* (*)(const void*, float*);
+using UeAtan2 = float (*)(float, float);
 static UeTireForce ueTireForce = nullptr;
 
 static void tireShader(const void* shaderData, const PxF32 tireFriction, const PxF32 longSlip, const PxF32 latSlip, const PxF32, const PxF32 wheelOmega,
@@ -292,6 +293,165 @@ void Sim::simulate(float dt, bool lastSubstep) {
     if (!lastSubstep) scene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_DISABLED_COMMIT_DISABLED);
     scene->fetchResults(true);
     if (!lastSubstep) scene->setSceneQueryUpdateMode(PxSceneQueryUpdateMode::eBUILD_ENABLED_COMMIT_ENABLED);
+}
+
+static PxVec3 rotate(const PxQuat& q, const PxVec3& v) {
+    const PxVec3 u(q.x, q.y, q.z);
+    const PxVec3 t = u.cross(v) + u.cross(v);
+    return (t * q.w + v) + u.cross(t);
+}
+
+static bool within(const float* a, const float* b, int count, float sign, float tolerance) {
+    for (int i = 0; i < count; ++i)
+        if (std::fabs(a[i] - b[i] * sign) > tolerance) return false;
+    return true;
+}
+
+static float fastAsin(float value) {
+    const float halfPi = 1.5707963050f;
+    const float x = std::fabs(value);
+    const float root = std::sqrt(1.0f - x < 0.0f ? 0.0f : 1.0f - x);
+    const float result = (((((((-0.0012624911f * x + 0.0066700901f) * x - 0.0170881256f) * x + 0.0308918810f) * x - 0.0501743046f) * x + 0.0889789874f) * x - 0.2145988016f) * x + halfPi) * root;
+    return value >= 0.0f ? halfPi - result : result - halfPi;
+}
+
+static float normalizeAxis(float angle) {
+    const float wound = std::fmod(angle, 360.0f);
+    const float positive = wound < 0.0f ? wound + 360.0f : wound;
+    return positive > 180.0f ? positive - 360.0f : positive;
+}
+
+static void quatToRotator(UeAtan2 atan2, const float* q, float* rotator) {
+    const float x = q[0], y = q[1], z = q[2], w = q[3];
+    const float singularity = z * x - w * y;
+    const float yawY = 2.f * (w * z + x * y);
+    const float yawX = 1.f - 2.f * (y * y + z * z);
+    const float radToDeg = 180.f / 3.1415926535897932f;
+    const float yaw = atan2(yawY, yawX) * radToDeg;
+    rotator[1] = yaw;
+    if (singularity < -0.4999995f) {
+        rotator[0] = -90.f;
+        rotator[2] = normalizeAxis(-yaw - (2.f * atan2(x, w) * radToDeg));
+    } else if (singularity > 0.4999995f) {
+        rotator[0] = 90.f;
+        rotator[2] = normalizeAxis(yaw - (2.f * atan2(x, w) * radToDeg));
+    } else {
+        rotator[0] = fastAsin(2.f * singularity) * radToDeg;
+        rotator[2] = atan2(-2.f * (w * x + y * z), 1.f - 2.f * (x * x + y * y)) * radToDeg;
+    }
+}
+
+static float vectorMod360(float x) {
+    const float div = x / 360.f;
+    const float whole = std::fabs(div) >= 8388608.f ? div : static_cast<float>(static_cast<int>(div));
+    const float result = x - 360.f * whole;
+    return result > 360.f ? 360.f : result < -360.f ? -360.f : result;
+}
+
+static void sinCos(float angle, float& sine, float& cosine) {
+    const float pi = 3.1415926535897932f;
+    const float quotient = static_cast<float>(std::lrintf(angle * (1.0f / (2.0f * pi))));
+    const float wrapped = angle - (2.0f * pi) * quotient;
+    const float reflected = (wrapped < 0.0f ? -pi : pi) - wrapped;
+    const bool beyond = std::fabs(wrapped) > 0.5f * pi;
+    const float x = beyond ? reflected : wrapped;
+    const float sign = beyond ? -1.0f : 1.0f;
+    const float x2 = x * x;
+    const float s = ((((x2 * -2.3889859e-08f + 2.7525562e-06f) * x2 + -0.00019840874f) * x2 + 0.0083333310f) * x2 + -0.16666667f) * x2 + 1.0f;
+    const float c = ((((x2 * -2.6051615e-07f + 2.4760495e-05f) * x2 + -0.0013888378f) * x2 + 0.041666638f) * x2 + -0.5f) * x2 + 1.0f;
+    sine = s * x;
+    cosine = c * sign;
+}
+
+static void rotatorToQuat(const float* rotator, float* q) {
+    const float halfDegToRad = (3.1415926535897932f / 180.f) * 0.5f;
+    float sp, cp, sy, cy, sr, cr;
+    sinCos(vectorMod360(rotator[0]) * halfDegToRad, sp, cp);
+    sinCos(vectorMod360(rotator[1]) * halfDegToRad, sy, cy);
+    sinCos(vectorMod360(rotator[2]) * halfDegToRad, sr, cr);
+    const float left[4] = {cr * (sp * sy), -(cr * (sp * cy)), cr * (cp * sy), cr * (cp * cy)};
+    const float right[4] = {-(sr * (cp * cy)), -(sr * (cp * sy)), -(sr * (sp * cy)), sr * (sp * sy)};
+    for (int i = 0; i < 4; ++i) q[i] = left[i] + right[i];
+}
+
+static void normalizeQuat(const float* q, float* out) {
+    const __m128 v = _mm_loadu_ps(q);
+    const __m128 squares = _mm_mul_ps(v, v);
+    const __m128 pairs = _mm_add_ps(squares, _mm_shuffle_ps(squares, squares, _MM_SHUFFLE(1, 0, 3, 2)));
+    const __m128 sum = _mm_add_ps(pairs, _mm_shuffle_ps(pairs, pairs, _MM_SHUFFLE(0, 3, 2, 1)));
+    const __m128 half = _mm_set1_ps(0.5f);
+    const __m128 sumHalf = _mm_mul_ps(sum, half);
+    const __m128 x0 = _mm_rsqrt_ps(sum);
+    const __m128 x1 = _mm_add_ps(_mm_mul_ps(x0, _mm_sub_ps(half, _mm_mul_ps(sumHalf, _mm_mul_ps(x0, x0)))), x0);
+    const __m128 x2 = _mm_add_ps(_mm_mul_ps(x1, _mm_sub_ps(half, _mm_mul_ps(sumHalf, _mm_mul_ps(x1, x1)))), x1);
+    const __m128 mask = _mm_cmpge_ps(sum, _mm_set1_ps(1.e-8f));
+    const __m128 identity = _mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f);
+    _mm_storeu_ps(out, _mm_or_ps(_mm_and_ps(mask, _mm_mul_ps(x2, v)), _mm_andnot_ps(mask, identity)));
+}
+
+static float normalizeRotatorAxis(float angle) {
+    const float wound = vectorMod360(angle);
+    const float positive = wound >= 0.0f ? wound : wound + 360.0f;
+    return positive > 180.0f ? positive - 360.0f : positive;
+}
+
+static void normalizeRotator(const float* rotator, float* out) {
+    for (int i = 0; i < 3; ++i) out[i] = normalizeRotatorAxis(rotator[i]);
+}
+
+static bool rotatorsEqual(const float* a, const float* b) {
+    for (int i = 0; i < 3; ++i)
+        if (std::fabs(normalizeRotatorAxis(a[i] - b[i])) > 1e-4f) return false;
+    return true;
+}
+
+static bool same(const float* a, const float* b, int count) {
+    for (int i = 0; i < count; ++i)
+        if (a[i] != b[i]) return false;
+    return true;
+}
+
+static bool quatsEqual(const float* a, const float* b, float tolerance) {
+    return within(a, b, 4, 1.0f, tolerance) || within(a, b, 4, -1.0f, tolerance);
+}
+
+void Sim::initComponent(const float* captured) {
+    std::memcpy(component.rotation, captured, sizeof(component));
+    std::memcpy(cachedQuat, component.rotation, sizeof(cachedQuat));
+    quatToRotator(exe.at<UeAtan2>(rvaUeAtan2), component.rotation, relativeRotation);
+    std::memcpy(cachedRotator, relativeRotation, sizeof(cachedRotator));
+}
+
+void Sim::syncComponent() {
+    if (actor->isSleeping()) return;
+    const UeAtan2 atan2 = exe.at<UeAtan2>(rvaUeAtan2);
+    const PxTransform pose = actor->getGlobalPose();
+    const PxVec3 target = pose.p + rotate(pose.q, PxVec3(0.0f, 0.0f, 3.0517578125e-05f));
+    const float goal[3] = {target.x, target.y, target.z};
+    alignas(16) const float bodyQuat[4] = {pose.q.x, pose.q.y, pose.q.z, pose.q.w};
+    if (within(goal, component.translation, 3, 1.0f, 1e-4f) && quatsEqual(bodyQuat, component.rotation, 1e-4f)) return;
+    float moveRotator[3] = {};
+    alignas(16) float moveQuat[4] = {};
+    quatToRotator(atan2, bodyQuat, moveRotator);
+    rotatorToQuat(moveRotator, moveQuat);
+    float end[3] = {};
+    for (int i = 0; i < 3; ++i) end[i] = component.translation[i] + (goal[i] - component.translation[i]);
+    const bool still = same(end, component.translation, 3);
+    if (still && quatsEqual(moveQuat, component.rotation, 1.e-8f)) return;
+    float newRotator[3] = {};
+    std::memcpy(newRotator, moveRotator, sizeof(newRotator));
+    const bool diffLocation = !within(end, component.translation, 3, 1.0f, 1e-4f);
+    const bool diffRotation = !rotatorsEqual(newRotator, relativeRotation);
+    if (!diffLocation && !diffRotation) return;
+    std::memcpy(component.translation, end, sizeof(end));
+    if (diffRotation) {
+        std::memcpy(relativeRotation, newRotator, sizeof(newRotator));
+        if (!same(cachedRotator, newRotator, 3)) {
+            normalizeRotator(newRotator, cachedRotator);
+            rotatorToQuat(cachedRotator, cachedQuat);
+        }
+    }
+    std::memcpy(component.rotation, cachedQuat, sizeof(cachedQuat));
 }
 
 }

@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cmath>
+#include <algorithm>
 #include <new>
 #include <typeinfo>
 #include <vector>
@@ -68,6 +69,8 @@ struct Sim {
     const PxVehicleTireData* tireData[4] = {};
     Inputs inputs;
     UeTransform component{};
+    float relativeRotation[3] = {}, cachedRotator[3] = {};
+    alignas(16) float cachedQuat[4] = {};
     float dragCoefficient = 0.15f, chassisWidth = 180.0f, chassisHeight = 140.0f, debugDrag = 0.0f;
 
     bool create(const char* exePath, const char* scenePath, const char* setupPath, const char* frictionPath);
@@ -78,6 +81,8 @@ struct Sim {
     void vehicleUpdate(float dt);
     float forwardSpeed() const;
     void simulate(float dt, bool lastSubstep);
+    void initComponent(const float* captured);
+    void syncComponent();
 };
 
 }

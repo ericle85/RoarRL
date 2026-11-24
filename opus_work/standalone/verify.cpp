@@ -117,7 +117,14 @@ int main(int argc, char** argv) {
     while (substep < limit && parse(at, end, pre) && parse(at, end, post)) {
         if (std::find(pointers.begin(), pointers.end(), pre.car.pointer) == pointers.end()) pointers.push_back(pre.car.pointer);
         if (pointers.size() != static_cast<size_t>(run + 1) || pre.car.pointer != pointers.back()) continue;
-        std::memcpy(sim.component.rotation, pre.car.component, 48);
+        if (substep == 0) sim.initComponent(pre.car.component);
+        else if (substep % 10 == 0) sim.syncComponent();
+        if (std::memcmp(sim.component.rotation, pre.car.component, 48) && mismatches++ < 5)
+            std::printf("substep %lld component q %.9g %.9g %.9g %.9g t %.9g %.9g %.9g expected q %.9g %.9g %.9g %.9g t %.9g %.9g %.9g\n", substep,
+                        sim.component.rotation[0], sim.component.rotation[1], sim.component.rotation[2], sim.component.rotation[3],
+                        sim.component.translation[0], sim.component.translation[1], sim.component.translation[2],
+                        pre.car.component[0], pre.car.component[1], pre.car.component[2], pre.car.component[3],
+                        pre.car.component[4], pre.car.component[5], pre.car.component[6]);
         sim.raycasts();
         if (pre.car.inputs[6] != 0.0f) return std::fprintf(stderr, "oracle does not capture raw handbrake input\n"), 1;
         if (substep % 10 == 0) sim.updateInputs(pre.car.inputs[0], pre.car.inputs[1], pre.car.inputs[2], false);
