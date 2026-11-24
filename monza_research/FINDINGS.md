@@ -42,11 +42,33 @@ This is evidence of a shared implementation lineage, **not proof of identical ma
 - `tesla_model3_physics.json`: parameters exposed by CARLA for the Tesla Model 3. The values are useful but do not cover every runtime PhysX or Unreal setting.
 - `extract.py`: exports the above through the CARLA API and removes its temporary vehicle.
 
+## Live memory cross-check
+
+A read-only Wine `ReadProcessMemory` experiment located two live `PxVehicleDrive4W` candidates using the PDB-identified vtable, vehicle type byte and non-null actor pointer. Two temporary Tesla vehicles were spawned; the second was changed through CARLA from 15,000 to 9,000 maximum RPM and its torque curve was halved. CARLA reported peak torque values of 500 and 250, and the two memory candidates reported peak torque values of 5,000,000 and 2,500,000 in PhysX's centimeter-based units. The candidates' maximum angular speeds were 1570.7965 and 942.4779 radians/second, agreeing with the corresponding RPM values after conversion. Both reported first/final gear ratios 2.0/4.0 and 0.5-second shift time, agreeing with CARLA's exposed settings. This intervention supports the identified fields and unit mapping, but does not independently map the actor pointers to CARLA actor IDs.
+
+Both candidates also reported a differential front/rear split of approximately 0.45, left/right splits of 0.5, biases of 1.3, differential type 0, and automatic gearing with current and target gear values of 1. These internal fields are not independently confirmed by CARLA's public API. The readings were not synchronized atomically to a tick, and runtime process IDs, addresses, and the number of candidates can change. The exploratory scripts used a fixed Wine process ID and are in `/private/tmp`; they are not a reliable general-purpose extractor. Both test vehicles were destroyed after the experiment.
+
+The competition runner passes `auto_gear=True` when spawning the Tesla. In the checked ROAR_PY implementation, automatic mode does not copy a submission's `target_gear` into `carla.VehicleControl`; manual gear shifting is only enabled when `auto_gear` is false. A local translation check with target gears 1 and 5 produced identical CARLA controls. The exported Tesla configuration has one forward gear. These findings explain why changing `target_gear` in the submission would not affect the automatic-mode test, but do not establish the cause of the observed acceleration startup delay.
+
 ## Validation data, not a reconstructed engine
 
 `trajectories.csv` contains controlled runs. `baseline_trajectory.csv` records one original competition-controller lap in headless CARLA: 11,086 fixed steps of 0.05 seconds, with no collision impulse over the test's threshold. Its controller source was obtained from the competition repository's `upstream/main` at commit `ab19e1b`, and the camera was omitted because the headless rendering backend could not provide it.
 
 `fit.json` and `baseline_comparison.json` describe an early fitted approximation. It drifted by about 5.1 m RMSE over five-second open-loop windows on the baseline run. This approximation is not the recovered PhysX implementation and should be used only as a preliminary comparison.
+
+## Standalone CPU proof of concept
+
+NVIDIA's PhysX 3.4 four-wheel vehicle example has been built and run headlessly on the Apple M3 Pro using the original x86-64 macOS build through Rosetta. The build uses the pinned source revision above, the current macOS SDK, and warnings-as-errors disabled. `build_physx_poc.sh` builds it from a supplied source checkout and runs `physx_poc.cpp` against NVIDIA's vehicle example.
+
+Three runs of 10,000 steps at a fixed 1/60-second step took 0.269–0.286 seconds in the stepping loop: approximately 35,000–37,000 steps per second, or 583–619 times simulated real time. Each run reported a maximum speed of 17.35 m/s and the same final position. Timing excludes initialization and uses one default example vehicle on a flat plane, with the example's controls and settings. The test checks that speed and final position remain finite and that the vehicle moves.
+
+This result demonstrates that PhysX's vehicle example can run quickly without Unreal rendering. It is not a Monza simulation: it does not use the Tesla configuration, track, competition controller, RL interface, or Monza's physics substep settings. The timing is not comparable to a complete CARLA or RL workload, and the source checkout and generated executable are not committed.
+
+## Partial Tesla configuration experiment
+
+`physx_tesla.cpp` applies a subset of the exported Tesla data to the standalone example: mass, engine torque curve, RPM limit, drivetrain damping, first/final gear ratios, clutch, wheel radius and brake settings, tire stiffness, and a candidate friction-pair value. `tesla_compare.py` loads `tesla_model3_physics.json`, runs this experiment, and compares its speed against the previously recorded `accelerate_full` CARLA episode. Results are in `tesla_acceleration.csv` and `tesla_acceleration_comparison.json`.
+
+Over 180 steps of 0.05 seconds, with 0.01-second standalone substeps, speed RMSE was 2.66 m/s. The final speeds were 33.16 m/s standalone and 26.85 m/s in CARLA. These inputs and initial conditions are not fully matched: the standalone uses a flat plane and the NVIDIA example's chassis geometry, suspension defaults, differential and starting behavior; center of mass, drag, friction mapping, and controls are not fully matched or verified. The CARLA reference speed also drops sharply near the end, with no collision sensor in that earlier recording. This is a diagnostic of the incomplete setup, not a validation of numerical fidelity or a basis for fitting the physics.
 
 ## Open questions
 

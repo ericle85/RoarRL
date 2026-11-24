@@ -1,0 +1,13 @@
+{
+  "test": "flat-plane full-throttle acceleration",
+  "steps": 180,
+  "step_seconds": 0.05,
+  "standalone_physics_substep_seconds": 0.01,
+  "carla_episode": "accelerate_full",
+  "speed_rmse_m_per_s": 2.659178869066297,
+  "standalone_final_speed_m_per_s": 33.15679932,
+  "carla_final_speed_m_per_s": 26.85380684000067,
+  "standalone_peak_speed_m_per_s": 33.15679932,
+  "carla_peak_speed_m_per_s": 29.98250813582985,
+  "limitations": "The plane, chassis geometry, center of mass, suspension, differential, drag, input behavior and friction mapping are not matched or fully verified; this is a partial-parameter diagnostic, not equivalence validation."
+}
