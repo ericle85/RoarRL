@@ -1,0 +1,10 @@
+{
+ "physx_revision": "5e42a5f112351a223c19c17bb331e6c55037b8eb",
+ "clang": "Homebrew clang version 23.1.6",
+ "lld": "Homebrew LLD 23.1.6",
+ "xwin": "xwin 0.10.0",
+ "wine": "wine-10.0",
+ "vehicle_swap_dll_sha256": {
+  "precise_dynamic": "3e9e6e0c2e095b7e9c6b5a34a2d3d0fb37aece1fef90be7591e7631ed9466a53"
+ }
+}

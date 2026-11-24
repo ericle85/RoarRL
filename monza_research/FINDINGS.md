@@ -70,9 +70,57 @@ This result demonstrates that PhysX's vehicle example can run quickly without Un
 
 Over 180 steps of 0.05 seconds, with 0.01-second standalone substeps, speed RMSE was 2.66 m/s. The final speeds were 33.16 m/s standalone and 26.85 m/s in CARLA. These inputs and initial conditions are not fully matched: the standalone uses a flat plane and the NVIDIA example's chassis geometry, suspension defaults, differential and starting behavior; center of mass, drag, friction mapping, and controls are not fully matched or verified. The CARLA reference speed also drops sharply near the end, with no collision sensor in that earlier recording. This is a diagnostic of the incomplete setup, not a validation of numerical fidelity or a basis for fitting the physics.
 
+## PhysX linkage and origin
+
+- The core PhysX libraries are separate, delay-loaded DLLs in `Monza/Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015`: `PhysX3PROFILE_x64.dll`, `PhysX3CommonPROFILE_x64.dll`, `PxFoundationPROFILE_x64.dll`, `PhysX3CookingPROFILE_x64.dll` and `ApexFrameworkPROFILE_x64.dll`. `CarlaUE4.exe` delay-imports 99 symbols from them, and every one appears in the corresponding DLL's export table. All 87 distinct function names among them occur in the pinned NVIDIA PhysX 3.4, PxShared and APEX 1.4 source. Only names were compared, not signatures, layouts or behavior.
+- The vehicle SDK is statically linked into the executable. The PDB module list records its objects, e.g. `PhysXVehicle.dir\profile\PxVehicleUpdate.obj`, as coming from `Engine\Source\ThirdParty\PhysX3\Lib\Win64\VS2015\PhysX3VehiclePROFILE_x64.lib` in the local Unreal Engine tree. This is Epic's prebuilt third-party PhysX library, so the reference implementation is Epic's PhysX 3.4 distribution, not necessarily NVIDIA's public repository. The PDB contains no module debug streams for these objects, so their compiler flags cannot be recovered from it.
+- Swapping in a different PhysX vehicle implementation therefore requires patching or detouring code in `CarlaUE4.exe`; swapping core PhysX requires Windows MSVC-ABI DLLs that export the same mangled names.
+
+## Packaged content
+
+- `CarlaUE4-WindowsNoEditor.pak` is pak version 11 with an unencrypted index and no compression methods; all entries are stored raw. `opus_work/pak.py` lists its 11,397 entries and extracts by pattern using only the Python standard library.
+- The packaged `CarlaUE4/Config/DefaultEngine.ini` sets `bSubstepping=True`, `bSubsteppingAsync=False`, `MaxSubstepDeltaTime=0.010000`, `MaxSubsteps=10` and `MaxPhysicsDeltaTime=0.333330`. A 0.05-second fixed tick is therefore within the substep limit of 0.1 seconds. Its physics settings also set `DefaultGravityZ=-980`, `bEnablePCM=False`, `bEnableStabilization=False` and `BounceThresholdVelocity=200`.
+- `opus_work/uasset.py` parses tagged properties from the cooked assets. Cooked tagged properties record only values that differ from class defaults; absent fields take defaults that were not independently verified.
+- `BP_TeslaM3` `MovementComp` (`WheeledVehicleMovementComponent4W`): `Mass=1845`, `DragCoefficient=0.15`, `MaxRPM=15000`, torque curve `(0,400) (1890.76,500) (4800.47,499.61)`, one forward gear of ratio 2.0, `ReverseGearRatio=-2.5`, and wheel classes `BP_Tesla_FLW/FRW/RLW/RRW`. `VehicleMesh.BodyInstance.COMNudge=(45,0,-30)` cm. These agree with the CARLA API export where both expose a value.
+- All four Tesla wheel blueprints set `ShapeRadius=37`, `ShapeWidth=12`, `CollisionMesh=Wheel_Shape`, `TireConfig=CommonTireConfig`, `LatStiffMaxLoad=3`, `LatStiffValue=20`, `LongStiffValue=3000`, `SuspensionMaxRaise=7.5`, `SuspensionMaxDrop=7.5` and `SuspensionNaturalFrequency=9.5`. Front wheels set `bAffectedByHandbrake=false`; rear wheels set `SteerAngle=0`. `CommonTireConfig` sets `FrictionScale=3.5`. The suspension values, shape width and reverse ratio are not exposed by the CARLA API.
+
+## Aerodynamic drag
+
+`UWheeledVehicleMovementComponent::UpdateDrag` is at `0x140b9d220`. Its disassembly computes `speed * |speed| * 6.25e-7 * DragCoefficient * ChassisWidth * ChassisHeight`, stores it in `DebugDragMagnitude` and applies it opposite the forward vector, only when `|forward speed| > 1.0` (Unreal units, cm/s). The constants 6.25e-7 and 1.0 were read from the executable's data, and the PDB places `DragCoefficient`, `ChassisWidth`, `ChassisHeight` and `DebugDragMagnitude` at offsets 368, 372, 376 and 392, matching the instructions' operands `0x170`, `0x174`, `0x178` and `0x188`. In SI units this is `0.625 * v * |v| * Cd * A` newtons with `A` in square metres. The Tesla blueprint does not override `ChassisWidth` or `ChassisHeight`; their default values were not verified.
+
+## Mid-race start comparison
+
+`opus_work/midrace.py` starts the standalone Tesla experiment at the CARLA speed of the `accelerate_full` episode at steps 40, 60, 80, 100 and 120, then runs 40 steps of 0.05 seconds at full throttle. Wheels start rolling without slip, the engine speed matches first gear, and drag uses an assumed 1.80 × 1.40 m area. Results are in `opus_work/data/midrace_comparison.json`.
+
+Speed RMSE per window was 0.34–0.89 m/s without drag and 0.35–0.89 m/s with drag, compared with 2.66 m/s over the whole run from rest. This shows most of the earlier difference came from the CARLA vehicle remaining stationary for its first 25 ticks of throttle. After that, the standalone still accelerated 0.20–0.36 m/s² less than CARLA in every window (for example 3.36 versus 3.60 m/s² from 20.7 m/s), and adding drag increased the deficit. The standalone's chassis, suspension and differential remain NVIDIA example values, so this residual is not attributed to the PhysX implementation.
+
+## Vehicle SDK swap inside Monza
+
+The Epic vehicle SDK inside the unmodified `CarlaUE4.exe` was replaced at runtime with NVIDIA's pinned PhysX 3.4 vehicle source, leaving the executable, Unreal, CARLA, the core PhysX DLLs, the car and the track unchanged.
+
+- The PDB attributes 1,288 public functions in 840 `.text` contributions to the 18 objects of `PhysX3VehiclePROFILE_x64.lib`. The 18 object names are exactly the 18 `.cpp` files of the pinned `PhysX_3.4/Source/PhysXVehicle/src`.
+- `opus_work/build_vehicle_swap.sh` compiles those 18 files with `clang-cl` for `x86_64-pc-windows-msvc` using the defines of NVIDIA's `vc14win64` profile project, and links `vehicle_swap.dll` with `lld-link` against the Windows SDK and CRT from `xwin`. `opus_work/vehicle_swap_table.py` matches 883 Epic function names to stock definitions. The other 405 names are mostly serialization and metadata template instances, plus small helpers that clang inlined into their callers. `PxRigidBodyExt::getVelocityAtPos` and `addForceAtPos` belong to PhysX Extensions and are forwarded to the executable's own copies.
+- `opus_work/monza_launch.cpp` starts `CarlaUE4.exe` suspended under Wine, loads the DLL, and resumes it. On load, `opus_work/vehicle_swap.cpp` checks the first target's bytes against the file, then overwrites the entry of 843 Epic functions with a jump to the stock function of the same name. The remaining 40 matched functions are shorter than 5 bytes and were left unpatched. The log reported `patched 843 skipped 40 missing 0 of 883`.
+- `collect.py` recorded the eight controlled episodes from each simulator on separate ports, and `opus_work/compare_swap.py` compares them in `opus_work/data/vehicle_swap_comparison.json`.
+
+Results:
+
+- The original simulator reproduced the earlier `trajectories.csv` bit-for-bit in all eight episodes after a restart. In a second session on the same server, only the first episode (`accelerate_half`) changed, by 0.343 m, and the stock-vehicle server showed the same first-episode effect. The first episode after server start is therefore session-dependent in both; the other seven episodes were bit-identical across sessions.
+- Stock source with `/fp:fast` and the static CRT was not bit-identical: maximum position differences were 0.0003–0.32 m. The large speed differences came from shared one-tick drops of 3.3–4.4 m/s in the steering episodes landing one tick apart.
+- Stock source with `/fp:precise` and the static CRT was bit-identical for all four straight-line episodes and diverged in the four steering episodes only after steering began at step 60, at steps 62–70.
+- **Stock source with `/fp:precise` and the dynamic CRT (`/MD`, importing `api-ms-win-crt-math` like the executable) was bit-identical to the original in all eight episodes at all 180 steps.** The remaining steering difference therefore came from the math library, not from the vehicle source.
+- The competition runner with `waypoints * 3` and the camera omitted finished in 327.75 seconds on the original simulator in three runs across two sessions, and in 327.75 seconds on the bit-identical `precise_dynamic` stock-vehicle simulator in two sessions. The `fast_static` build finished in 327.80 and then 327.85 seconds in two sessions, and `precise_static` in 327.70 seconds, so lap times from the inexact builds are not stable across sessions.
+- A full rerun of `opus_work/reproduce.sh` in fresh simulator sessions rewrote all six committed episode CSVs byte-for-byte identically.
+
+Within these tests, Epic's prebuilt vehicle SDK behaves identically to the pinned NVIDIA PhysX 3.4 vehicle source. That is not a proof for every input, vehicle type or code path, and the core PhysX DLLs, Extensions and Wine's math library were not swapped. Bit-exact reproduction depends on IEEE-precise float semantics and the same math library results, here Wine's `ucrtbase`.
+
+`opus_work/reproduce.sh <PhysX-3.4 checkout>` recreates the asset extraction (`opus_work/data/tesla_blueprint.json`), the mid-race comparison, all three swap builds, fresh original and swapped simulator sessions, the eight episodes, the three-lap runs and the comparison. Links use `/Brepro`; with the tools recorded in `opus_work/data/build_manifest.json`, two consecutive `precise_dynamic` builds produced the same DLL, SHA-256 `3e9e6e0c2e095b7e9c6b5a34a2d3d0fb37aece1fef90be7591e7631ed9466a53`. Its code was identical to the DLL used in the tests above, which differed only in the link timestamp.
+
 ## Open questions
 
-- Identify Monza's exact PhysX source revision and local Unreal/CARLA patches.
+- Identify local Unreal/CARLA patches. For the tested vehicle paths, the vehicle SDK matches the pinned NVIDIA source.
+- Determine whether the core PhysX rigid-body solver and scene queries can be replaced the same way, and whether a macOS build can match bit-for-bit using the same math functions as Wine's `ucrtbase`.
+- Identify the cause of the 25-tick startup delay and the remaining 5–8% acceleration deficit of the partial standalone Tesla.
 - Apply and verify the matching PDB's vehicle types in Ghidra; layouts must be checked against the binary.
 - Extract missing runtime vehicle state, collision geometry, surface friction, and simulation-step settings.
 - Determine whether a standalone build using the matching PhysX implementation can reproduce the simulator and achieve useful throughput on Apple Silicon.

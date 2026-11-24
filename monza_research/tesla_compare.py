@@ -6,11 +6,7 @@ import subprocess
 from pathlib import Path
 
 
-def main():
-    directory = Path(__file__).resolve().parent
-    physics = json.loads((directory / "tesla_model3_physics.json").read_text(encoding="utf-8"))
-    with (directory / "trajectories.csv").open(newline="", encoding="utf-8") as stream:
-        baseline = [row for row in csv.DictReader(stream) if row["episode"] == "accelerate_full"]
+def standalone_inputs(physics):
     fields = ("mass", "max_rpm", "moi", "damping_rate_full_throttle", "damping_rate_zero_throttle_clutch_engaged",
               "damping_rate_zero_throttle_clutch_disengaged", "gear_switch_time", "clutch_strength", "final_ratio")
     values = [physics[field] for field in fields] + [physics["forward_gears"][0]["ratio"]]
@@ -19,13 +15,30 @@ def main():
     values += [front["radius"], front["damping_rate"], front["max_steer_angle"], front["max_brake_torque"],
                rear["max_handbrake_torque"], front["lat_stiff_max_load"], front["lat_stiff_value"],
                front["long_stiff_value"], front["tire_friction"]]
-    run = subprocess.run([str(directory / "physx_tesla")], input=" ".join(map(str, values)),
+    return values
+
+
+def run_standalone(directory, values, start_speed, steps, drag_coefficient, drag_area):
+    run = subprocess.run([str(directory / "physx_tesla")],
+                         input=" ".join(map(str, values + [start_speed, steps, drag_coefficient, drag_area])),
                          text=True, capture_output=True, check=True)
     lines = [line for line in run.stdout.splitlines() if line == "step,speed_m_per_s" or line[:1].isdigit()]
-    rows = list(csv.DictReader(io.StringIO("\n".join(lines))))
+    return [float(row["speed_m_per_s"]) for row in csv.DictReader(io.StringIO("\n".join(lines)))]
+
+
+def load(directory, episode):
+    physics = json.loads((directory / "tesla_model3_physics.json").read_text(encoding="utf-8"))
+    with (directory / "trajectories.csv").open(newline="", encoding="utf-8") as stream:
+        return physics, [row for row in csv.DictReader(stream) if row["episode"] == episode]
+
+
+def main():
+    directory = Path(__file__).resolve().parent
+    physics, baseline = load(directory, "accelerate_full")
+    standalone = run_standalone(directory, standalone_inputs(physics), 0, 180, 0, 0)
+    rows = standalone
     if len(rows) != 180 or len(baseline) != len(rows):
         raise ValueError("Incomplete standalone or CARLA trajectory")
-    standalone = [float(row["speed_m_per_s"]) for row in rows]
     reference = [float(row["next_speed"]) for row in baseline]
     if not all(math.isfinite(value) for value in standalone) or max(standalone) <= 0.1:
         raise ValueError("Standalone vehicle did not move correctly")

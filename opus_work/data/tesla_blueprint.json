@@ -1,0 +1,199 @@
+{
+ "extracted_files": 53,
+ "default_engine_physics": {
+  "DefaultGravityZ": "-980.000000",
+  "bEnablePCM": "False",
+  "bEnableStabilization": "False",
+  "BounceThresholdVelocity": "200.000000",
+  "MaxPhysicsDeltaTime": "0.333330",
+  "bSubstepping": "True",
+  "bSubsteppingAsync": "False",
+  "MaxSubstepDeltaTime": "0.010000",
+  "MaxSubsteps": "10"
+ },
+ "assets": {
+  "BP_TeslaM3.MovementComp": {
+   "BaseMovementComponent (BaseCarlaMovementComponent)": {},
+   "MovementComp (WheeledVehicleMovementComponent4W)": {
+    "EngineSetup": {
+     "TorqueCurve": {
+      "EditorCurveData": {
+       "Keys": [
+        {
+         "Interp": 0,
+         "Tangent": 0,
+         "TangentWeight": 0,
+         "Time": 0.0,
+         "Value": 400.0,
+         "Arrive": 0.0,
+         "ArriveW": 0.0,
+         "Leave": 0.0,
+         "LeaveW": 0.0
+        },
+        {
+         "Interp": 0,
+         "Tangent": 0,
+         "TangentWeight": 0,
+         "Time": 1890.7607421875,
+         "Value": 500.0,
+         "Arrive": 0.0,
+         "ArriveW": 0.0,
+         "Leave": 0.0,
+         "LeaveW": 0.0
+        },
+        {
+         "Interp": 0,
+         "Tangent": 0,
+         "TangentWeight": 0,
+         "Time": 4800.46533203125,
+         "Value": 499.6101989746094,
+         "Arrive": 0.0,
+         "ArriveW": 0.0,
+         "Leave": 0.0,
+         "LeaveW": 0.0
+        }
+       ]
+      }
+     },
+     "MaxRPM": 15000.0
+    },
+    "TransmissionSetup": {
+     "ForwardGears": [
+      {
+       "Ratio": 2.0,
+       "DownRatio": 0.0,
+       "UpRatio": 0.0
+      }
+     ],
+     "ReverseGearRatio": -2.5
+    },
+    "SteeringCurve": {
+     "EditorCurveData": {}
+    },
+    "Mass": 1845.0,
+    "WheelSetups": [
+     {
+      "WheelClass": "BP_Tesla_FLW_C",
+      "BoneName": "Wheel_Front_Left",
+      "AdditionalOffset": {
+       "X": 0.0,
+       "Y": 0.0,
+       "Z": 0.0
+      },
+      "bDisableSteering": false
+     },
+     {
+      "WheelClass": "BP_Tesla_FRW_C",
+      "BoneName": "Wheel_Front_Right",
+      "AdditionalOffset": {
+       "X": 0.0,
+       "Y": 0.0,
+       "Z": 0.0
+      },
+      "bDisableSteering": false
+     },
+     {
+      "WheelClass": "BP_Tesla_RLW_C",
+      "BoneName": "Wheel_Rear_Left",
+      "AdditionalOffset": {
+       "X": 0.0,
+       "Y": 0.0,
+       "Z": 0.0
+      },
+      "bDisableSteering": false
+     },
+     {
+      "WheelClass": "BP_Tesla_RRW_C",
+      "BoneName": "Wheel_Rear_Right",
+      "AdditionalOffset": {
+       "X": 0.0,
+       "Y": 0.0,
+       "Z": 0.0
+      },
+      "bDisableSteering": false
+     }
+    ],
+    "DragCoefficient": 0.15000000596046448
+   }
+  },
+  "BP_TeslaM3.VehicleMesh": {
+   "VehicleMesh (SkeletalMeshComponent)": {
+    "AnimClass": "Tesla_Animation_C",
+    "SkeletalMesh": "SM_TeslaM3_v2",
+    "bOverrideMinLod": true,
+    "BodyInstance": {
+     "COMNudge": {
+      "X": 45.0,
+      "Y": 0.0,
+      "Z": -30.0
+     }
+    }
+   }
+  },
+  "BP_Tesla_FLW": {
+   "Default__BP_Tesla_FLW_C (BP_Tesla_FLW_C)": {
+    "CollisionMesh": "Wheel_Shape",
+    "ShapeRadius": 37.0,
+    "ShapeWidth": 12.0,
+    "bAffectedByHandbrake": false,
+    "TireConfig": "CommonTireConfig",
+    "LatStiffMaxLoad": 3.0,
+    "LatStiffValue": 20.0,
+    "LongStiffValue": 3000.0,
+    "SuspensionMaxRaise": 7.5,
+    "SuspensionMaxDrop": 7.5,
+    "SuspensionNaturalFrequency": 9.5
+   }
+  },
+  "BP_Tesla_FRW": {
+   "Default__BP_Tesla_FRW_C (BP_Tesla_FRW_C)": {
+    "CollisionMesh": "Wheel_Shape",
+    "ShapeRadius": 37.0,
+    "ShapeWidth": 12.0,
+    "bAffectedByHandbrake": false,
+    "TireConfig": "CommonTireConfig",
+    "LatStiffMaxLoad": 3.0,
+    "LatStiffValue": 20.0,
+    "LongStiffValue": 3000.0,
+    "SuspensionMaxRaise": 7.5,
+    "SuspensionMaxDrop": 7.5,
+    "SuspensionNaturalFrequency": 9.5
+   }
+  },
+  "BP_Tesla_RLW": {
+   "Default__BP_Tesla_RLW_C (BP_Tesla_RLW_C)": {
+    "CollisionMesh": "Wheel_Shape",
+    "ShapeRadius": 37.0,
+    "ShapeWidth": 12.0,
+    "SteerAngle": 0.0,
+    "TireConfig": "CommonTireConfig",
+    "LatStiffMaxLoad": 3.0,
+    "LatStiffValue": 20.0,
+    "LongStiffValue": 3000.0,
+    "SuspensionMaxRaise": 7.5,
+    "SuspensionMaxDrop": 7.5,
+    "SuspensionNaturalFrequency": 9.5
+   }
+  },
+  "BP_Tesla_RRW": {
+   "Default__BP_Tesla_RRW_C (BP_Tesla_RRW_C)": {
+    "CollisionMesh": "Wheel_Shape",
+    "ShapeRadius": 37.0,
+    "ShapeWidth": 12.0,
+    "SteerAngle": 0.0,
+    "TireConfig": "CommonTireConfig",
+    "LatStiffMaxLoad": 3.0,
+    "LatStiffValue": 20.0,
+    "LongStiffValue": 3000.0,
+    "SuspensionMaxRaise": 7.5,
+    "SuspensionMaxDrop": 7.5,
+    "SuspensionNaturalFrequency": 9.5
+   }
+  },
+  "CommonTireConfig": {
+   "CommonTireConfig (TireConfig)": {
+    "FrictionScale": 3.5
+   }
+  }
+ }
+}

@@ -1,5 +1,6 @@
 import csv
 import math
+import sys
 from pathlib import Path
 
 import carla
@@ -31,7 +32,7 @@ def state(vehicle):
 
 
 def main():
-    client = carla.Client("127.0.0.1", 2000)
+    client = carla.Client("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else 2000)
     client.set_timeout(20.0)
     world = client.get_world()
     original = world.get_settings()
@@ -67,7 +68,7 @@ def main():
         world.apply_settings(original)
     if len(rows) != len(names) * 180:
         raise RuntimeError("Incomplete trajectories")
-    output = Path(__file__).resolve().parent / "trajectories.csv"
+    output = Path(__file__).resolve().parent / (sys.argv[2] if len(sys.argv) > 2 else "trajectories.csv")
     with output.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
         writer.writeheader()

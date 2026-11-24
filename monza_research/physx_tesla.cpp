@@ -21,6 +21,9 @@ int main() {
     for (int i = 0; i < 3; ++i) if (!(std::cin >> rpm[i] >> torque[i])) return 1;
     float radius, damping, steer, brake, handbrake, lateralX, lateralY, longitudinal, friction;
     if (!(std::cin >> radius >> damping >> steer >> brake >> handbrake >> lateralX >> lateralY >> longitudinal >> friction)) return 1;
+    float startSpeed, dragCoefficient, dragArea;
+    int steps;
+    if (!(std::cin >> startSpeed >> steps >> dragCoefficient >> dragArea)) return 1;
     if (mass <= 0 || maxRpm <= 0 || inertia <= 0 || radius <= 0 || torque[1] <= 0 || friction <= 0) return 1;
     initPhysics();
     auto* actor = gVehicle4W->getRigidDynamicActor();
@@ -67,7 +70,15 @@ int main() {
     gVehicle4W->mDriveDynData.forceGearChange(PxVehicleGearsData::eFIRST);
     gVehicle4W->mDriveDynData.setUseAutoGears(true);
     std::puts("step,speed_m_per_s");
-    for (int step = -30; step < 180; ++step) {
+    for (int step = -30; step < steps; ++step) {
+        if (step == 0 && startSpeed > 0) {
+            const auto forward = actor->getGlobalPose().q.rotate(PxVec3(0, 0, 1));
+            actor->setLinearVelocity(forward * startSpeed);
+            actor->setAngularVelocity(PxVec3(0));
+            const float wheelOmega = startSpeed / (radius / 100.0f);
+            for (PxU32 i = 0; i < 4; ++i) gVehicle4W->mWheelsDynData.setWheelRotationSpeed(i, wheelOmega);
+            gVehicle4W->mDriveDynData.setEngineRotationSpeed(wheelOmega * firstRatio * finalRatio);
+        }
         gVehicle4W->mDriveDynData.setAnalogInput(PxVehicleDrive4WControl::eANALOG_INPUT_ACCEL, step < 0 ? 0.0f : 1.0f);
         for (int substep = 0; substep < 5; ++substep) {
             PxVehicleWheels* vehicles[] = {gVehicle4W};
@@ -75,6 +86,9 @@ int main() {
             PxVehicleSuspensionRaycasts(gBatchQuery, 1, vehicles, gVehicleSceneQueryData->getQueryResultBufferSize(), results);
             PxWheelQueryResult wheelResults[PX_MAX_NB_WHEELS];
             PxVehicleWheelQueryResult queries[] = {{wheelResults, 4}};
+            const auto forward = actor->getGlobalPose().q.rotate(PxVec3(0, 0, 1));
+            const float forwardSpeed = actor->getLinearVelocity().dot(forward);
+            if (std::fabs(forwardSpeed) > 0.01f) actor->addForce(-forward * (0.625f * forwardSpeed * std::fabs(forwardSpeed) * dragCoefficient * dragArea));
             PxVehicleUpdates(0.01f, gScene->getGravity(), *gFrictionPairs, 1, vehicles, queries);
             gScene->simulate(0.01f);
             gScene->fetchResults(true);
