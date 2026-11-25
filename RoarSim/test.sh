@@ -31,3 +31,7 @@ done
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$work/build/crash/monza_reverse.csv"
 "$python" "$here/src/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$work/build/crash/monza_handbrake.csv"
+for scenario in respawn respawn_rest respawn_moving respawn_stopped; do
+    "$python" "$here/src/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+        "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/respawn/monza_${scenario}_sync.csv"
+done

@@ -58,7 +58,7 @@ async def main():
     with open(out_path, "w", newline="") as log:
         writer = csv.writer(log)
         writer.writerow(["tick", "x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "ix", "iy", "iz",
-                         "throttle", "steer", "brake", "reverse", "hand_brake", "gear", "event", "tx", "ty", "tz", "tpitch", "tyaw", "troll"])
+                         "throttle", "steer", "brake", "reverse", "hand_brake", "gear", "event", "tx", "ty", "tz", "tpitch", "tyaw", "troll", "synchronized"])
         respawn_location = vehicle.get_3d_location().copy()
         respawn_rpy = vehicle.get_roll_pitch_yaw().copy()
         target = transform_to_carla(respawn_location, respawn_rpy)
@@ -72,13 +72,15 @@ async def main():
             writer.writerow([tick, *map(repr, map(float, [*location.get_last_gym_observation(), *rpy.get_last_gym_observation(),
                                                            *velocity.get_last_gym_observation(), *collision.get_last_observation().impulse_normal])),
                              applied["throttle"], applied["steer"], applied["brake"], applied["reverse"], applied["hand_brake"], gear, event,
-                             *(map(repr, pose) if event == "respawn" else [""] * 6)])
+                             *(map(repr, pose) if event == "respawn" else [""] * 6), 1])
             if event == "respawn":
                 vehicle.set_transform(respawn_location, respawn_rpy)
                 vehicle.set_linear_3d_velocity(np.zeros(3))
                 vehicle.set_angular_velocity(np.zeros(3))
             elif not event:
                 await agent.apply_action(step)
+            if event != "hold":
+                client.apply_batch_sync([])
             await world.step()
     vehicle.close()
 

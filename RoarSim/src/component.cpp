@@ -2,6 +2,18 @@
 
 namespace monza {
 
+static void updateBone(const PxTransform& pose, const UeTransform& component, float* boneRotation, float* boneTranslation) {
+    alignas(16) float normalizedComponent[4] = {};
+    normalizeQuat(component.rotation, normalizedComponent);
+    const PxQuat inverse(-normalizedComponent[0], -normalizedComponent[1], -normalizedComponent[2], normalizedComponent[3]);
+    const float inverseQuat[4] = {inverse.x, inverse.y, inverse.z, inverse.w};
+    const float actorQuat[4] = {pose.q.x, pose.q.y, pose.q.z, pose.q.w};
+    quatMultiply(inverseQuat, actorQuat, boneRotation);
+    normalizeQuat(boneRotation, boneRotation);
+    const PxVec3 bone = rotate(inverse, pose.p - PxVec3(component.translation[0], component.translation[1], component.translation[2]));
+    boneTranslation[0] = bone.x, boneTranslation[1] = bone.y, boneTranslation[2] = bone.z;
+}
+
 void Sim::initComponent(const float* captured) {
     const PxTransform pose = actor->getGlobalPose();
     const PxQuat inverse(-pose.q.x, -pose.q.y, -pose.q.z, pose.q.w);
@@ -13,10 +25,10 @@ void Sim::initComponent(const float* captured) {
     std::memcpy(cachedQuat, component.rotation, sizeof(cachedQuat));
     quatToRotator(ueAtan2, component.rotation, relativeRotation);
     std::memcpy(cachedRotator, relativeRotation, sizeof(cachedRotator));
+    updateBone(pose, component, boneRotation, boneTranslation);
 }
 
 void Sim::syncComponent() {
-    if (actor->isSleeping()) return;
     const UeAtan2 atan2 = ueAtan2;
     const PxTransform pose = actor->getGlobalPose();
     const PxVec3 target = rotate(pose.q, PxVec3(rootTranslation[0], rootTranslation[1], rootTranslation[2])) + pose.p;
@@ -24,12 +36,14 @@ void Sim::syncComponent() {
     const float actorQuat[4] = {pose.q.x, pose.q.y, pose.q.z, pose.q.w};
     alignas(16) float bodyQuat[4] = {};
     quatMultiply(actorQuat, rootRotation, bodyQuat);
-    if (within(goal, component.translation, 3, 1.0f, 1e-4f) && quatsEqual(bodyQuat, component.rotation, 1e-4f)) return;
-    float moveRotator[3] = {};
-    alignas(16) float moveQuat[4] = {};
-    quatToRotator(atan2, bodyQuat, moveRotator);
-    rotatorToQuat(moveRotator, moveQuat);
-    moveComponent(goal, moveQuat);
+    if (!actor->isSleeping() && (!within(goal, component.translation, 3, 1.0f, 1e-4f) || !quatsEqual(bodyQuat, component.rotation, 1e-4f))) {
+        float moveRotator[3] = {};
+        alignas(16) float moveQuat[4] = {};
+        quatToRotator(atan2, bodyQuat, moveRotator);
+        rotatorToQuat(moveRotator, moveQuat);
+        moveComponent(goal, moveQuat);
+    }
+    updateBone(pose, component, boneRotation, boneTranslation);
 }
 
 bool Sim::moveComponent(const float* goal, const float* moveQuat) {
@@ -64,7 +78,11 @@ void Sim::teleport(const float* location, const float* rotator) {
     rotatorToQuat(rotator, quat);
     if (!moveComponent(location, quat)) return;
     const float* q = component.rotation;
-    actor->setGlobalPose(PxTransform(PxVec3(component.translation[0], component.translation[1], component.translation[2]), PxQuat(q[0], q[1], q[2], q[3])));
+    const PxQuat rotation(q[0], q[1], q[2], q[3]);
+    alignas(16) float bodyRotation[4] = {};
+    quatMultiply(q, boneRotation, bodyRotation);
+    const PxVec3 position = PxVec3(component.translation[0], component.translation[1], component.translation[2]) + rotate(rotation, PxVec3(boneTranslation[0], boneTranslation[1], boneTranslation[2]));
+    actor->setGlobalPose(PxTransform(position, PxQuat(bodyRotation[0], bodyRotation[1], bodyRotation[2], bodyRotation[3])));
 }
 
 void Sim::componentRotator(float* rotator) { quatToRotator(ueAtan2, component.rotation, rotator); }
