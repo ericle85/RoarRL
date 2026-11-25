@@ -11,8 +11,8 @@ process.stdin.write(open(spawn_path, "rb").read())
 process.stdin.flush()
 
 
-def send(control):
-    process.stdin.write(struct.pack("<5f", *control))
+def send(control, *args):
+    process.stdin.write(struct.pack(f"<{5 + len(args)}f", *control, *args))
     process.stdin.flush()
     return struct.unpack("<13f", process.stdout.read(52))
 
@@ -33,6 +33,11 @@ rows = []
 for index, row in enumerate(monza):
     theirs = [float(row[k]) for k in ["x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "ix", "iy", "iz"]] + [float(row.get("gear", "nan"))]
     rows.append((int(row["tick"]), roar(state), theirs))
+    if row.get("event") == "respawn":
+        nan = float("nan")
+        send((nan, 1.0, 0.0, 0.0, 0.0), *(float(row[k]) for k in ("tx", "ty", "tz", "tpitch", "tyaw", "troll")))
+        send((nan, 2.0, 0.0, 0.0, 0.0), 0.0, 0.0, 0.0)
+        send((nan, 3.0, 0.0, 0.0, 0.0), 0.0, 0.0, 0.0)
     state = send((0.0, 0.0, 0.0, 0.0, 0.0) if index == 0 else control(row))
 process.stdin.close()
 process.wait()

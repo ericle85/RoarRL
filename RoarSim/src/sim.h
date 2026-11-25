@@ -103,6 +103,8 @@ struct Sim {
     void simulate(float dt, bool lastSubstep);
     void initComponent(const float* captured);
     void syncComponent();
+    bool moveComponent(const float* goal, const float* moveQuat);
+    void teleport(const float* location, const float* rotator);
     void componentRotator(float* rotator);
 };
 

@@ -39,9 +39,20 @@ int main(int argc, char** argv) {
     sim.initComponent(spawn);
     writeState(sim);
     float control[5] = {};
+    float args[6] = {};
     while (readFloats(control, 5)) {
-        if (std::isnan(control[0])) sim.reset(monzaBodyPose, spawn);
-        else frame(sim, control);
+        const int command = std::isnan(control[0]) ? static_cast<int>(control[1]) : -1;
+        if (command == 1 || command == 2 || command == 3) if (!readFloats(args, command == 1 ? 6 : 3)) return 1;
+        const PxVec3 vector(args[0], args[1], args[2]);
+        const float degrees = 3.1415926535897932f / 180.f;
+        if (command == 0) sim.reset(monzaBodyPose, spawn);
+        else if (command == 1) {
+            const float location[3] = {1e2f * args[0], 1e2f * args[1], 1e2f * args[2]};
+            sim.teleport(location, args + 3);
+        } else if (command == 2) sim.actor->setLinearVelocity(vector * 1e2f);
+        else if (command == 3) sim.actor->setAngularVelocity(vector * degrees);
+        else if (command < 0) frame(sim, control);
+        else return 1;
         writeState(sim);
     }
     return 0;

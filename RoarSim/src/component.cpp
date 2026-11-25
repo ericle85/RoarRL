@@ -29,20 +29,24 @@ void Sim::syncComponent() {
     alignas(16) float moveQuat[4] = {};
     quatToRotator(atan2, bodyQuat, moveRotator);
     rotatorToQuat(moveRotator, moveQuat);
+    moveComponent(goal, moveQuat);
+}
+
+bool Sim::moveComponent(const float* goal, const float* moveQuat) {
     float end[3] = {};
     for (int i = 0; i < 3; ++i) end[i] = component.translation[i] + (goal[i] - component.translation[i]);
     const bool still = same(end, component.translation, 3);
-    if (still && quatsEqual(moveQuat, component.rotation, 1.e-8f)) return;
+    if (still && quatsEqual(moveQuat, component.rotation, 1.e-8f)) return false;
     float newRotator[3] = {};
     if (same(cachedQuat, moveQuat, 4)) std::memcpy(newRotator, cachedRotator, sizeof(newRotator));
     else {
         alignas(16) float normalized[4] = {};
         normalizeQuat(moveQuat, normalized);
-        quatToRotator(atan2, normalized, newRotator);
+        quatToRotator(ueAtan2, normalized, newRotator);
     }
     const bool diffLocation = !within(end, component.translation, 3, 1.0f, 1e-4f);
     const bool diffRotation = !rotatorsEqual(newRotator, relativeRotation);
-    if (!diffLocation && !diffRotation) return;
+    if (!diffLocation && !diffRotation) return false;
     std::memcpy(component.translation, end, sizeof(end));
     if (diffRotation) {
         std::memcpy(relativeRotation, newRotator, sizeof(newRotator));
@@ -52,6 +56,15 @@ void Sim::syncComponent() {
         }
     }
     std::memcpy(component.rotation, cachedQuat, sizeof(cachedQuat));
+    return true;
+}
+
+void Sim::teleport(const float* location, const float* rotator) {
+    alignas(16) float quat[4] = {};
+    rotatorToQuat(rotator, quat);
+    if (!moveComponent(location, quat)) return;
+    const float* q = component.rotation;
+    actor->setGlobalPose(PxTransform(PxVec3(component.translation[0], component.translation[1], component.translation[2]), PxQuat(q[0], q[1], q[2], q[3])));
 }
 
 void Sim::componentRotator(float* rotator) { quatToRotator(ueAtan2, component.rotation, rotator); }
