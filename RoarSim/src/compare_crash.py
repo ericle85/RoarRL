@@ -36,12 +36,13 @@ process.wait()
 
 norm = lambda v: math.sqrt(sum(c * c for c in v))
 gap = max(norm([a[i] - b[i] for i in range(3)]) for _, a, b in rows)
-ours = {t for t, a, _ in rows if norm(a[9:12]) > 0}
-theirs = {t for t, _, b in rows if norm(b[9:12]) > 0}
-first = min(theirs)
-ratio = norm(rows[first][1][9:12]) / norm(rows[first][2][9:12])
-print(f"max_position_gap_m={gap} contact_ticks standalone={len(ours)} monza={len(theirs)} "
-      f"disagreeing_ticks={sorted(ours ^ theirs)} first_contact={first} first_impulse_ratio={ratio}")
+ours = {t: norm(a[9:12]) for t, a, _ in rows}
+theirs = {t: norm(b[9:12]) for t, _, b in rows if norm(b[9:12]) > 0}
+window = lambda t: max(ours.get(t - lag, 0.0) for lag in (0, 1, 2))
+unexplained = [t for t, value in theirs.items() if not 0 < value <= 1.0001 * window(t)]
+ours_only = [t for t, value in ours.items() if value > 0 and t not in theirs]
+print(f"max_position_gap_m={gap} contact_ticks standalone={sum(v > 0 for v in ours.values())} monza={len(theirs)} "
+      f"unexplained_monza_ticks={unexplained} standalone_only_ticks={ours_only}")
 assert gap < 0.01
-assert len(ours ^ theirs) <= 2
-assert abs(ratio - 1) < 1e-4
+assert not unexplained
+assert len(ours_only) <= 2

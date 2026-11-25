@@ -6,8 +6,8 @@ import sys
 import numpy as np
 
 port = int(sys.argv[1])
-out_path = sys.argv[2]
-ticks = int(sys.argv[3]) if len(sys.argv) > 3 else 1200
+scenario = sys.argv[2]
+out_path = sys.argv[3]
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 code = os.path.join(root, "ROAR_Competition", "competition_code")
 sys.path[:0] = [os.path.join(root, "ROAR_PY", "roar_py_core"), os.path.join(root, "ROAR_PY", "roar_py_carla"), code]
@@ -17,7 +17,18 @@ import carla
 import roar_py_carla
 from infrastructure import RoarCompetitionAgentWrapper
 
-straight = {"throttle": 1.0, "steer": 0.0, "brake": 0.0, "hand_brake": 0.0, "reverse": 0, "target_gear": 1}
+
+def action(throttle=0.0, steer=0.0, brake=0.0, reverse=0):
+    return {"throttle": throttle, "steer": steer, "brake": brake, "hand_brake": 0.0, "reverse": reverse, "target_gear": 1}
+
+
+scenarios = {
+    "straight": [(1200, action(throttle=1.0))],
+    "reverse": [(60, action(throttle=1.0)), (110, action(throttle=1.0, reverse=1)), (40, action(brake=1.0, reverse=1)),
+                (100, action(throttle=0.5, steer=0.5, reverse=1)), (40, action(brake=1.0, reverse=1)), (100, action(throttle=1.0, steer=-0.3)),
+                (60, action(brake=1.0))],
+}
+schedule = [step for count, step in scenarios[scenario] for _ in range(count)]
 
 
 async def main():
@@ -37,14 +48,15 @@ async def main():
         await world.step()
     with open(out_path, "w", newline="") as log:
         writer = csv.writer(log)
-        writer.writerow(["tick", "x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "ix", "iy", "iz", "other"])
-        for tick in range(ticks):
+        writer.writerow(["tick", "x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "ix", "iy", "iz",
+                         "throttle", "steer", "brake", "reverse", "gear"])
+        for tick, step in enumerate(schedule):
             await vehicle.receive_observation()
-            hit = collision.get_last_observation()
-            other = getattr(hit.other_actor, "name", None) if hit.other_actor is not None else ""
+            gear = vehicle._base_actor.get_control().gear
             writer.writerow([tick, *map(repr, map(float, [*location.get_last_gym_observation(), *rpy.get_last_gym_observation(),
-                                                           *velocity.get_last_gym_observation(), *hit.impulse_normal])), other])
-            await agent.apply_action(straight)
+                                                           *velocity.get_last_gym_observation(), *collision.get_last_observation().impulse_normal])),
+                             step["throttle"], step["steer"], step["brake"], step["reverse"], gear])
+            await agent.apply_action(step)
             await world.step()
     vehicle.close()
 
