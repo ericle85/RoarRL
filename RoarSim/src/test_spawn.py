@@ -19,5 +19,4 @@ try:
     assert False
 except ValueError:
     pass
-sim.process.stdin.close()
-assert sim.process.wait() == 0
+sim.close()

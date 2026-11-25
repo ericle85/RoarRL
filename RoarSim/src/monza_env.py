@@ -14,7 +14,7 @@ lookahead_m = np.array([5.0, 10.0, 20.0, 40.0, 80.0])
 
 
 def default_paths(run=0):
-    return (os.path.join(build, f"standalone_{sys.platform}", "closed_loop"),
+    return (os.path.join(build, f"standalone_{sys.platform}", "libroarsim.dylib" if sys.platform == "darwin" else "libroarsim.so"),
             os.path.join(build, f"scenes_{sys.platform}", "track.bin"),
             os.path.join(build, "oracle", f"setup_{run}.bin"),
             os.path.join(build, "oracle", f"friction_{run}.txt"),

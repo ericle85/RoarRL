@@ -33,13 +33,18 @@ PxRigidDynamic* buildCar(PxPhysics& physics, PxScene& scene, PxCollection& asset
     PxConvexMesh* wheel = convexAsset(assets, 2);
     if (!chassis || !wheel) return nullptr;
     PxRigidDynamic* car = physics.createRigidDynamic(PxTransform(PxIdentity));
-    car->attachShape(*convexShape(physics, *chassis, PxVec3(1.0f), material, PxVec3(0.0f), 0x1.45b542p-1f, PxFilterData(0, 0xfffe3eff, carBodyId, 0xc00008),
-                                  PxFilterData(queryId, 0xfffe3eff, 0x10000, 0xc0000b)));
+    PxShape* bodyShape = convexShape(physics, *chassis, PxVec3(1.0f), material, PxVec3(0.0f), 0x1.45b542p-1f, PxFilterData(0, 0xfffe3eff, carBodyId, 0xc00008),
+                                     PxFilterData(queryId, 0xfffe3eff, 0x10000, 0xc0000b));
+    car->attachShape(*bodyShape);
+    bodyShape->release();
     const PxVec3 wheelScale(0x1.27fff2p+0f, 1.0f, 0x1.27fffap+0f);
     const PxVec3 wheelOffsets[4] = {{0x1.43a5e4p+7f, -0x1.1bf7a6p+6f, 0x1.26861ep+5f}, {0x1.43a5e4p+7f, 0x1.1bf7aap+6f, 0x1.268624p+5f},
                                     {-0x1.1547ecp+7f, -0x1.1bf7a6p+6f, 0x1.268624p+5f}, {-0x1.1547ecp+7f, 0x1.1bf7aap+6f, 0x1.268648p+5f}};
-    for (const PxVec3& offset : wheelOffsets)
-        car->attachShape(*convexShape(physics, *wheel, wheelScale, material, offset, 2.0f, PxFilterData(), PxFilterData(queryId, 0, 0, 0xc00003)));
+    for (const PxVec3& offset : wheelOffsets) {
+        PxShape* shape = convexShape(physics, *wheel, wheelScale, material, offset, 2.0f, PxFilterData(), PxFilterData(queryId, 0, 0, 0xc00003));
+        car->attachShape(*shape);
+        shape->release();
+    }
     car->setMass(0x1.cd4p+10f);
     car->setMassSpaceInertiaTensor(PxVec3(0x1.7a2b9ep+22f, 0x1.af7bb8p+24f, 0x1.da7c1ep+24f));
     car->setCMassLocalPose(PxTransform(PxVec3(0x1.0ce208p+5f, -0x1.a120c4p-8f, 0x1.49a75p+5f)));

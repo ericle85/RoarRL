@@ -71,6 +71,8 @@ struct Sim {
     PxScene* scene = nullptr;
     PxSerializationRegistry* registry = nullptr;
     void* sceneMemory = nullptr;
+    PxCollection* assets = nullptr;
+    PxMaterial* wheelMaterial = nullptr;
     PxRigidDynamic* actor = nullptr;
     PxVehicleDrive4W* vehicle = nullptr;
     PxBatchQuery* batch = nullptr;
@@ -91,6 +93,7 @@ struct Sim {
     bool lastReverse = false;
     int appliedGear = 0;
 
+    ~Sim();
     bool create(const char* trackPath, const char* setupPath, const char* frictionPath, const PxTransform& bodyPose);
     void reset(const PxTransform& pose, const float* captured);
     void processControl(bool reverse);

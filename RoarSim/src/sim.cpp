@@ -1,4 +1,5 @@
 #include "ue_math.h"
+#include "extensions/PxCollectionExt.h"
 
 namespace monza {
 
@@ -14,23 +15,31 @@ std::vector<uint8_t> readFile(const char* path) {
     return data;
 }
 
-static PxMaterial* materialWithFriction(PxPhysics& physics, float friction) {
-    PxMaterial* materials[128];
-    const PxU32 count = physics.getMaterials(materials, 128);
-    for (PxU32 i = 0; i < count; ++i)
-        if (materials[i]->getStaticFriction() == friction) return materials[i];
-    for (PxU32 i = 0; i < count; ++i) std::fprintf(stderr, "material %u static %a\n", i, materials[i]->getStaticFriction());
+static PxMaterial* materialWithFriction(PxCollection& collection, float friction) {
+    for (PxU32 i = 0; i < collection.getNbObjects(); ++i) {
+        PxMaterial* material = collection.getObject(i).is<PxMaterial>();
+        if (material && material->getStaticFriction() == friction) return material;
+    }
     return nullptr;
 }
 
 bool Sim::create(const char* trackPath, const char* setupPath, const char* frictionPath, const PxTransform& bodyPose) {
-    foundation = PxCreateFoundation(PX_FOUNDATION_VERSION, allocator, errors);
-    PxTolerancesScale scale;
-    scale.length = 100.0f;
-    scale.speed = 1000.0f;
-    physics = PxCreatePhysics(PX_PHYSICS_VERSION, *foundation, scale, false, nullptr);
-    if (!physics || !PxInitVehicleSDK(*physics, nullptr)) return std::fprintf(stderr, "physics init failed\n"), false;
-    PxVehicleSetBasisVectors(PxVec3(0, 0, 1), PxVec3(1, 0, 0));
+    static PxDefaultAllocator sharedAllocator;
+    static PxDefaultErrorCallback sharedErrors;
+    static PxFoundation* sharedFoundation = PxCreateFoundation(PX_FOUNDATION_VERSION, sharedAllocator, sharedErrors);
+    static PxPhysics* sharedPhysics = [=]() {
+        if (!sharedFoundation) return static_cast<PxPhysics*>(nullptr);
+        PxTolerancesScale scale;
+        scale.length = 100.0f;
+        scale.speed = 1000.0f;
+        PxPhysics* value = PxCreatePhysics(PX_PHYSICS_VERSION, *sharedFoundation, scale, false, nullptr);
+        if (!value || !PxInitVehicleSDK(*value, nullptr)) return static_cast<PxPhysics*>(nullptr);
+        PxVehicleSetBasisVectors(PxVec3(0, 0, 1), PxVec3(1, 0, 0));
+        return value;
+    }();
+    foundation = sharedFoundation;
+    physics = sharedPhysics;
+    if (!physics) return std::fprintf(stderr, "physics init failed\n"), false;
     dispatcher = PxDefaultCpuDispatcherCreate(0);
     PxSceneDesc desc(physics->getTolerancesScale());
     desc.gravity = PxVec3(0, 0, -980.0f);
@@ -44,18 +53,22 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
     if (!scene) return std::fprintf(stderr, "scene creation failed\n"), false;
     registry = PxSerialization::createSerializationRegistry(*physics);
     const std::vector<uint8_t> sceneData = readFile(trackPath);
-    if (posix_memalign(&sceneMemory, PX_SERIAL_FILE_ALIGN, sceneData.size()) != 0) return false;
+    if (sceneData.empty() || posix_memalign(&sceneMemory, PX_SERIAL_FILE_ALIGN, sceneData.size()) != 0) return false;
     std::memcpy(sceneMemory, sceneData.data(), sceneData.size());
-    PxCollection* collection = PxSerialization::createCollectionFromBinary(sceneMemory, *registry, nullptr);
+    assets = PxSerialization::createCollectionFromBinary(sceneMemory, *registry, nullptr);
+    PxCollection* collection = assets;
     if (!collection) return std::fprintf(stderr, "scene deserialization failed\n"), false;
     scene->addCollection(*collection);
 
     const std::vector<uint8_t> setup = readFile(setupPath);
     uint32_t sizes[7];
+    if (setup.size() < sizeof(sizes)) return false;
     std::memcpy(sizes, setup.data(), sizeof(sizes));
     if (sizes[0] != sizeof(PxVehicleWheelsSimData) || sizes[1] != 1 || sizes[2] != sizeof(PxVehicleWheels4SimData) || sizes[4] != sizeof(PxVehicleAntiRollBarData) ||
         sizes[5] != sizeof(PxVehicleDriveSimData4W) || sizes[6] != PxVehicleTypes::eDRIVE4W)
         return std::fprintf(stderr, "setup layout mismatch\n"), false;
+    const size_t fixedSize = sizeof(sizes) + sizeof(PxVehicleWheelsSimData) + sizeof(PxVehicleWheels4SimData) + sizeof(PxVehicleDriveSimData4W);
+    if (setup.size() < fixedSize || sizes[3] > (setup.size() - fixedSize) / (2 * sizeof(PxVehicleAntiRollBarData))) return false;
     const uint8_t* at = setup.data() + sizeof(sizes);
     PxVehicleWheelsSimData* wheels = PxVehicleWheelsSimData::allocate(4);
     PxVehicleWheels4SimData* wheels4 = wheels->mWheels4SimData;
@@ -73,7 +86,7 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
     at += sizes[3] * 2 * sizeof(PxVehicleAntiRollBarData);
     PxVehicleDriveSimData4W drive;
     std::memcpy(&drive, at, sizeof(drive));
-    PxMaterial* road = materialWithFriction(*physics, 0.7f);
+    PxMaterial* road = materialWithFriction(*collection, 0.7f);
     if (!road) return std::fprintf(stderr, "road material not found\n"), false;
     actor = buildCar(*physics, *scene, *collection, *road, bodyPose, wheels->getSceneQueryFilterData(0).word0);
     if (!actor) return std::fprintf(stderr, "car assets not found\n"), false;
@@ -95,7 +108,8 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
     queryResults[0].nbWheelQueryResults = 4;
     queryResults[0].wheelQueryResults = wheelResults;
 
-    PxMaterial* wheel = physics->createMaterial(0.0f, 0.0f, 0.0f);
+    wheelMaterial = physics->createMaterial(0.0f, 0.0f, 0.0f);
+    PxMaterial* wheel = wheelMaterial;
     if (!wheel) return std::fprintf(stderr, "materials not found\n"), false;
     const PxMaterial* materials[2] = {road, wheel};
     PxVehicleDrivableSurfaceType types[2];
@@ -117,8 +131,27 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
         frictionPairs->setTypePairFriction(m, 1, t1);
     }
     std::fclose(friction);
-    collection->release();
     return true;
+}
+
+Sim::~Sim() {
+    if (batch) batch->release();
+    if (frictionPairs) frictionPairs->release();
+    if (vehicle) vehicle->free();
+    if (actor) {
+        PxAggregate* aggregate = actor->getAggregate();
+        actor->release();
+        if (aggregate) aggregate->release();
+    }
+    if (scene) scene->release();
+    if (assets) {
+        PxCollectionExt::releaseObjects(*assets, true);
+        assets->release();
+    }
+    if (wheelMaterial) wheelMaterial->release();
+    if (registry) registry->release();
+    if (dispatcher) dispatcher->release();
+    std::free(sceneMemory);
 }
 
 void Sim::reset(const PxTransform& pose, const float* captured) {

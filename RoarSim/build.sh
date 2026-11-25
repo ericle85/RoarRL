@@ -16,7 +16,7 @@ core="$out/core"
 if [ "$os" = darwin ]; then
     arch="-arch x86_64"
     sdk=$(xcrun --show-sdk-path)
-    printf '%s\n' '#!/bin/sh' 'exec /usr/bin/clang++ "$@" -w -ffp-contract=off -fno-builtin' > "$out/clang"
+    printf '%s\n' '#!/bin/sh' 'exec /usr/bin/clang++ "$@" -w -fPIC -ffp-contract=off -fno-builtin' > "$out/clang"
 else
     arch=
     sdk=/
@@ -29,24 +29,25 @@ for arg do
     case "$arg" in -arch) skip=1; continue ;; -stdlib=libc++ | -mmacosx-version-min=*) continue ;; esac
     set -- "$@" "$arg"
 done
-exec clang++ "$@" -w -ffp-contract=off -fno-builtin -DDISABLE_CUDA_PHYSX
+exec clang++ "$@" -w -fPIC -ffp-contract=off -fno-builtin -DDISABLE_CUDA_PHYSX
 EOF
 fi
 chmod +x "$out/clang"
-if [ ! -f "$core/PhysX_3.4/Lib/osx64/libPhysX3.a" ]; then
+if [ ! -f "$core/PhysX_3.4/Lib/osx64/libPhysX3.a" ] || [ ! -f "$out/core-pic" ]; then
     make -C "$core/PhysX_3.4/Source/compiler/make_osx64" clean_release > "$out/core-clean.log" 2>&1
     make -C "$core/PhysX_3.4/Source/compiler/make_osx64" -j8 release \
         APPLE_OSX_SDK_CURRENT_VERSION="$sdk" CXX="$out/clang" CC=clang CCLD=clang++ > "$out/core-build.log" 2>&1
+    touch "$out/core-pic"
 fi
 mkdir -p "$out/math" "$out/vehicle"
 musl="$wine/libs/musl/src"
 for name in sinf cosf tanf acosf asinf atanf atan2f expf logf powf floorf ceilf fmodf rintf floor round scalbn fabs fabsf __cosdf __sindf __tandf __rem_pio2f __rem_pio2_large __math_divzero __math_divzerof __math_invalid __math_invalidf __fpclassifyf exp2f_data logf_data powf_data; do
-    clang $arch -std=c11 -O2 -ffp-contract=off -fno-builtin \
+    clang $arch -std=c11 -O2 -fPIC -ffp-contract=off -fno-builtin \
         -D__cdecl= -D_DOMAIN=1 -D_SING=2 -D_OVERFLOW=3 -D_UNDERFLOW=4 \
         -D__BYTE_ORDER=1234 -D__LITTLE_ENDIAN=1234 -D__BIG_ENDIAN=4321 \
         -nostdinc -isystem "$wine/include/msvcrt" -isystem "$wine/include" -D_ACRTIMP= -D_NO_CRT_MATH_INLINE -D_USE_MATH_DEFINES -I"$musl/internal" -I"$musl/math" -c "$musl/math/$name.c" -o "$out/math/$name.o"
 done
-clang $arch -O2 -ffp-contract=off -fno-builtin -c "$here/src/wine_math.c" -o "$out/math/wine_math.o"
+clang $arch -O2 -fPIC -ffp-contract=off -fno-builtin -c "$here/src/wine_math.c" -o "$out/math/wine_math.o"
 px="$reference/PhysX_3.4"
 shared="$reference/PxShared"
 python3 - "$px/Source/PhysXVehicle/src/PxVehicleUpdate.cpp" "$out/vehicle/PxVehicleUpdate.cpp" <<'PY'
@@ -57,7 +58,7 @@ assert source.count("10*PxPi") == 8
 Path(sys.argv[2]).write_text(source.replace("10*PxPi", "31.41592653589793f"))
 PY
 compile() {
-    clang++ -w $arch -std=c++17 -O2 -ffp-contract=off -fno-builtin -fno-exceptions -fno-rtti \
+    clang++ -w $arch -std=c++17 -O2 -fPIC -ffp-contract=off -fno-builtin -fno-exceptions -fno-rtti \
         -DNDEBUG -DPX_PHYSX_STATIC_LIB -DPX_SUPPORT_PVD=0 -DDISABLE_CUDA_PHYSX \
         -I"$px/Include" -I"$px/Include/vehicle" -I"$px/Include/geometry" -I"$px/Include/common" \
         -I"$px/Include/extensions" -I"$px/Include/cloth" -I"$px/Include/pvd" -I"$px/Include/physxprofilesdk" \
@@ -73,7 +74,7 @@ for file in "$px"/Source/PhysXVehicle/src/*.cpp; do
 done
 px="$core/PhysX_3.4"
 shared="$core/PxShared"
-for name in sim shaders ue_math component verify closed_loop; do compile -c "$here/src/$name.cpp" -o "$out/$name.o"; done
+for name in sim shaders ue_math component verify closed_loop native; do compile -c "$here/src/$name.cpp" -o "$out/$name.o"; done
 set --
 for dir in PhysX/src PhysX/src/buffering SimulationController/include GeomUtils/headers GeomUtils/src GeomUtils/src/mesh GeomUtils/src/convex GeomUtils/src/hf LowLevel/API/include SceneQuery/include; do set -- "$@" -I"$px/Source/$dir"; done
 compile "$@" -c "$here/src/car.cpp" -o "$out/car.o"
@@ -93,3 +94,18 @@ for name in verify closed_loop; do
     clang++ $arch -o "$out/$name" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/$name.o" "$out"/vehicle/*.o "$out"/math/*.o \
         "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a" $system
 done
+
+set --
+for lib in "$core"/PhysX_3.4/Lib/osx64/*.a "$core"/PxShared/lib/osx64/*.a; do
+    [ "$(basename "$lib")" = libPhysX3Vehicle.a ] || set -- "$@" "$lib"
+done
+if [ "$os" = darwin ]; then
+    for lib do shift; set -- "$@" -Wl,-force_load,"$lib"; done
+    shared_flags="-dynamiclib -framework CoreFoundation"
+    extension=dylib
+else
+    set -- -Wl,--whole-archive "$@" -Wl,--no-whole-archive
+    shared_flags="-shared -Wl,-Bsymbolic -lpthread -ldl"
+    extension=so
+fi
+clang++ $arch $shared_flags -o "$out/libroarsim.$extension" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/native.o" "$out"/vehicle/*.o "$out"/math/*.o "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a"
