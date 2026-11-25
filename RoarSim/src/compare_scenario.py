@@ -6,7 +6,6 @@ import sys
 
 executable, scene, setup, friction, spawn_path, monza_path = sys.argv[1:7]
 monza = list(csv.DictReader(open(monza_path)))
-respawns = any(row.get("event") == "respawn" for row in monza)
 synchronized = all(row.get("synchronized") == "1" for row in monza)
 process = subprocess.Popen([executable, scene, setup, friction], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 process.stdin.write(open(spawn_path, "rb").read())
@@ -57,8 +56,7 @@ ours_only = [t for t, value in ours.items() if value > 0 and t not in theirs]
 print(f"max_position_gap_m={gap} first_gap_tick={first_gap} gear_mismatch_ticks={gear_mismatches[:10]} "
       f"contact_ticks standalone={sum(v > 0 for v in ours.values())} monza={len(theirs)} "
       f"unexplained_monza_ticks={unexplained[:10]} standalone_only_ticks={ours_only[:10]}")
-if respawns:
-    assert all(a[:9] == b[:9] for _, a, b in rows)
+assert all(struct.pack("<9d", *a[:9]) == struct.pack("<9d", *b[:9]) for _, a, b in rows)
 assert gap < 0.01
 assert not gear_mismatches
 assert not unexplained
