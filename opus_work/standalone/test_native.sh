@@ -8,7 +8,7 @@ out="$work/build/standalone_native"
 arch -x86_64 "$out/layout" | diff "$here/layout_windows.txt" -
 echo "layout $(wc -l < "$here/layout_windows.txt" | tr -d ' ') entries match windows"
 for run in 0 1; do
-    arch -x86_64 "$out/verify" "$scenes/scene_$run.bin" "$oracle/setup_$run.bin" \
+    arch -x86_64 "$out/verify" "$scenes/track.bin" "$oracle/setup_$run.bin" \
         "$oracle/friction_$run.txt" "$oracle/substeps.bin" "$run" > "$out/verify_$run.log"
     cat "$out/verify_$run.log"
     case "$run" in 0) count=65710 ;; 1) count=65748 ;; esac

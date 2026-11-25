@@ -23,7 +23,7 @@ static PxMaterial* materialWithFriction(PxPhysics& physics, float friction) {
     return nullptr;
 }
 
-bool Sim::create(const char* scenePath, const char* setupPath, const char* frictionPath) {
+bool Sim::create(const char* trackPath, const char* setupPath, const char* frictionPath, const PxTransform& bodyPose) {
     foundation = PxCreateFoundation(PX_FOUNDATION_VERSION, allocator, errors);
     PxTolerancesScale scale;
     scale.length = 100.0f;
@@ -42,20 +42,11 @@ bool Sim::create(const char* scenePath, const char* setupPath, const char* frict
     scene = physics->createScene(desc);
     if (!scene) return std::fprintf(stderr, "scene creation failed\n"), false;
     registry = PxSerialization::createSerializationRegistry(*physics);
-    const std::vector<uint8_t> sceneData = readFile(scenePath);
-#if defined(_WIN32)
-    sceneMemory = _aligned_malloc(sceneData.size(), PX_SERIAL_FILE_ALIGN);
-#else
+    const std::vector<uint8_t> sceneData = readFile(trackPath);
     if (posix_memalign(&sceneMemory, PX_SERIAL_FILE_ALIGN, sceneData.size()) != 0) return false;
-#endif
-    if (!sceneMemory) return false;
     std::memcpy(sceneMemory, sceneData.data(), sceneData.size());
     PxCollection* collection = PxSerialization::createCollectionFromBinary(sceneMemory, *registry, nullptr);
     if (!collection) return std::fprintf(stderr, "scene deserialization failed\n"), false;
-    for (PxU32 i = 0; i < collection->getNbObjects(); ++i)
-        if (auto* dynamic = collection->getObject(i).is<PxRigidDynamic>())
-            if (dynamic->getNbShapes() == 5 && std::fabs(dynamic->getMass() - 1845.0f) < 1.0f) actor = dynamic;
-    if (!actor) return std::fprintf(stderr, "tesla actor not found\n"), false;
     scene->addCollection(*collection);
 
     const std::vector<uint8_t> setup = readFile(setupPath);
@@ -80,6 +71,10 @@ bool Sim::create(const char* scenePath, const char* setupPath, const char* frict
     at += sizes[3] * 2 * sizeof(PxVehicleAntiRollBarData);
     PxVehicleDriveSimData4W drive;
     std::memcpy(&drive, at, sizeof(drive));
+    PxMaterial* road = materialWithFriction(*physics, 0.7f);
+    if (!road) return std::fprintf(stderr, "road material not found\n"), false;
+    actor = buildCar(*physics, *scene, *collection, *road, bodyPose, wheels->getSceneQueryFilterData(0).word0);
+    if (!actor) return std::fprintf(stderr, "car assets not found\n"), false;
     vehicle = PxVehicleDrive4W::allocate(4);
     vehicle->setup(physics, actor, *wheels, drive, 0);
     vehicle->setToRestState();
@@ -97,9 +92,8 @@ bool Sim::create(const char* scenePath, const char* setupPath, const char* frict
     queryResults[0].nbWheelQueryResults = 4;
     queryResults[0].wheelQueryResults = wheelResults;
 
-    PxMaterial* road = materialWithFriction(*physics, 0.7f);
     PxMaterial* wheel = physics->createMaterial(0.0f, 0.0f, 0.0f);
-    if (!road || !wheel) return std::fprintf(stderr, "materials not found\n"), false;
+    if (!wheel) return std::fprintf(stderr, "materials not found\n"), false;
     const PxMaterial* materials[2] = {road, wheel};
     PxVehicleDrivableSurfaceType types[2];
     types[0].mType = 0;

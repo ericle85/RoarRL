@@ -1,8 +1,4 @@
 #include "sim.h"
-#if defined(_WIN32)
-#include <fcntl.h>
-#include <io.h>
-#endif
 
 using namespace monza;
 
@@ -32,12 +28,8 @@ static void frame(Sim& sim, const float* control) {
 
 int main(int argc, char** argv) {
     if (argc < 4) return std::fprintf(stderr, "usage: closed_loop <scene> <setup> <friction>\n"), 2;
-#if defined(_WIN32)
-    _setmode(_fileno(stdin), _O_BINARY);
-    _setmode(_fileno(stdout), _O_BINARY);
-#endif
     Sim sim;
-    if (!sim.create(argv[1], argv[2], argv[3])) return 1;
+    if (!sim.create(argv[1], argv[2], argv[3], monzaBodyPose)) return 1;
     alignas(16) float spawn[16] = {};
     if (!readFloats(spawn, 16)) return 1;
     sim.initComponent(spawn);

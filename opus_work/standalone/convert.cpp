@@ -25,6 +25,33 @@ int main(int argc, char** argv) {
         PxBinaryConverter* converter = PxSerialization::createBinaryConverter();
         if (!converter || !converter->setMetaData(src, dst) || !converter->convert(in, in.getLength(), out)) return 6;
         converter->release();
+    } else if (argc == 4 && !std::strcmp(argv[1], "track")) {
+        PxPhysics* physics = PxCreatePhysics(PX_PHYSICS_VERSION, *foundation, PxTolerancesScale(), false, nullptr);
+        PxSerializationRegistry* registry = PxSerialization::createSerializationRegistry(*physics);
+        PxDefaultFileInputData in(argv[2]);
+        if (!in.isValid()) return 8;
+        void* memory = nullptr;
+        if (posix_memalign(&memory, PX_SERIAL_FILE_ALIGN, in.getLength())) return 9;
+        in.read(memory, in.getLength());
+        PxCollection* scene = PxSerialization::createCollectionFromBinary(memory, *registry, nullptr);
+        if (!scene) return 10;
+        PxCollection* track = PxCreateCollection();
+        for (PxU32 i = 0; i < scene->getNbObjects(); ++i) {
+            PxBase& object = scene->getObject(i);
+            if (object.is<PxRigidStatic>()) track->add(object);
+            PxRigidDynamic* car = object.is<PxRigidDynamic>();
+            if (!car || car->getNbShapes() != 5) continue;
+            PxShape* shapes[2];
+            car->getShapes(shapes, 2);
+            PxConvexMeshGeometry chassis, wheel;
+            shapes[0]->getConvexMeshGeometry(chassis);
+            shapes[1]->getConvexMeshGeometry(wheel);
+            track->add(*chassis.convexMesh, 1);
+            track->add(*wheel.convexMesh, 2);
+        }
+        PxSerialization::complete(*track, *registry);
+        PxDefaultFileOutputStream out(argv[3]);
+        if (!out.isValid() || !PxSerialization::serializeCollectionToBinary(out, *track, *registry)) return 11;
     } else return 7;
     foundation->release();
 }

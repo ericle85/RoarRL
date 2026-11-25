@@ -1,7 +1,4 @@
 #pragma once
-#if defined(_WIN32)
-#include <windows.h>
-#endif
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -31,6 +28,8 @@ namespace monza {
 using namespace physx;
 
 std::vector<uint8_t> readFile(const char* path);
+extern const PxTransform monzaBodyPose;
+PxRigidDynamic* buildCar(PxPhysics& physics, PxScene& scene, PxCollection& assets, const PxMaterial& material, const PxTransform& bodyPose, PxU32 queryId);
 void tireShader(const void* shaderData, const PxF32 tireFriction, const PxF32 longSlip, const PxF32 latSlip, const PxF32, const PxF32,
                 const PxF32 wheelRadius, const PxF32, const PxF32 restTireLoad, const PxF32 normalisedTireLoad, const PxF32 tireLoad,
                 const PxF32 gravity, const PxF32 recipGravity, PxF32& wheelTorque, PxF32& tireLongForceMag, PxF32& tireLatForceMag, PxF32&);
@@ -75,7 +74,7 @@ struct Sim {
     float rootTranslation[3] = {}, rootRotation[4] = {0, 0, 0, 1};
     float dragCoefficient = 0.15f, chassisWidth = 180.0f, chassisHeight = 140.0f, debugDrag = 0.0f;
 
-    bool create(const char* scenePath, const char* setupPath, const char* frictionPath);
+    bool create(const char* trackPath, const char* setupPath, const char* frictionPath, const PxTransform& bodyPose);
     void updateInputs(float steer, float throttle, float brake, bool handbrake);
     void raycasts();
     void tickVehicle(float dt);
