@@ -7,5 +7,5 @@ set --
 for directory in $(find "$physx/Source" -type d) $(find "$physx/Include" -type d) $(find "$shared" -type d); do
     set -- "$@" "-I$directory"
 done
-clang++ -w -DNDEBUG -std=c++11 "$@" "$root/RoarSim/pipelines/verify_live/actor_layout.cpp" -o "$root/RoarSim/pipelines/verify_live/actor_layout"
-"$root/RoarSim/pipelines/verify_live/actor_layout"
+clang++ -w -DNDEBUG -std=c++11 "$@" "$root/roarsim_research/pipelines/verify_live/actor_layout.cpp" -o "$root/roarsim_research/pipelines/verify_live/actor_layout"
+"$root/roarsim_research/pipelines/verify_live/actor_layout"

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-work="$here"
+work="$here/../RoarSim"
 PYTHONPATH="$here/..${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONPATH
 run=${1:-1}

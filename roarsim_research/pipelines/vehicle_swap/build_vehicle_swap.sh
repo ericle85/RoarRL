@@ -13,7 +13,7 @@ case "$variant" in
 esac
 here=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 monza="$here/../Monza"
-out="$here/build/$variant"
+out="$here/../RoarSim/build/$variant"
 llvm=/opt/homebrew/opt/llvm/bin
 lld=/opt/homebrew/opt/lld/bin/lld-link
 dlls="$monza/Engine/Binaries/ThirdParty/PhysX3/Win64/VS2015"
@@ -53,5 +53,5 @@ done
 test -f "$out/vehicle_swap.dll"
 
 "$llvm/clang-cl" --target=x86_64-pc-windows-msvc /c /O2 /MT $winc /Fo"$out/monza_launch.obj" -- "$here/pipelines/monza_launch.cpp"
-"$lld" /nologo /Brepro /out:"$here/build/monza_launch.exe" $wlib "$out/monza_launch.obj" libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib
+"$lld" /nologo /Brepro /out:"$here/../RoarSim/build/monza_launch.exe" $wlib "$out/monza_launch.obj" libcmt.lib libucrt.lib libvcruntime.lib kernel32.lib
 echo "$out/vehicle_swap.dll"

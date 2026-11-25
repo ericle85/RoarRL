@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 root=$(cd "$(dirname "$0")/../../.." && pwd)
-here="$root/RoarSim/pipelines/source_swap"
+here="$root/roarsim_research/pipelines/source_swap"
 out="$here/build"
 xwin=/private/tmp/xwin-sdk
 llvm=/opt/homebrew/opt/llvm/bin

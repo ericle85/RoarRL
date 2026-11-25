@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-work="$here/../.."
+work="$here/../../../RoarSim"
 monza="$work/../Monza/CarlaUE4/Binaries/Win64"
 physx="$work/build/carla-unreal/Engine/Source/ThirdParty/PhysX3"
 px="$physx/PhysX_3.4"

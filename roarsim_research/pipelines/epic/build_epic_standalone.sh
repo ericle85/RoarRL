@@ -7,7 +7,7 @@ test "$(git -C "$epic" rev-parse HEAD)" = 941e4c47bdc1aa5353d334137abcfeae104378
 test "$(git -C "$reference" rev-parse HEAD)" = 5e42a5f112351a223c19c17bb331e6c55037b8eb
 here=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 src="$epic/Engine/Source/ThirdParty/PhysX3"
-out="$here/build/epic_native"
+out="$here/../RoarSim/build/epic_native"
 px="$out/PhysX_3.4"
 shared="$out/PxShared"
 if [ ! -d "$px/Source" ]; then

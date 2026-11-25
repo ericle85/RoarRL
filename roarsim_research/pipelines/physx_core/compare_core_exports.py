@@ -38,7 +38,7 @@ def compare(build):
 
 
 if __name__ == "__main__":
-    results = {b: compare(HERE / "build" / b) for b in sys.argv[1:]}
+    results = {b: compare(HERE.parent / "RoarSim" / "build" / b) for b in sys.argv[1:]}
     (HERE / "data" / "core_export_comparison.json").write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
     for b, r in results.items():
         print(b, "missing imports:", sum(map(len, r["missing_imports"].values())))

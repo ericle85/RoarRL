@@ -11,7 +11,7 @@ steps = int(sys.argv[1]) if len(sys.argv) > 1 else 1_000_000
 if steps < 1:
     raise ValueError("steps must be positive")
 
-build = Path(__file__).resolve().parent.parent / "build"
+build = Path(__file__).resolve().parents[2] / "RoarSim" / "build"
 osname = platform.system().lower()
 command = [
     str(build / f"standalone_{osname}" / "closed_loop"),

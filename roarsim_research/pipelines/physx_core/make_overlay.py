@@ -33,7 +33,7 @@ def mirror(src, dst, rel, physx):
 
 
 def main(name, physx):
-    dst = HERE / "build" / "overlays" / name
+    dst = HERE.parent / "RoarSim" / "build" / "overlays" / name
     if dst.exists():
         shutil.rmtree(dst)
     mirror(MONZA, dst, Path("."), physx)

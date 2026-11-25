@@ -4,7 +4,7 @@ import unittest
 
 from validation_compare import compare, read_recording, run_replay
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class CompareTest(unittest.TestCase):
@@ -30,7 +30,7 @@ class CompareTest(unittest.TestCase):
 
     def test_recorded_episodes_replay(self):
         data = ROOT / "monza_research" / "trajectories.csv"
-        executable = ROOT / "opus_work" / "build" / "epic_native" / "physx_tesla"
+        executable = ROOT / "RoarSim" / "build" / "epic_native" / "physx_tesla"
         with data.open(newline="", encoding="utf-8") as stream:
             episodes = sorted({row["episode"] for row in __import__("csv").DictReader(stream)})
         for episode in episodes:

@@ -9,8 +9,8 @@ shared="$root/PxShared"
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
-python3 "$here/../RoarSim/pipelines/epic/tesla_setup_header.py" "$temp/tesla_setup.h"
-python3 "$here/../RoarSim/pipelines/epic/prepare_vehicle_snippet.py" "$physx/Snippets/SnippetVehicle4W/SnippetVehicle4W.cpp" "$temp/tesla_vehicle.cpp"
+python3 "$here/../roarsim_research/pipelines/epic/tesla_setup_header.py" "$temp/tesla_setup.h"
+python3 "$here/../roarsim_research/pipelines/epic/prepare_vehicle_snippet.py" "$physx/Snippets/SnippetVehicle4W/SnippetVehicle4W.cpp" "$temp/tesla_vehicle.cpp"
 printf '%s\n' '#!/bin/sh' 'exec /usr/bin/clang++ "$@" -Wno-error' > "$temp/clang"
 chmod +x "$temp/clang"
 make -C "$physx/Source/compiler/make_osx64" -j4 release \

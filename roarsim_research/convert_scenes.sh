@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-work="$here"
+work="$here/../RoarSim"
 os=$(uname -s | tr "[:upper:]" "[:lower:]")
 core="$work/build/standalone_$os/core"
 out="$work/build/scenes_$os"

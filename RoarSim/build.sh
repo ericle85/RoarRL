@@ -77,7 +77,7 @@ shared="$core/PxShared"
 for name in sim shaders component native; do compile -c "$here/src/sim/$name.cpp" -o "$out/$name.o"; done
 compile -c "$here/src/math/ue_math.cpp" -o "$out/ue_math.o"
 compile -c "$here/tests/verify.cpp" -o "$out/verify.o"
-compile -c "$here/tools/closed_loop.cpp" -o "$out/closed_loop.o"
+compile -c "$here/tests/closed_loop.cpp" -o "$out/closed_loop.o"
 set --
 for dir in PhysX/src PhysX/src/buffering SimulationController/include GeomUtils/headers GeomUtils/src GeomUtils/src/mesh GeomUtils/src/convex GeomUtils/src/hf LowLevel/API/include SceneQuery/include; do set -- "$@" -I"$px/Source/$dir"; done
 compile "$@" -c "$here/src/sim/car.cpp" -o "$out/car.o"

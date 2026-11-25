@@ -18,8 +18,8 @@ for run in 0 1; do
     case "$run" in 0) count=65710 ;; 1) count=65748 ;; esac
     grep -q "^verified $count substeps mismatches 0 " "$out/verify_$run.log"
 done
-sh "$here/run_closed_loop.sh" 0 1
-sh "$here/run_closed_loop.sh" 1 0
+sh "$here/../roarsim_research/run_closed_loop.sh" 0 1
+sh "$here/../roarsim_research/run_closed_loop.sh" 1 0
 python=python3; [ "$os" = linux ] || python="$work/build/native_python/python-x86"
 for run in 0 1; do
     "$python" "$here/tests/test_reset.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_$run.bin" \
@@ -33,13 +33,13 @@ done
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin"
 "$python" "$here/tests/test_collision.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin"
-"$python" "$here/tools/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
-    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/scenarios/monza_straight.csv"
-"$python" "$here/tools/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
-    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/scenarios/monza_reverse.csv"
-"$python" "$here/tools/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
-    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/scenarios/monza_handbrake.csv"
+"$python" "$here/../roarsim_research/tools/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/../roarsim_research/data/scenarios/monza_straight.csv"
+"$python" "$here/../roarsim_research/tools/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/../roarsim_research/data/scenarios/monza_reverse.csv"
+"$python" "$here/../roarsim_research/tools/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/../roarsim_research/data/scenarios/monza_handbrake.csv"
 for scenario in respawn_sync respawn_rest_sync respawn_moving_sync respawn_stopped_sync section_400 section_850 section_1300 section_1750 section_2200 section_2650; do
-    "$python" "$here/tools/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
-        "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/scenarios/monza_${scenario}.csv"
+    "$python" "$here/../roarsim_research/tools/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+        "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/../roarsim_research/data/scenarios/monza_${scenario}.csv"
 done
