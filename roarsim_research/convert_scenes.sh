@@ -5,7 +5,7 @@ work="$here/../RoarSim"
 os=$(uname -s | tr "[:upper:]" "[:lower:]")
 core="$work/build/standalone_$os/core"
 out="$work/build/scenes_$os"
-oracle="$work/build/oracle"
+oracle="$work/tests/data/oracle"
 mkdir -p "$out"
 set --
 for lib in "$core"/PhysX_3.4/Lib/osx64/*.a "$core"/PxShared/lib/osx64/*.a; do set -- "$@" "$lib"; done

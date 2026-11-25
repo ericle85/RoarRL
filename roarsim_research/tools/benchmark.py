@@ -12,14 +12,15 @@ if steps < 1:
     raise ValueError("steps must be positive")
 
 build = Path(__file__).resolve().parents[2] / "RoarSim" / "build"
+data = build.parent / "data"
 osname = platform.system().lower()
 command = [
     str(build / f"standalone_{osname}" / "closed_loop"),
-    str(build / f"scenes_{osname}" / "track.bin"),
-    str(build / "oracle" / "setup_0.bin"),
-    str(build / "oracle" / "friction_0.txt"),
+    str(data / osname / "track.bin"),
+    str(data / "setup_0.bin"),
+    str(data / "friction_0.txt"),
 ]
-spawn = (build / f"closed_loop_{osname}" / "spawn_0.bin").read_bytes()
+spawn = (data / "spawn_0.bin").read_bytes()
 rng = random.Random(42)
 actions = []
 count = 0

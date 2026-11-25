@@ -1,0 +1,535 @@
+{
+ "SM_TeslaM3_PhysicsAsset (PhysicsAsset)": {
+  "BoundsBodies": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "SkeletalBodySetups": [
+   "SkeletalBodySetup_0",
+   "SkeletalBodySetup_1",
+   "SkeletalBodySetup_2",
+   "SkeletalBodySetup_3",
+   "SkeletalBodySetup_4"
+  ],
+  "ConstraintSetup": [
+   "PhysicsConstraintTemplate_0",
+   "PhysicsConstraintTemplate_1",
+   "PhysicsConstraintTemplate_2",
+   "PhysicsConstraintTemplate_3"
+  ],
+  "ThumbnailInfo": null
+ },
+ "PhysicsConstraintTemplate_0 (PhysicsConstraintTemplate)": {
+  "DefaultInstance": {
+   "JointName": "Wheel_Front_Left",
+   "ConstraintBone1": "Wheel_Front_Left",
+   "ConstraintBone2": "Vehicle_Base",
+   "Pos2": {
+    "X": 161.82400512695312,
+    "Y": -70.9918441772461,
+    "Z": 36.815486907958984
+   },
+   "ProfileInstance": {
+    "ConeLimit": {
+     "Swing1Motion": "ACM_Limited",
+     "Swing2Motion": "ACM_Limited"
+    },
+    "TwistLimit": {
+     "TwistMotion": "ACM_Limited"
+    }
+   }
+  }
+ },
+ "PhysicsConstraintTemplate_1 (PhysicsConstraintTemplate)": {
+  "DefaultInstance": {
+   "JointName": "Wheel_Front_Right",
+   "ConstraintBone1": "Wheel_Front_Right",
+   "ConstraintBone2": "Vehicle_Base",
+   "Pos2": {
+    "X": 161.82400512695312,
+    "Y": 70.99185943603516,
+    "Z": 36.81549835205078
+   },
+   "ProfileInstance": {
+    "ConeLimit": {
+     "Swing1Motion": "ACM_Limited",
+     "Swing2Motion": "ACM_Limited"
+    },
+    "TwistLimit": {
+     "TwistMotion": "ACM_Limited"
+    }
+   }
+  }
+ },
+ "PhysicsConstraintTemplate_2 (PhysicsConstraintTemplate)": {
+  "DefaultInstance": {
+   "JointName": "Wheel_Rear_Right",
+   "ConstraintBone1": "Wheel_Rear_Right",
+   "ConstraintBone2": "Vehicle_Base",
+   "Pos2": {
+    "X": -138.64047241210938,
+    "Y": 70.99185943603516,
+    "Z": 36.81556701660156
+   },
+   "ProfileInstance": {
+    "ConeLimit": {
+     "Swing1Motion": "ACM_Limited",
+     "Swing2Motion": "ACM_Limited"
+    },
+    "TwistLimit": {
+     "TwistMotion": "ACM_Limited"
+    }
+   }
+  }
+ },
+ "PhysicsConstraintTemplate_3 (PhysicsConstraintTemplate)": {
+  "DefaultInstance": {
+   "JointName": "Wheel_Rear_Left",
+   "ConstraintBone1": "Wheel_Rear_Left",
+   "ConstraintBone2": "Vehicle_Base",
+   "Pos2": {
+    "X": -138.64047241210938,
+    "Y": -70.9918441772461,
+    "Z": 36.81549835205078
+   },
+   "ProfileInstance": {
+    "ConeLimit": {
+     "Swing1Motion": "ACM_Limited",
+     "Swing2Motion": "ACM_Limited"
+    },
+    "TwistLimit": {
+     "TwistMotion": "ACM_Limited"
+    }
+   }
+  }
+ },
+ "SkeletalBodySetup_0 (SkeletalBodySetup)": {
+  "AggGeom": {
+   "ConvexElems": [
+    {
+     "VertexData": [
+      {
+       "X": 240.25796508789062,
+       "Y": -3.8942627741218525e-15,
+       "Z": 63.59813690185547
+      },
+      {
+       "X": -233.61654663085938,
+       "Y": -6.6722072745301064e-15,
+       "Z": 108.96541595458984
+      },
+      {
+       "X": -226.20278930664062,
+       "Y": -1.5619072612758932e-15,
+       "Z": 25.50788116455078
+      },
+      {
+       "X": 239.44833374023438,
+       "Y": -1.4547848043816548e-15,
+       "Z": 23.758438110351562
+      },
+      {
+       "X": -43.58812713623047,
+       "Y": -9.020893264961773e-15,
+       "Z": 147.32237243652344
+      },
+      {
+       "X": -35.59844970703125,
+       "Y": 64.3961410522461,
+       "Z": 143.70150756835938
+      },
+      {
+       "X": -43.588104248046875,
+       "Y": 90.66266632080078,
+       "Z": 21.65616798400879
+      },
+      {
+       "X": 123.43994140625,
+       "Y": -6.222685618872828e-15,
+       "Z": 101.6241683959961
+      },
+      {
+       "X": 110.6782455444336,
+       "Y": 81.49835205078125,
+       "Z": 96.1639404296875
+      },
+      {
+       "X": 119.96024322509766,
+       "Y": 88.57886505126953,
+       "Z": 20.09265899658203
+      },
+      {
+       "X": -182.1535186767578,
+       "Y": -7.642777436042605e-15,
+       "Z": 124.81602478027344
+      },
+      {
+       "X": -182.1535186767578,
+       "Y": 59.10190200805664,
+       "Z": 118.37791442871094
+      },
+      {
+       "X": -182.8865966796875,
+       "Y": 86.3359603881836,
+       "Z": 23.71164894104004
+      },
+      {
+       "X": -236.2570343017578,
+       "Y": -3.606967833138033e-15,
+       "Z": 58.906253814697266
+      },
+      {
+       "X": -182.5815887451172,
+       "Y": 89.41345977783203,
+       "Z": 79.5753173828125
+      },
+      {
+       "X": -25.898502349853516,
+       "Y": 92.31205749511719,
+       "Z": 83.41500854492188
+      },
+      {
+       "X": 119.97547912597656,
+       "Y": 92.54505157470703,
+       "Z": 77.16825103759766
+      },
+      {
+       "X": 201.674560546875,
+       "Y": 88.26325225830078,
+       "Z": 20.246641159057617
+      },
+      {
+       "X": 221.87921142578125,
+       "Y": 73.81390380859375,
+       "Z": 22.167682647705078
+      },
+      {
+       "X": 216.31817626953125,
+       "Y": 82.96441650390625,
+       "Z": 61.252262115478516
+      },
+      {
+       "X": 183.77828979492188,
+       "Y": 96.15874481201172,
+       "Z": 74.48050689697266
+      },
+      {
+       "X": -222.17498779296875,
+       "Y": 49.17121887207031,
+       "Z": 25.50788116455078
+      },
+      {
+       "X": -208.53543090820312,
+       "Y": 77.55785369873047,
+       "Z": 23.71164894104004
+      },
+      {
+       "X": -231.88282775878906,
+       "Y": 54.10174560546875,
+       "Z": 58.87087631225586
+      },
+      {
+       "X": -213.1005859375,
+       "Y": 78.87718963623047,
+       "Z": 80.43220520019531
+      },
+      {
+       "X": -216.0088348388672,
+       "Y": 57.92666244506836,
+       "Z": 107.17605590820312
+      },
+      {
+       "X": 206.36236572265625,
+       "Y": -5.090563404429359e-15,
+       "Z": 83.13520812988281
+      },
+      {
+       "X": 119.96024322509766,
+       "Y": -1.2303205439636732e-15,
+       "Z": 20.09265899658203
+      },
+      {
+       "X": -43.588104248046875,
+       "Y": -1.3260578192556298e-15,
+       "Z": 21.65616798400879
+      },
+      {
+       "X": -182.8865966796875,
+       "Y": -1.4519197154375671e-15,
+       "Z": 23.71164894104004
+      },
+      {
+       "X": 237.30917358398438,
+       "Y": 42.76741027832031,
+       "Z": 59.594749450683594
+      },
+      {
+       "X": 235.99118041992188,
+       "Y": 36.676734924316406,
+       "Z": 23.5895938873291
+      },
+      {
+       "X": 48.53277587890625,
+       "Y": 72.92009735107422,
+       "Z": 127.4115982055664
+      },
+      {
+       "X": 46.7980842590332,
+       "Y": -8.20975757401211e-15,
+       "Z": 134.0755157470703
+      },
+      {
+       "X": -109.7610092163086,
+       "Y": 61.7490234375,
+       "Z": 139.281982421875
+      },
+      {
+       "X": -113.75585174560547,
+       "Y": -8.7302059570242e-15,
+       "Z": 142.57508850097656
+      },
+      {
+       "X": -35.59844970703125,
+       "Y": -64.3961410522461,
+       "Z": 143.70150756835938
+      },
+      {
+       "X": -43.588104248046875,
+       "Y": -90.66266632080078,
+       "Z": 21.65616798400879
+      },
+      {
+       "X": 110.6782455444336,
+       "Y": -81.49835205078125,
+       "Z": 96.1639404296875
+      },
+      {
+       "X": 119.96024322509766,
+       "Y": -88.57886505126953,
+       "Z": 20.09265899658203
+      },
+      {
+       "X": -182.1535186767578,
+       "Y": -59.10190200805664,
+       "Z": 118.37791442871094
+      },
+      {
+       "X": -182.8865966796875,
+       "Y": -86.3359603881836,
+       "Z": 23.71164894104004
+      },
+      {
+       "X": -182.5815887451172,
+       "Y": -89.41345977783203,
+       "Z": 79.5753173828125
+      },
+      {
+       "X": -25.898502349853516,
+       "Y": -92.31205749511719,
+       "Z": 83.41500854492188
+      },
+      {
+       "X": 119.97547912597656,
+       "Y": -92.54505157470703,
+       "Z": 77.16825103759766
+      },
+      {
+       "X": 201.674560546875,
+       "Y": -88.26325225830078,
+       "Z": 20.246641159057617
+      },
+      {
+       "X": 221.87921142578125,
+       "Y": -73.81390380859375,
+       "Z": 22.167682647705078
+      },
+      {
+       "X": 216.31817626953125,
+       "Y": -82.96441650390625,
+       "Z": 61.252262115478516
+      },
+      {
+       "X": 183.77828979492188,
+       "Y": -96.15874481201172,
+       "Z": 74.48050689697266
+      },
+      {
+       "X": -222.17498779296875,
+       "Y": -49.17121887207031,
+       "Z": 25.50788116455078
+      },
+      {
+       "X": -208.53543090820312,
+       "Y": -77.55785369873047,
+       "Z": 23.71164894104004
+      },
+      {
+       "X": -231.88282775878906,
+       "Y": -54.10174560546875,
+       "Z": 58.87087631225586
+      },
+      {
+       "X": -213.1005859375,
+       "Y": -78.87718963623047,
+       "Z": 80.43220520019531
+      },
+      {
+       "X": -216.0088348388672,
+       "Y": -57.92666244506836,
+       "Z": 107.17605590820312
+      },
+      {
+       "X": 237.30917358398438,
+       "Y": -42.76741027832031,
+       "Z": 59.594749450683594
+      },
+      {
+       "X": 235.99118041992188,
+       "Y": -36.676734924316406,
+       "Z": 23.5895938873291
+      },
+      {
+       "X": 48.53277587890625,
+       "Y": -72.92009735107422,
+       "Z": 127.4115982055664
+      },
+      {
+       "X": -109.7610092163086,
+       "Y": -61.7490234375,
+       "Z": 139.281982421875
+      }
+     ],
+     "IndexData": [],
+     "ElemBox": {
+      "MinX": -236.2570343017578,
+      "MinY": -96.15874481201172,
+      "MinZ": 20.09265899658203,
+      "MaxX": 240.25796508789062,
+      "MaxY": 96.15874481201172,
+      "MaxZ": 147.32237243652344,
+      "Valid": 1
+     },
+     "Transform": {
+      "Rotation": {
+       "X": 0.0,
+       "Y": 0.0,
+       "Z": 0.0,
+       "W": 1.0
+      },
+      "Translation": {
+       "X": 0.0,
+       "Y": 0.0,
+       "Z": 0.0
+      },
+      "Scale3D": {
+       "X": 1.0,
+       "Y": 1.0,
+       "Z": 1.0
+      }
+     },
+     "RestOffset": 0.0,
+     "Name": "None",
+     "bContributeToMass": true,
+     "CollisionEnabled": "ECollisionEnabled::QueryAndPhysics"
+    }
+   ]
+  },
+  "DefaultInstance": {
+   "bNotifyRigidBodyCollision": true,
+   "LinearDamping": 0.0
+  },
+  "BoneName": "Vehicle_Base",
+  "CollisionTraceFlag": "CTF_UseSimpleAsComplex"
+ },
+ "SkeletalBodySetup_1 (SkeletalBodySetup)": {
+  "AggGeom": {
+   "SphereElems": [
+    {
+     "Center": {
+      "X": 7.62939453125e-06,
+      "Y": -12.349723815917969,
+      "Z": -5.3882598876953125e-05
+     },
+     "Radius": 38.03816604614258,
+     "RestOffset": 0.0,
+     "Name": "None",
+     "bContributeToMass": true,
+     "CollisionEnabled": "ECollisionEnabled::QueryAndPhysics"
+    }
+   ]
+  },
+  "BoneName": "Wheel_Front_Left",
+  "PhysicsType": "PhysType_Kinematic",
+  "CollisionTraceFlag": "CTF_UseSimpleAsComplex",
+  "CollisionReponse": "EBodyCollisionResponse::BodyCollision_Disabled"
+ },
+ "SkeletalBodySetup_2 (SkeletalBodySetup)": {
+  "AggGeom": {
+   "SphereElems": [
+    {
+     "Center": {
+      "X": 4.482269287109375e-05,
+      "Y": 12.349712371826172,
+      "Z": -6.222724914550781e-05
+     },
+     "Radius": 38.01353454589844,
+     "RestOffset": 0.0,
+     "Name": "None",
+     "bContributeToMass": true,
+     "CollisionEnabled": "ECollisionEnabled::QueryAndPhysics"
+    }
+   ]
+  },
+  "BoneName": "Wheel_Front_Right",
+  "PhysicsType": "PhysType_Kinematic",
+  "CollisionTraceFlag": "CTF_UseSimpleAsComplex",
+  "CollisionReponse": "EBodyCollisionResponse::BodyCollision_Disabled"
+ },
+ "SkeletalBodySetup_3 (SkeletalBodySetup)": {
+  "AggGeom": {
+   "SphereElems": [
+    {
+     "Center": {
+      "X": -9.5367431640625e-07,
+      "Y": 12.34971809387207,
+      "Z": -0.00010371208190917969
+     },
+     "Radius": 38.0380973815918,
+     "RestOffset": 0.0,
+     "Name": "None",
+     "bContributeToMass": true,
+     "CollisionEnabled": "ECollisionEnabled::QueryAndPhysics"
+    }
+   ]
+  },
+  "BoneName": "Wheel_Rear_Right",
+  "PhysicsType": "PhysType_Kinematic",
+  "CollisionTraceFlag": "CTF_UseSimpleAsComplex",
+  "CollisionReponse": "EBodyCollisionResponse::BodyCollision_Disabled"
+ },
+ "SkeletalBodySetup_4 (SkeletalBodySetup)": {
+  "AggGeom": {
+   "SphereElems": [
+    {
+     "Center": {
+      "X": -8.58306884765625e-05,
+      "Y": -12.349724769592285,
+      "Z": -9.226799011230469e-05
+     },
+     "Radius": 38.038124084472656,
+     "RestOffset": 0.0,
+     "Name": "None",
+     "bContributeToMass": true,
+     "CollisionEnabled": "ECollisionEnabled::QueryAndPhysics"
+    }
+   ]
+  },
+  "BoneName": "Wheel_Rear_Left",
+  "PhysicsType": "PhysType_Kinematic",
+  "CollisionTraceFlag": "CTF_UseSimpleAsComplex",
+  "CollisionReponse": "EBodyCollisionResponse::BodyCollision_Disabled"
+ }
+}

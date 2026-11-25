@@ -4,7 +4,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[2]
 setup = json.loads((Path(__file__).parent / 'tesla_setup.json').read_text())
 blueprint = json.loads((root / 'data' / 'tesla_blueprint.json').read_text())
-asset = json.loads((root / 'build' / 'tesla_physics_asset_dump.json').read_text())
+asset = json.loads((root.parent / 'RoarSim' / 'src' / 'meshes' / 'tesla_physics_asset_dump.json').read_text())
 movement = blueprint['assets']['BP_TeslaM3.MovementComp']['MovementComp (WheeledVehicleMovementComponent4W)']
 hull = blueprint['assets']['TeslaPhysicsAsset']['SkeletalBodySetup_0 (SkeletalBodySetup)']['AggGeom']['ConvexElems'][0]
 assert len(setup['chassis']['hull_vertices_unreal_m']) == len(hull['VertexData']) == 58

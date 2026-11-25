@@ -4,15 +4,13 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 work="$here"
 os=$(uname -s | tr "[:upper:]" "[:lower:]")
 out="$work/build/standalone_$os"
-epic="$work/build/epic_native"
-reference="$work/build/physx34-src"
-wine=${WINE_SOURCE:-$work/build/wine-10.0}
-[ -d "$wine/.git" ] || git clone --depth 1 --branch wine-10.0 https://github.com/wine-mirror/wine.git "$wine"
-[ "$(git -C "$wine" rev-parse HEAD)" = b073859675060c9211fcbccfd90e4e87520dc2c2 ]
-[ "$(git -C "$reference" rev-parse HEAD)" = 5e42a5f112351a223c19c17bb331e6c55037b8eb ]
+epic="$here/src/physics/epic"
+reference="$here/src/physics/nvidia"
+wine=${WINE_SOURCE:-$here/src/math/wine}
 mkdir -p "$out"
 if [ ! -d "$out/core" ]; then cp -R "$epic" "$out/core"; fi
 core="$out/core"
+mkdir -p "$core/PhysX_3.4/Lib/osx64" "$core/PxShared/lib/osx64"
 if [ "$os" = darwin ]; then
     arch="-arch x86_64"
     sdk=$(xcrun --show-sdk-path)
