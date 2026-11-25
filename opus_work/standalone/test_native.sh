@@ -2,13 +2,15 @@
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 work="$here/.."
+os=$(uname -s | tr "[:upper:]" "[:lower:]")
+x86=; [ "$os" = linux ] || x86="arch -x86_64"
 oracle="$work/build/oracle"
-scenes="$work/build/native_scenes"
-out="$work/build/standalone_native"
-arch -x86_64 "$out/layout" | diff "$here/layout_windows.txt" -
+scenes="$work/build/scenes_$os"
+out="$work/build/standalone_$os"
+$x86 "$out/layout" | diff "$here/layout_windows.txt" -
 echo "layout $(wc -l < "$here/layout_windows.txt" | tr -d ' ') entries match windows"
 for run in 0 1; do
-    arch -x86_64 "$out/verify" "$scenes/track.bin" "$oracle/setup_$run.bin" \
+    $x86 "$out/verify" "$scenes/track.bin" "$oracle/setup_$run.bin" \
         "$oracle/friction_$run.txt" "$oracle/substeps.bin" "$run" > "$out/verify_$run.log"
     cat "$out/verify_$run.log"
     case "$run" in 0) count=65710 ;; 1) count=65748 ;; esac

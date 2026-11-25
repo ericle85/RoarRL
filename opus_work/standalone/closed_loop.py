@@ -14,7 +14,7 @@ if sys.platform == "darwin" and (platform.machine() != "x86_64" or np.__version_
 
 scene, setup, friction, spawn_path, out_path = sys.argv[1:6]
 late_first_control = len(sys.argv) > 6 and sys.argv[6] == "1"
-sim_exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "standalone_native", "closed_loop")
+sim_exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", f"standalone_{sys.platform}", "closed_loop")
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 code = os.path.join(root, "ROAR_Competition", "competition_code")
 sys.path[:0] = [os.path.join(root, "ROAR_PY", "roar_py_core"), os.path.join(root, "ROAR_PY", "roar_py_carla"), code]

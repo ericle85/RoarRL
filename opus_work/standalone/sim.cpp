@@ -64,10 +64,11 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
     at += sizeof(PxVehicleWheelsSimData);
     wheels->mWheels4SimData = wheels4;
     wheels->mAntiRollBars = antiRoll;
-    if (wheels->mNbAntiRollBars4 != antiRollCapacity) return std::fprintf(stderr, "anti-roll capacity mismatch\n"), false;
+    if (wheels->mNbAntiRollBars4 != antiRollCapacity || wheels->mNbActiveAntiRollBars > antiRollCapacity || sizes[3] * 2 < antiRollCapacity)
+        return std::fprintf(stderr, "anti-roll capacity mismatch\n"), false;
     std::memcpy(wheels4, at, sizeof(PxVehicleWheels4SimData));
     at += sizeof(PxVehicleWheels4SimData);
-    std::memcpy(antiRoll, at, sizes[3] * 2 * sizeof(PxVehicleAntiRollBarData));
+    std::memcpy(antiRoll, at, antiRollCapacity * sizeof(PxVehicleAntiRollBarData));
     at += sizes[3] * 2 * sizeof(PxVehicleAntiRollBarData);
     PxVehicleDriveSimData4W drive;
     std::memcpy(&drive, at, sizeof(drive));
