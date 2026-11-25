@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from sim_client import Sim
+from RoarSim import Sim
 
 if sys.platform == "darwin" and (platform.machine() != "x86_64" or np.__version__ != "1.24.4"):
     raise RuntimeError("Native closed-loop replay requires x86_64 Python and NumPy 1.24.4")

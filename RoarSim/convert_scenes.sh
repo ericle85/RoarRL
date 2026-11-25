@@ -17,7 +17,7 @@ else
     set -- -Wl,--whole-archive "$@" -Wl,--no-whole-archive -lpthread -ldl
 fi
 clang++ -std=c++17 -O2 -ffp-contract=off -DNDEBUG -DPX_PHYSX_STATIC_LIB -DPX_SUPPORT_PVD=0 -DDISABLE_CUDA_PHYSX \
-    -I"$core/PhysX_3.4/Include" -I"$core/PxShared/include" "$here/src/convert.cpp" "$@" -o "$out/convert"
+    -I"$core/PhysX_3.4/Include" -I"$core/PxShared/include" "$here/tools/convert.cpp" "$@" -o "$out/convert"
 $x86 "$out/convert" metadata "$out/$os.meta"
-$x86 "$out/convert" convert "$here/src/windows.meta" "$out/$os.meta" "$oracle/scene_0.bin" "$out/scene_0.bin"
+$x86 "$out/convert" convert "$here/tools/windows.meta" "$out/$os.meta" "$oracle/scene_0.bin" "$out/scene_0.bin"
 $x86 "$out/convert" track "$out/scene_0.bin" "$out/track.bin"

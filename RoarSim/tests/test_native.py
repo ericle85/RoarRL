@@ -3,7 +3,7 @@ import struct
 import subprocess
 import sys
 
-from sim_client import Sim
+from RoarSim import Sim
 
 executable, scene, setup, friction, spawn = sys.argv[1:]
 process = subprocess.Popen([executable, scene, setup, friction], stdin=subprocess.PIPE, stdout=subprocess.PIPE)

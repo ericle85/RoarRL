@@ -3,7 +3,8 @@ import sys
 import numpy as np
 from gymnasium.utils.env_checker import check_env
 
-from monza_env import MonzaEnv, roar_state
+from monza_env import MonzaEnv
+from monza_env.env import roar_state
 
 env = MonzaEnv(sys.argv[1:6] if len(sys.argv) > 5 else None)
 check_env(env, skip_render_check=True)

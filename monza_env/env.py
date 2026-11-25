@@ -5,11 +5,11 @@ import sys
 import gymnasium as gym
 import numpy as np
 
-from sim_client import Sim
+from RoarSim import Sim
 
-here = os.path.dirname(os.path.abspath(__file__))
-build = os.path.join(here, "..", "build")
-waypoints_path = os.path.join(here, "..", "..", "ROAR_PY", "roar_py_carla", "roar_py_carla", "assets", "waypoints", "Monza.npz")
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+build = os.path.join(root, "RoarSim", "build")
+waypoints_path = os.path.join(root, "ROAR_PY", "roar_py_carla", "roar_py_carla", "assets", "waypoints", "Monza.npz")
 lookahead_m = np.array([5.0, 10.0, 20.0, 40.0, 80.0])
 
 

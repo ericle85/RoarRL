@@ -1,6 +1,6 @@
 import sys
 
-from sim_client import Sim
+from RoarSim import Sim
 
 
 sim = Sim(*sys.argv[1:])

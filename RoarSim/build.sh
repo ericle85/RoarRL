@@ -47,7 +47,7 @@ for name in sinf cosf tanf acosf asinf atanf atan2f expf logf powf floorf ceilf 
         -D__BYTE_ORDER=1234 -D__LITTLE_ENDIAN=1234 -D__BIG_ENDIAN=4321 \
         -nostdinc -isystem "$wine/include/msvcrt" -isystem "$wine/include" -D_ACRTIMP= -D_NO_CRT_MATH_INLINE -D_USE_MATH_DEFINES -I"$musl/internal" -I"$musl/math" -c "$musl/math/$name.c" -o "$out/math/$name.o"
 done
-clang $arch -O2 -fPIC -ffp-contract=off -fno-builtin -c "$here/src/wine_math.c" -o "$out/math/wine_math.o"
+clang $arch -O2 -fPIC -ffp-contract=off -fno-builtin -c "$here/src/math/wine_math.c" -o "$out/math/wine_math.o"
 px="$reference/PhysX_3.4"
 shared="$reference/PxShared"
 python3 - "$px/Source/PhysXVehicle/src/PxVehicleUpdate.cpp" "$out/vehicle/PxVehicleUpdate.cpp" <<'PY'
@@ -60,7 +60,7 @@ PY
 compile() {
     clang++ -w $arch -std=c++17 -O2 -fPIC -ffp-contract=off -fno-builtin -fno-exceptions -fno-rtti \
         -DNDEBUG -DPX_PHYSX_STATIC_LIB -DPX_SUPPORT_PVD=0 -DDISABLE_CUDA_PHYSX \
-        -I"$px/Include" -I"$px/Include/vehicle" -I"$px/Include/geometry" -I"$px/Include/common" \
+        -I"$here/src/sim" -I"$here/src/math" -I"$px/Include" -I"$px/Include/vehicle" -I"$px/Include/geometry" -I"$px/Include/common" \
         -I"$px/Include/extensions" -I"$px/Include/cloth" -I"$px/Include/pvd" -I"$px/Include/physxprofilesdk" \
         -I"$px/Source/PhysXVehicle/src" -I"$px/Source/PhysXVehicle/src/PhysXMetaData/include" \
         -I"$px/Source/PhysXMetaData/extensions/include" -I"$px/Source/PhysXMetaData/core/include" \
@@ -74,11 +74,14 @@ for file in "$px"/Source/PhysXVehicle/src/*.cpp; do
 done
 px="$core/PhysX_3.4"
 shared="$core/PxShared"
-for name in sim shaders ue_math component verify closed_loop native; do compile -c "$here/src/$name.cpp" -o "$out/$name.o"; done
+for name in sim shaders component native; do compile -c "$here/src/sim/$name.cpp" -o "$out/$name.o"; done
+compile -c "$here/src/math/ue_math.cpp" -o "$out/ue_math.o"
+compile -c "$here/tests/verify.cpp" -o "$out/verify.o"
+compile -c "$here/tools/closed_loop.cpp" -o "$out/closed_loop.o"
 set --
 for dir in PhysX/src PhysX/src/buffering SimulationController/include GeomUtils/headers GeomUtils/src GeomUtils/src/mesh GeomUtils/src/convex GeomUtils/src/hf LowLevel/API/include SceneQuery/include; do set -- "$@" -I"$px/Source/$dir"; done
-compile "$@" -c "$here/src/car.cpp" -o "$out/car.o"
-compile "$here/src/layout.cpp" -o "$out/layout"
+compile "$@" -c "$here/src/sim/car.cpp" -o "$out/car.o"
+compile "$here/tests/layout.cpp" -o "$out/layout"
 for name in verify closed_loop; do
     set --
     for lib in "$core"/PhysX_3.4/Lib/osx64/*.a "$core"/PxShared/lib/osx64/*.a; do
