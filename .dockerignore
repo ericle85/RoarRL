@@ -1,0 +1,16 @@
+*
+!pyproject.toml
+!setup.py
+!RoarSim/
+RoarSim/*
+!RoarSim/__init__.py
+!RoarSim/src/
+RoarSim/src/*
+!RoarSim/src/sim/
+RoarSim/src/sim/*
+!RoarSim/src/sim/sim_client.py
+!RoarSim/data/
+!RoarSim/data/**
+!monza_env/
+!monza_env/**
+**/__pycache__/

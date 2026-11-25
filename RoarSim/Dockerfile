@@ -5,3 +5,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 RUN python3 -m pip install --no-cache-dir 'numpy==1.24.4' 'gymnasium==0.29.1' 'pyserde==0.10.4' 'numba==0.59.1' \
         scipy transforms3d pydantic pillow pyyaml tomli tomli-w msgpack shapely
 RUN git config --global --add safe.directory '*'
+COPY . /tmp/roarsim
+RUN python3 -m pip install --no-cache-dir /tmp/roarsim && rm -rf /tmp/roarsim
+WORKDIR /work
+CMD ["python3", "-c", "from monza_env import MonzaEnv; env = MonzaEnv(); observation, _ = env.reset(); env.step([0, 0.5, 0, 0, 0]); env.close(); print('RoarSim is ready')"]

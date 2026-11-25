@@ -1,5 +1,6 @@
 import math
 import os
+import platform
 import sys
 
 import gymnasium as gym
@@ -7,18 +8,20 @@ import numpy as np
 
 from RoarSim import Sim
 
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-build = os.path.join(root, "RoarSim", "build")
-waypoints_path = os.path.join(root, "ROAR_PY", "roar_py_carla", "roar_py_carla", "assets", "waypoints", "Monza.npz")
+data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "RoarSim", "data")
+waypoints_path = os.path.join(data, "Monza.npz")
 lookahead_m = np.array([5.0, 10.0, 20.0, 40.0, 80.0])
 
 
 def default_paths(run=0):
-    return (os.path.join(build, f"standalone_{sys.platform}", "libroarsim.dylib" if sys.platform == "darwin" else "libroarsim.so"),
-            os.path.join(build, f"scenes_{sys.platform}", "track.bin"),
-            os.path.join(build, "oracle", f"setup_{run}.bin"),
-            os.path.join(build, "oracle", f"friction_{run}.txt"),
-            os.path.join(build, f"closed_loop_{sys.platform}", f"spawn_{run}.bin"))
+    if sys.platform not in ("darwin", "linux") or platform.machine().lower() not in ("x86_64", "amd64"):
+        raise RuntimeError("RoarSim requires x86-64 Python on macOS or Linux; Apple Silicon requires x86-64 Python under Rosetta")
+    native = os.path.join(data, sys.platform)
+    return (os.path.join(native, "libroarsim.dylib" if sys.platform == "darwin" else "libroarsim.so"),
+            os.path.join(native, "track.bin"),
+            os.path.join(data, f"setup_{run}.bin"),
+            os.path.join(data, f"friction_{run}.txt"),
+            os.path.join(data, f"spawn_{run}.bin"))
 
 
 def roar_state(state):
