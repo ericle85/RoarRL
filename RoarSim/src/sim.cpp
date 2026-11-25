@@ -135,13 +135,14 @@ void Sim::reset(const PxTransform& pose, const float* captured) {
     initComponent(captured);
 }
 
-void FirstContactImpulse::onContact(const PxContactPairHeader& header, const PxContactPair* pairs, PxU32 count) {
-    if (!impulse.isZero()) return;
+void PeakContactImpulse::onContact(const PxContactPairHeader& header, const PxContactPair* pairs, PxU32 count) {
     const float sign = header.actors[0] == car ? 1.0f : -1.0f;
     PxContactPairPoint points[64];
     for (PxU32 p = 0; p < count; ++p) {
+        PxVec3 sum(0);
         const PxU32 n = pairs[p].extractContacts(points, 64);
-        for (PxU32 i = 0; i < n; ++i) impulse += points[i].impulse * sign;
+        for (PxU32 i = 0; i < n; ++i) sum += points[i].impulse * sign;
+        if (sum.magnitudeSquared() > impulse.magnitudeSquared()) impulse = sum;
     }
 }
 

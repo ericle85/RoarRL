@@ -50,7 +50,7 @@ struct UeTransform {
     alignas(16) float scale[4];
 };
 
-struct FirstContactImpulse : PxSimulationEventCallback {
+struct PeakContactImpulse : PxSimulationEventCallback {
     const PxActor* car = nullptr;
     PxVec3 impulse = PxVec3(0);
     void clear() { impulse = PxVec3(0); }
@@ -81,7 +81,7 @@ struct Sim {
     PxVehicleDrivableSurfaceToTireFrictionPairs* frictionPairs = nullptr;
     const PxVehicleTireData* tireData[4] = {};
     Inputs inputs;
-    FirstContactImpulse contacts;
+    PeakContactImpulse contacts;
     UeTransform component{};
     float relativeRotation[3] = {}, cachedRotator[3] = {};
     alignas(16) float cachedQuat[4] = {};

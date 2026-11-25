@@ -11,7 +11,7 @@ static void writeState(Sim& sim) {
     const PxVec3 impulse = sim.contacts.impulse;
     const float state[12] = {1e-2f * sim.component.translation[0], 1e-2f * sim.component.translation[1], 1e-2f * sim.component.translation[2],
                              rotator[0], rotator[1], rotator[2], 1e-2f * velocity.x, 1e-2f * velocity.y, 1e-2f * velocity.z,
-                             impulse.x, impulse.y, impulse.z};
+                             1e-2f * impulse.x, 1e-2f * impulse.y, 1e-2f * impulse.z};
     std::fwrite(state, sizeof(float), 12, stdout);
     std::fflush(stdout);
 }
