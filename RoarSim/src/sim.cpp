@@ -36,6 +36,7 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
     desc.gravity = PxVec3(0, 0, -980.0f);
     desc.cpuDispatcher = dispatcher;
     desc.filterShader = simFilterShader;
+    desc.simulationEventCallback = &contacts;
     desc.flags = PxSceneFlags(static_cast<PxU32>(0x121065));
     desc.bounceThresholdVelocity = 200.0f;
     desc.staticStructure = PxPruningStructureType::eDYNAMIC_AABB_TREE;
@@ -76,6 +77,7 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
     if (!road) return std::fprintf(stderr, "road material not found\n"), false;
     actor = buildCar(*physics, *scene, *collection, *road, bodyPose, wheels->getSceneQueryFilterData(0).word0);
     if (!actor) return std::fprintf(stderr, "car assets not found\n"), false;
+    contacts.car = actor;
     vehicle = PxVehicleDrive4W::allocate(4);
     vehicle->setup(physics, actor, *wheels, drive, 0);
     vehicle->setToRestState();
@@ -128,8 +130,19 @@ void Sim::reset(const PxTransform& pose, const float* captured) {
     vehicle->setToRestState();
     vehicle->mDriveDynData.setUseAutoGears(true);
     inputs = {};
+    contacts.clear();
     debugDrag = 0.0f;
     initComponent(captured);
+}
+
+void FirstContactImpulse::onContact(const PxContactPairHeader& header, const PxContactPair* pairs, PxU32 count) {
+    if (!impulse.isZero()) return;
+    const float sign = header.actors[0] == car ? 1.0f : -1.0f;
+    PxContactPairPoint points[64];
+    for (PxU32 p = 0; p < count; ++p) {
+        const PxU32 n = pairs[p].extractContacts(points, 64);
+        for (PxU32 i = 0; i < n; ++i) impulse += points[i].impulse * sign;
+    }
 }
 
 static float interpolate(float current, float target, float rise, float fall) {

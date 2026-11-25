@@ -33,10 +33,10 @@ class Sim:
         self.read()
 
     def read(self):
-        data = self.process.stdout.read(36)
-        if len(data) != 36:
+        data = self.process.stdout.read(48)
+        if len(data) != 48:
             raise RuntimeError("closed_loop stopped")
-        self.state = struct.unpack("<9f", data)
+        self.state = struct.unpack("<12f", data)
 
     def reset(self):
         self.process.stdin.write(struct.pack("<3f", float("nan"), 0.0, 0.0))
@@ -91,7 +91,7 @@ async def episode(sim, output):
     location = Sensor(lambda: roar_py_interface.RoarPyLocationInWorldSensorData(*vehicle.get_3d_location()))
     velocity = Sensor(lambda: roar_py_interface.RoarPyVelocimeterSensorData(vehicle.get_linear_3d_velocity()))
     rpy = Sensor(lambda: roar_py_interface.RoarPyRollPitchYawSensorData(vehicle.get_roll_pitch_yaw()))
-    collision = Sensor(lambda: SimpleNamespace(impulse_normal=np.zeros(3)))
+    collision = Sensor(lambda: SimpleNamespace(impulse_normal=np.array(sim.state[9:12], dtype=np.float64)))
     sensors = [location, velocity, rpy, collision]
     waypoints = roar_py_interface.RoarPyWaypoint.load_waypoint_list(
         np.load(os.path.join(root, "ROAR_PY", "roar_py_carla", "roar_py_carla", "assets", "waypoints", "Monza.npz")))

@@ -8,13 +8,16 @@ static void writeState(Sim& sim) {
     const PxVec3 velocity = sim.actor->getLinearVelocity();
     float rotator[3] = {};
     sim.componentRotator(rotator);
-    const float state[9] = {1e-2f * sim.component.translation[0], 1e-2f * sim.component.translation[1], 1e-2f * sim.component.translation[2],
-                            rotator[0], rotator[1], rotator[2], 1e-2f * velocity.x, 1e-2f * velocity.y, 1e-2f * velocity.z};
-    std::fwrite(state, sizeof(float), 9, stdout);
+    const PxVec3 impulse = sim.contacts.impulse;
+    const float state[12] = {1e-2f * sim.component.translation[0], 1e-2f * sim.component.translation[1], 1e-2f * sim.component.translation[2],
+                             rotator[0], rotator[1], rotator[2], 1e-2f * velocity.x, 1e-2f * velocity.y, 1e-2f * velocity.z,
+                             impulse.x, impulse.y, impulse.z};
+    std::fwrite(state, sizeof(float), 12, stdout);
     std::fflush(stdout);
 }
 
 static void frame(Sim& sim, const float* control) {
+    sim.contacts.clear();
     for (int substep = 0; substep < 10; ++substep) {
         const float dt = substep == 9 ? 0.005000002682209015f : 0.004999999888241291f;
         sim.raycasts();

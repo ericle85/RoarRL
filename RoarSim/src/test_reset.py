@@ -16,9 +16,9 @@ def start():
 
 
 def state(process):
-    data = process.stdout.read(36)
-    assert len(data) == 36
-    return struct.unpack("<9f", data)
+    data = process.stdout.read(48)
+    assert len(data) == 48
+    return struct.unpack("<12f", data)
 
 
 def send(process, control):

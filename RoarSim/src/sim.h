@@ -50,6 +50,18 @@ struct UeTransform {
     alignas(16) float scale[4];
 };
 
+struct FirstContactImpulse : PxSimulationEventCallback {
+    const PxActor* car = nullptr;
+    PxVec3 impulse = PxVec3(0);
+    void clear() { impulse = PxVec3(0); }
+    void onContact(const PxContactPairHeader& header, const PxContactPair* pairs, PxU32 count) override;
+    void onConstraintBreak(PxConstraintInfo*, PxU32) override {}
+    void onWake(PxActor**, PxU32) override {}
+    void onSleep(PxActor**, PxU32) override {}
+    void onTrigger(PxTriggerPair*, PxU32) override {}
+    void onAdvance(const PxRigidBody* const*, const PxTransform*, const PxU32) override {}
+};
+
 struct Sim {
     PxDefaultAllocator allocator;
     PxDefaultErrorCallback errors;
@@ -69,6 +81,7 @@ struct Sim {
     PxVehicleDrivableSurfaceToTireFrictionPairs* frictionPairs = nullptr;
     const PxVehicleTireData* tireData[4] = {};
     Inputs inputs;
+    FirstContactImpulse contacts;
     UeTransform component{};
     float relativeRotation[3] = {}, cachedRotator[3] = {};
     alignas(16) float cachedQuat[4] = {};
