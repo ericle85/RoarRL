@@ -31,6 +31,12 @@ namespace monza {
 using namespace physx;
 
 std::vector<uint8_t> readFile(const char* path);
+void tireShader(const void* shaderData, const PxF32 tireFriction, const PxF32 longSlip, const PxF32 latSlip, const PxF32, const PxF32,
+                const PxF32 wheelRadius, const PxF32, const PxF32 restTireLoad, const PxF32 normalisedTireLoad, const PxF32 tireLoad,
+                const PxF32 gravity, const PxF32 recipGravity, PxF32& wheelTorque, PxF32& tireLongForceMag, PxF32& tireLatForceMag, PxF32&);
+PxQueryHitType::Enum wheelRaycastPreFilter(PxFilterData suspension, PxFilterData hit, const void*, PxU32, PxHitFlags&);
+PxFilterFlags simFilterShader(PxFilterObjectAttributes attributes0, PxFilterData filterData0, PxFilterObjectAttributes attributes1, PxFilterData filterData1,
+                              PxPairFlags& pairFlags, const void*, PxU32);
 
 struct Inputs {
     float rawSteer = 0, rawThrottle = 0, rawBrake = 0;

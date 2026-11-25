@@ -48,7 +48,7 @@ find "$vehicle_src" -name '*.cpp' | while read -r file; do
         /I"$vehicle_px/Source/PhysXExtensions/src/serialization/Xml" /I"$vehicle_px/Source/PhysXMetaData/core/include" /I"$vehicle_src/PhysXMetaData/include" /I"$vehicle_px/Source/PvdSDK/src" \
         /Fo"$out/vehicle_obj/${name%.cpp}.obj" -- "$file"
 done
-cl /Fo"$out/sim.obj" -- "$here/sim.cpp"
+for name in sim shaders ue_math component; do cl /Fo"$out/$name.obj" -- "$here/$name.cpp"; done
 cl /Fo"$out/verify.obj" -- "$here/verify.cpp"
 cl /Fo"$out/closed_loop.obj" -- "$here/closed_loop.cpp"
 set -- "$core/PhysX3PROFILE_x64.lib" "$core/PhysX3CommonPROFILE_x64.lib" "$core/PxFoundationPROFILE_x64.lib" \
@@ -56,7 +56,7 @@ set -- "$core/PhysX3PROFILE_x64.lib" "$core/PhysX3CommonPROFILE_x64.lib" "$core/
 for main in verify closed_loop; do
 if ! "$lld" /nologo /base:0x180000000 /out:"$out/$main.exe" \
     /libpath:"$xwin/crt/lib/x86_64" /libpath:"$xwin/sdk/lib/um/x86_64" /libpath:"$xwin/sdk/lib/ucrt/x86_64" \
-    "$out/$main.obj" "$out/sim.obj" "$out"/vehicle_obj/*.obj "$core/obj/PhysXExtensions.lib" \
+    "$out/$main.obj" "$out/sim.obj" "$out/shaders.obj" "$out/ue_math.obj" "$out/component.obj" "$out"/vehicle_obj/*.obj "$core/obj/PhysXExtensions.lib" \
     "$@" \
     msvcrt.lib ucrt.lib vcruntime.lib kernel32.lib > "$out/$main.link.log" 2>&1; then
     cat "$out/$main.link.log" >&2

@@ -52,13 +52,13 @@ for file in "$px"/Source/PhysXVehicle/src/*.cpp; do
 done
 px="$core/PhysX_3.4"
 shared="$core/PxShared"
-for name in sim verify closed_loop; do compile -c "$here/$name.cpp" -o "$out/$name.o"; done
+for name in sim shaders ue_math component verify closed_loop; do compile -c "$here/$name.cpp" -o "$out/$name.o"; done
 compile "$here/layout.cpp" -o "$out/layout"
 for name in verify closed_loop; do
     set --
     for lib in "$core"/PhysX_3.4/Lib/osx64/*.a "$core"/PxShared/lib/osx64/*.a; do
         [ "$(basename "$lib")" = libPhysX3Vehicle.a ] || set -- "$@" -Wl,-force_load,"$lib"
     done
-    clang++ -arch x86_64 -o "$out/$name" "$out/sim.o" "$out/$name.o" "$out"/vehicle/*.o "$out"/math/*.o \
+    clang++ -arch x86_64 -o "$out/$name" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/$name.o" "$out"/vehicle/*.o "$out"/math/*.o \
         "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a" -framework CoreFoundation
 done
