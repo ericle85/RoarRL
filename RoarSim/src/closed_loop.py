@@ -2,12 +2,12 @@ import asyncio
 import csv
 import os
 import platform
-import struct
-import subprocess
 import sys
 from types import SimpleNamespace
 
 import numpy as np
+
+from sim_client import Sim
 
 if sys.platform == "darwin" and (platform.machine() != "x86_64" or np.__version__ != "1.24.4"):
     raise RuntimeError("Native closed-loop replay requires x86_64 Python and NumPy 1.24.4")
@@ -23,30 +23,6 @@ os.chdir(code)
 import roar_py_interface
 from competition_runner import RoarCompetitionRule
 from submission import RoarCompetitionSolution
-
-
-class Sim:
-    def __init__(self):
-        self.process = subprocess.Popen([sim_exe, scene, setup, friction], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        self.process.stdin.write(open(spawn_path, "rb").read())
-        self.process.stdin.flush()
-        self.read()
-
-    def read(self):
-        data = self.process.stdout.read(52)
-        if len(data) != 52:
-            raise RuntimeError("closed_loop stopped")
-        self.state = struct.unpack("<13f", data)
-
-    def reset(self):
-        self.process.stdin.write(struct.pack("<5f", float("nan"), 0.0, 0.0, 0.0, 0.0))
-        self.process.stdin.flush()
-        self.read()
-
-    def frame(self, steer, throttle, brake, reverse=False, hand_brake=False):
-        self.process.stdin.write(struct.pack("<5f", steer, throttle, brake, float(reverse), float(hand_brake)))
-        self.process.stdin.flush()
-        self.read()
 
 
 class Vehicle:
@@ -138,7 +114,7 @@ async def main():
     episodes = int(sys.argv[7]) if len(sys.argv) > 7 else 1
     if episodes < 1:
         raise ValueError("episode count must be positive")
-    sim = Sim()
+    sim = Sim(sim_exe, scene, setup, friction, spawn_path)
     for index in range(episodes):
         if index:
             sim.reset()

@@ -8,6 +8,7 @@ import numpy as np
 port = int(sys.argv[1])
 scenario = sys.argv[2]
 out_path = sys.argv[3]
+start = int(sys.argv[4]) if len(sys.argv) > 4 else None
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 code = os.path.join(root, "ROAR_Competition", "competition_code")
 sys.path[:0] = [os.path.join(root, "ROAR_PY", "roar_py_core"), os.path.join(root, "ROAR_PY", "roar_py_carla"), code]
@@ -35,6 +36,7 @@ scenarios = {
     "respawn_rest": [(10, action()), (1, "respawn"), (60, action(throttle=1.0))],
     "respawn_moving": [(40, action(throttle=1.0)), (1, "respawn"), (40, action(throttle=1.0))],
     "respawn_stopped": [(40, action(throttle=1.0)), (40, action(brake=1.0)), (1, "respawn"), (40, action(throttle=1.0))],
+    "section": [(1, "respawn"), (400, action(throttle=1.0))],
 }
 schedule = [step for count, step in scenarios[scenario] for _ in range(count)]
 schedule = [entry for step in schedule for entry in (["respawn"] + ["hold"] * 19 if step == "respawn" else [step])]
@@ -61,6 +63,8 @@ async def main():
                          "throttle", "steer", "brake", "reverse", "hand_brake", "gear", "event", "tx", "ty", "tz", "tpitch", "tyaw", "troll", "synchronized"])
         respawn_location = vehicle.get_3d_location().copy()
         respawn_rpy = vehicle.get_roll_pitch_yaw().copy()
+        if start is not None:
+            respawn_location, respawn_rpy = waypoints[start].location + np.array([0, 0, 1]), waypoints[start].roll_pitch_yaw
         target = transform_to_carla(respawn_location, respawn_rpy)
         pose = [target.location.x, target.location.y, target.location.z, target.rotation.pitch, target.rotation.yaw, target.rotation.roll]
         applied = action()

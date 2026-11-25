@@ -23,6 +23,10 @@ for run in 0 1; do
     "$python" "$here/src/test_reset.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_$run.bin" \
         "$oracle/friction_$run.txt" "$work/build/closed_loop_$os/spawn_$run.bin"
 done
+"$python" "$here/src/test_spawn.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin"
+"$python" "$here/src/test_env.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin"
 "$python" "$here/src/test_collision.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin"
 "$python" "$here/src/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
@@ -31,7 +35,7 @@ done
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/scenarios/monza_reverse.csv"
 "$python" "$here/src/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/scenarios/monza_handbrake.csv"
-for scenario in respawn respawn_rest respawn_moving respawn_stopped; do
+for scenario in respawn_sync respawn_rest_sync respawn_moving_sync respawn_stopped_sync section_400 section_850 section_1300 section_1750 section_2200 section_2650; do
     "$python" "$here/src/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
-        "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/scenarios/monza_${scenario}_sync.csv"
+        "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$here/data/scenarios/monza_${scenario}.csv"
 done

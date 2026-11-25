@@ -9,10 +9,14 @@ static void writeState(Sim& sim) {
     float rotator[3] = {};
     sim.componentRotator(rotator);
     const PxVec3 impulse = sim.contacts.impulse;
-    const float state[13] = {1e-2f * sim.component.translation[0], 1e-2f * sim.component.translation[1], 1e-2f * sim.component.translation[2],
+    const PxVec3 angular = sim.actor->getAngularVelocity();
+    const PxVehicleWheelsDynData& wheels = sim.vehicle->mWheelsDynData;
+    const float state[21] = {1e-2f * sim.component.translation[0], 1e-2f * sim.component.translation[1], 1e-2f * sim.component.translation[2],
                              rotator[0], rotator[1], rotator[2], 1e-2f * velocity.x, 1e-2f * velocity.y, 1e-2f * velocity.z,
-                             1e-2f * impulse.x, 1e-2f * impulse.y, 1e-2f * impulse.z, static_cast<float>(sim.appliedGear)};
-    std::fwrite(state, sizeof(float), 13, stdout);
+                             1e-2f * impulse.x, 1e-2f * impulse.y, 1e-2f * impulse.z, static_cast<float>(sim.appliedGear),
+                             angular.x, angular.y, angular.z, wheels.getWheelRotationSpeed(0), wheels.getWheelRotationSpeed(1),
+                             wheels.getWheelRotationSpeed(2), wheels.getWheelRotationSpeed(3), sim.vehicle->mDriveDynData.getEngineRotationSpeed()};
+    std::fwrite(state, sizeof(float), 21, stdout);
     std::fflush(stdout);
 }
 

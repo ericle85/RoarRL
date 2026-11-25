@@ -15,11 +15,11 @@ process.stdin.flush()
 def send(control, *args):
     process.stdin.write(struct.pack(f"<{5 + len(args)}f", *control, *args))
     process.stdin.flush()
-    return struct.unpack("<13f", process.stdout.read(52))
+    return struct.unpack("<21f", process.stdout.read(84))
 
 
 def roar(state):
-    x, y, z, pitch, yaw, roll, vx, vy, vz, ix, iy, iz, gear = state
+    x, y, z, pitch, yaw, roll, vx, vy, vz, ix, iy, iz, gear = state[:13]
     return [x, -y, z, math.radians(roll), math.radians(-pitch), math.radians(-yaw), vx, -vy, vz, ix, iy, iz, gear]
 
 
@@ -27,7 +27,7 @@ def control(row):
     return tuple(float(row.get(key, default)) for key, default in (("steer", 0.0), ("throttle", 1.0), ("brake", 0.0), ("reverse", 0.0), ("hand_brake", 0.0)))
 
 
-state = struct.unpack("<13f", process.stdout.read(52))
+state = struct.unpack("<21f", process.stdout.read(84))
 for _ in range(20):
     state = send((0.0, 0.0, 0.0, 0.0, 0.0))
 rows = []

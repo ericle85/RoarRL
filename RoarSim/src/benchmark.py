@@ -36,25 +36,25 @@ assert sum(duration for _, duration in actions) == steps
 with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as process:
     def step(action):
         process.stdin.write(action)
-        state = process.stdout.read(52)
-        if len(state) != 52:
+        state = process.stdout.read(84)
+        if len(state) != 84:
             raise RuntimeError("simulator stopped")
         return state
 
     process.stdin.write(spawn)
-    if len(process.stdout.read(52)) != 52:
+    if len(process.stdout.read(84)) != 84:
         raise RuntimeError("simulator failed to start")
     for _ in range(200):
         step(struct.pack("<5f", 0, 0, 0, 0, 0))
     start = time.perf_counter()
     reset = struct.pack("<5f", float("nan"), 0, 0, 0, 0)
-    origin = struct.unpack("<13f", step(struct.pack("<5f", 0, 0, 0, 0, 0)))[:3]
+    origin = struct.unpack("<21f", step(struct.pack("<5f", 0, 0, 0, 0, 0)))[:3]
     samples = []
     pinned = 0
     for action, duration in actions:
         for _ in range(duration):
             state = step(reset if pinned >= 40 else action)
-            sample = struct.unpack("<13f", state)
+            sample = struct.unpack("<21f", state)
             pinned = pinned + 1 if any(sample[9:12]) else 0
             samples.append(sample)
     elapsed = time.perf_counter() - start
