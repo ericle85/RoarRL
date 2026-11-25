@@ -5,7 +5,7 @@ import sys
 
 executable, scene, setup, friction, spawn_path = sys.argv[1:]
 spawn = open(spawn_path, "rb").read()
-controls = [(0.2, 0.8, 0.0)] * 100 + [(-0.4, 0.0, 0.5)] * 20
+controls = [(0.2, 0.8, 0.0)] * 500 + [(-0.4, 0.0, 0.5)] * 100
 
 
 def start():
@@ -34,6 +34,6 @@ for _ in range(2):
     assert send(process, (math.nan, 0.0, 0.0)) == initial
     actual = [send(process, control) for control in controls]
     for index, (a, b) in enumerate(zip(actual, expected)):
-        assert all(abs(x - y) < 0.05 for x, y in zip(a, b)), (index, a, b)
+        assert a == b, (index, a, b)
 process.stdin.close()
 assert process.wait() == 0

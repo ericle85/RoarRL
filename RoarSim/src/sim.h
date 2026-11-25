@@ -29,6 +29,7 @@ using namespace physx;
 
 std::vector<uint8_t> readFile(const char* path);
 extern const PxTransform monzaBodyPose;
+void setBodyPose(PxRigidDynamic& actor, const PxTransform& bodyPose);
 PxRigidDynamic* buildCar(PxPhysics& physics, PxScene& scene, PxCollection& assets, const PxMaterial& material, const PxTransform& bodyPose, PxU32 queryId);
 void tireShader(const void* shaderData, const PxF32 tireFriction, const PxF32 longSlip, const PxF32 latSlip, const PxF32, const PxF32,
                 const PxF32 wheelRadius, const PxF32, const PxF32 restTireLoad, const PxF32 normalisedTireLoad, const PxF32 tireLoad,

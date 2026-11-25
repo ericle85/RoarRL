@@ -120,7 +120,7 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
 }
 
 void Sim::reset(const PxTransform& pose, const float* captured) {
-    actor->setGlobalPose(pose);
+    setBodyPose(*actor, pose);
     actor->setLinearVelocity(PxVec3(0));
     actor->setAngularVelocity(PxVec3(0));
     actor->clearForce();

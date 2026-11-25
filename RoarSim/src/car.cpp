@@ -5,6 +5,11 @@ namespace monza {
 
 const PxTransform monzaBodyPose(PxVec3(-0x1.bb9ep+14f, -0x1.32432ap+15f, 0x1.9269d4p+7f), PxQuat(0x1p-29f, -0x1.96ap-33f, -0x1.a367d2p-1f, 0x1.25abfcp-1f));
 
+void setBodyPose(PxRigidDynamic& actor, const PxTransform& bodyPose) {
+    actor.setGlobalPose(bodyPose * actor.getCMassLocalPose().getInverse());
+    static_cast<NpRigidDynamic&>(actor).getScbBodyFast().setBody2World(bodyPose, false);
+}
+
 static constexpr PxU32 carBodyId = 0x8bee;
 
 static PxShape* convexShape(PxPhysics& physics, PxConvexMesh& mesh, const PxVec3& scale, const PxMaterial& material, const PxVec3& offset, float contactOffset,
