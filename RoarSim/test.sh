@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+work="$here"
+os=$(uname -s | tr "[:upper:]" "[:lower:]")
+x86=; [ "$os" = linux ] || x86="arch -x86_64"
+oracle="$work/build/oracle"
+scenes="$work/build/scenes_$os"
+out="$work/build/standalone_$os"
+$x86 "$out/layout" | diff "$here/src/layout_windows.txt" -
+echo "layout $(wc -l < "$here/src/layout_windows.txt" | tr -d ' ') entries match windows"
+for run in 0 1; do
+    $x86 "$out/verify" "$scenes/track.bin" "$oracle/setup_$run.bin" \
+        "$oracle/friction_$run.txt" "$oracle/substeps.bin" "$run" > "$out/verify_$run.log"
+    cat "$out/verify_$run.log"
+    case "$run" in 0) count=65710 ;; 1) count=65748 ;; esac
+    grep -q "^verified $count substeps mismatches 0 " "$out/verify_$run.log"
+done
+sh "$here/run_closed_loop.sh" 0 1
+sh "$here/run_closed_loop.sh" 1 0
