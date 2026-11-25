@@ -75,6 +75,7 @@ struct Sim {
     float dragCoefficient = 0.15f, chassisWidth = 180.0f, chassisHeight = 140.0f, debugDrag = 0.0f;
 
     bool create(const char* trackPath, const char* setupPath, const char* frictionPath, const PxTransform& bodyPose);
+    void reset(const PxTransform& pose, const float* captured);
     void updateInputs(float steer, float throttle, float brake, bool handbrake);
     void raycasts();
     void tickVehicle(float dt);

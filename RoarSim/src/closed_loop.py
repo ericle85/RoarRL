@@ -38,6 +38,11 @@ class Sim:
             raise RuntimeError("closed_loop stopped")
         self.state = struct.unpack("<9f", data)
 
+    def reset(self):
+        self.process.stdin.write(struct.pack("<3f", float("nan"), 0.0, 0.0))
+        self.process.stdin.flush()
+        self.read()
+
     def frame(self, steer, throttle, brake):
         self.process.stdin.write(struct.pack("<3f", steer, throttle, brake))
         self.process.stdin.flush()
@@ -81,8 +86,7 @@ class Sensor:
         return self.data.convert_obs_to_gym_obs()
 
 
-async def main():
-    sim = Sim()
+async def episode(sim, output):
     vehicle = Vehicle(sim)
     location = Sensor(lambda: roar_py_interface.RoarPyLocationInWorldSensorData(*vehicle.get_3d_location()))
     velocity = Sensor(lambda: roar_py_interface.RoarPyVelocimeterSensorData(vehicle.get_linear_3d_velocity()))
@@ -99,7 +103,7 @@ async def main():
     for sensor in sensors:
         sensor.receive()
     await solution.initialize()
-    log = open(out_path, "w", newline="")
+    log = open(output, "w", newline="")
     writer = csv.writer(log)
     writer.writerow(["tick", "x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "throttle", "steer", "brake", "hand_brake", "reverse"])
     tick = 0
@@ -130,4 +134,18 @@ async def main():
     print(f"Solution finished in {tick * 0.05} seconds after {tick} ticks")
 
 
-asyncio.run(main())
+async def main():
+    episodes = int(sys.argv[7]) if len(sys.argv) > 7 else 1
+    if episodes < 1:
+        raise ValueError("episode count must be positive")
+    sim = Sim()
+    for index in range(episodes):
+        if index:
+            sim.reset()
+        base, extension = os.path.splitext(out_path)
+        output = out_path if episodes == 1 else f"{base}_{index}{extension}"
+        await episode(sim, output)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

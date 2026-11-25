@@ -18,3 +18,6 @@ for run in 0 1; do
 done
 sh "$here/run_closed_loop.sh" 0 1
 sh "$here/run_closed_loop.sh" 1 0
+python=python3; [ "$os" = linux ] || python="$work/build/native_python/python-x86"
+"$python" "$here/src/test_reset.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin"

@@ -32,11 +32,13 @@ int main(int argc, char** argv) {
     if (!sim.create(argv[1], argv[2], argv[3], monzaBodyPose)) return 1;
     alignas(16) float spawn[16] = {};
     if (!readFloats(spawn, 16)) return 1;
+    const PxTransform initialPose = sim.actor->getGlobalPose();
     sim.initComponent(spawn);
     writeState(sim);
     float control[3] = {};
     while (readFloats(control, 3)) {
-        frame(sim, control);
+        if (std::isnan(control[0])) sim.reset(initialPose, spawn);
+        else frame(sim, control);
         writeState(sim);
     }
     return 0;

@@ -119,6 +119,19 @@ bool Sim::create(const char* trackPath, const char* setupPath, const char* frict
     return true;
 }
 
+void Sim::reset(const PxTransform& pose, const float* captured) {
+    actor->setGlobalPose(pose);
+    actor->setLinearVelocity(PxVec3(0));
+    actor->setAngularVelocity(PxVec3(0));
+    actor->clearForce();
+    actor->clearTorque();
+    vehicle->setToRestState();
+    vehicle->mDriveDynData.setUseAutoGears(true);
+    inputs = {};
+    debugDrag = 0.0f;
+    initComponent(captured);
+}
+
 static float interpolate(float current, float target, float rise, float fall) {
     const float delta = target - current;
     const bool rising = ((delta > 0.0f) == (current > 0.0f)) || (delta != 0.0f && current == 0.0f);
