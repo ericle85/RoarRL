@@ -28,7 +28,7 @@ while count < steps:
     braking = rng.random() < 0.1
     reverse = float(not braking and rng.random() < 0.1)
     throttle = rng.uniform(0.7, 1.0) if reverse == 0 else rng.uniform(0.5, 1.0)
-    action = struct.pack("<4f", rng.uniform(-1, 1), throttle, rng.uniform(0.3, 1.0) if braking else 0.0, reverse)
+    action = struct.pack("<5f", rng.uniform(-1, 1), throttle, rng.uniform(0.3, 1.0) if braking else 0.0, reverse, float(rng.random() < 0.05))
     actions.append((action, duration))
     count += duration
 assert sum(duration for _, duration in actions) == steps
@@ -45,10 +45,10 @@ with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bu
     if len(process.stdout.read(52)) != 52:
         raise RuntimeError("simulator failed to start")
     for _ in range(200):
-        step(struct.pack("<4f", 0, 0, 0, 0))
+        step(struct.pack("<5f", 0, 0, 0, 0, 0))
     start = time.perf_counter()
-    reset = struct.pack("<4f", float("nan"), 0, 0, 0)
-    origin = struct.unpack("<13f", step(struct.pack("<4f", 0, 0, 0, 0)))[:3]
+    reset = struct.pack("<5f", float("nan"), 0, 0, 0, 0)
+    origin = struct.unpack("<13f", step(struct.pack("<5f", 0, 0, 0, 0, 0)))[:3]
     samples = []
     pinned = 0
     for action, duration in actions:

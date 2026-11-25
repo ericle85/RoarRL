@@ -18,8 +18,8 @@ import roar_py_carla
 from infrastructure import RoarCompetitionAgentWrapper
 
 
-def action(throttle=0.0, steer=0.0, brake=0.0, reverse=0):
-    return {"throttle": throttle, "steer": steer, "brake": brake, "hand_brake": 0.0, "reverse": reverse, "target_gear": 1}
+def action(throttle=0.0, steer=0.0, brake=0.0, reverse=0, hand_brake=0.0):
+    return {"throttle": throttle, "steer": steer, "brake": brake, "hand_brake": hand_brake, "reverse": reverse, "target_gear": 1}
 
 
 scenarios = {
@@ -27,6 +27,8 @@ scenarios = {
     "reverse": [(60, action(throttle=1.0)), (110, action(throttle=1.0, reverse=1)), (40, action(brake=1.0, reverse=1)),
                 (100, action(throttle=0.5, steer=0.5, reverse=1)), (40, action(brake=1.0, reverse=1)), (100, action(throttle=1.0, steer=-0.3)),
                 (60, action(brake=1.0))],
+    "handbrake": [(100, action(throttle=1.0)), (25, action(throttle=1.0, steer=0.4, hand_brake=1.0)), (40, action(throttle=1.0, steer=-0.2)),
+                  (30, action(hand_brake=1.0)), (20, action()), (40, action(throttle=0.6, hand_brake=1.0)), (60, action(brake=1.0, hand_brake=1.0))],
 }
 schedule = [step for count, step in scenarios[scenario] for _ in range(count)]
 
@@ -49,13 +51,13 @@ async def main():
     with open(out_path, "w", newline="") as log:
         writer = csv.writer(log)
         writer.writerow(["tick", "x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "ix", "iy", "iz",
-                         "throttle", "steer", "brake", "reverse", "gear"])
+                         "throttle", "steer", "brake", "reverse", "hand_brake", "gear"])
         for tick, step in enumerate(schedule):
             await vehicle.receive_observation()
             gear = vehicle._base_actor.get_control().gear
             writer.writerow([tick, *map(repr, map(float, [*location.get_last_gym_observation(), *rpy.get_last_gym_observation(),
                                                            *velocity.get_last_gym_observation(), *collision.get_last_observation().impulse_normal])),
-                             step["throttle"], step["steer"], step["brake"], step["reverse"], gear])
+                             step["throttle"], step["steer"], step["brake"], step["reverse"], step["hand_brake"], gear])
             await agent.apply_action(step)
             await world.step()
     vehicle.close()

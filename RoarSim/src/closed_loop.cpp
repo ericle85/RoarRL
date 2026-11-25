@@ -22,7 +22,7 @@ static void frame(Sim& sim, const float* control) {
     for (int substep = 0; substep < 10; ++substep) {
         const float dt = substep == 9 ? 0.005000002682209015f : 0.004999999888241291f;
         sim.raycasts();
-        if (substep == 0) sim.updateInputs(control[0], control[1], control[2], false);
+        if (substep == 0) sim.updateInputs(control[0], control[1], control[2], control[4] != 0.0f);
         sim.tickVehicle(dt);
         sim.vehicleUpdate(dt);
         sim.simulate(dt, substep == 9);
@@ -38,8 +38,8 @@ int main(int argc, char** argv) {
     if (!readFloats(spawn, 16)) return 1;
     sim.initComponent(spawn);
     writeState(sim);
-    float control[4] = {};
-    while (readFloats(control, 4)) {
+    float control[5] = {};
+    while (readFloats(control, 5)) {
         if (std::isnan(control[0])) sim.reset(monzaBodyPose, spawn);
         else frame(sim, control);
         writeState(sim);

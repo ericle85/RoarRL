@@ -12,7 +12,7 @@ process.stdin.flush()
 
 
 def send(control):
-    process.stdin.write(struct.pack("<4f", *control))
+    process.stdin.write(struct.pack("<5f", *control))
     process.stdin.flush()
     return struct.unpack("<13f", process.stdout.read(52))
 
@@ -23,17 +23,17 @@ def roar(state):
 
 
 def control(row):
-    return tuple(float(row.get(key, default)) for key, default in (("steer", 0.0), ("throttle", 1.0), ("brake", 0.0), ("reverse", 0.0)))
+    return tuple(float(row.get(key, default)) for key, default in (("steer", 0.0), ("throttle", 1.0), ("brake", 0.0), ("reverse", 0.0), ("hand_brake", 0.0)))
 
 
 state = struct.unpack("<13f", process.stdout.read(52))
 for _ in range(20):
-    state = send((0.0, 0.0, 0.0, 0.0))
+    state = send((0.0, 0.0, 0.0, 0.0, 0.0))
 rows = []
 for index, row in enumerate(monza):
     theirs = [float(row[k]) for k in ["x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "ix", "iy", "iz"]] + [float(row.get("gear", "nan"))]
     rows.append((int(row["tick"]), roar(state), theirs))
-    state = send((0.0, 0.0, 0.0, 0.0) if index == 0 else control(row))
+    state = send((0.0, 0.0, 0.0, 0.0, 0.0) if index == 0 else control(row))
 process.stdin.close()
 process.wait()
 

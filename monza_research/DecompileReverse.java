@@ -18,6 +18,8 @@ public class DecompileReverse extends GhidraScript {
             {"UWheeledVehicleMovementComponent::CalcBrakeInput", "140b8ac90"},
             {"UWheeledVehicleMovementComponent::CalcThrottleInput", "140b8b050"},
             {"UWheeledVehicleMovementComponent::UpdateState", "140b9d530"},
+            {"UWheeledVehicleMovementComponent::SetHandbrakeInput", "140b99940"},
+            {"UWheeledVehicleMovementComponent::CalcHandbrakeInput", "140b8ad60"},
         };
         String[] args = getScriptArgs();
         DecompInterface decompiler = new DecompInterface();

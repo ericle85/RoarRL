@@ -22,7 +22,7 @@ def state(process):
 
 
 def send(process, control):
-    process.stdin.write(struct.pack("<4f", *control, 0.0))
+    process.stdin.write(struct.pack("<5f", *control, 0.0, 0.0))
     process.stdin.flush()
     return state(process)
 

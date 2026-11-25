@@ -39,12 +39,12 @@ class Sim:
         self.state = struct.unpack("<13f", data)
 
     def reset(self):
-        self.process.stdin.write(struct.pack("<4f", float("nan"), 0.0, 0.0, 0.0))
+        self.process.stdin.write(struct.pack("<5f", float("nan"), 0.0, 0.0, 0.0, 0.0))
         self.process.stdin.flush()
         self.read()
 
-    def frame(self, steer, throttle, brake, reverse=False):
-        self.process.stdin.write(struct.pack("<4f", steer, throttle, brake, float(reverse)))
+    def frame(self, steer, throttle, brake, reverse=False, hand_brake=False):
+        self.process.stdin.write(struct.pack("<5f", steer, throttle, brake, float(reverse), float(hand_brake)))
         self.process.stdin.flush()
         self.read()
 
@@ -128,7 +128,7 @@ async def episode(sim, output):
         if tick == 0 and late_first_control:
             sim.frame(0.0, 0.0, 0.0)
         else:
-            sim.frame(clamp(control.steer), clamp(control.throttle), clamp(control.brake), control.reverse)
+            sim.frame(clamp(control.steer), clamp(control.throttle), clamp(control.brake), control.reverse, control.hand_brake)
         tick += 1
     log.close()
     print(f"Solution finished in {tick * 0.05} seconds after {tick} ticks")

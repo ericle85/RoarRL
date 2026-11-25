@@ -10,7 +10,7 @@ process.stdin.flush()
 
 
 def send(control):
-    process.stdin.write(struct.pack("<4f", *control, 0.0))
+    process.stdin.write(struct.pack("<5f", *control, 0.0, 0.0))
     process.stdin.flush()
     data = process.stdout.read(52)
     assert len(data) == 52
