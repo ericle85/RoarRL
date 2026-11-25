@@ -1,6 +1,7 @@
 import asyncio
 import csv
 import os
+import platform
 import struct
 import subprocess
 import sys
@@ -8,18 +9,18 @@ from types import SimpleNamespace
 
 import numpy as np
 
+if sys.platform == "darwin" and (platform.machine() != "x86_64" or np.__version__ != "1.24.4"):
+    raise RuntimeError("Native closed-loop replay requires x86_64 Python and NumPy 1.24.4")
+
 scene, setup, friction, spawn_path, out_path = sys.argv[1:6]
 late_first_control = len(sys.argv) > 6 and sys.argv[6] == "1"
-sim_exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "standalone", "closed_loop.exe")
+sim_exe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "standalone_native" if sys.platform == "darwin" else "standalone", "closed_loop" if sys.platform == "darwin" else "closed_loop.exe")
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 code = os.path.join(root, "ROAR_Competition", "competition_code")
 sys.path[:0] = [os.path.join(root, "ROAR_PY", "roar_py_core"), os.path.join(root, "ROAR_PY", "roar_py_carla"), code]
 os.chdir(code)
 
-import carla
 import roar_py_interface
-from roar_py_carla.actors.carla_vehicle import RoarPyCarlaVehicle
-from roar_py_carla.utils.convert_coordinate import location_from_carla, rotation_from_carla
 from competition_runner import RoarCompetitionRule
 from submission import RoarCompetitionSolution
 
@@ -50,15 +51,15 @@ class Vehicle:
 
     def get_3d_location(self):
         x, y, z = self.sim.state[0:3]
-        return location_from_carla(carla.Location(x=x, y=y, z=z))
+        return np.array([x, -y, z], dtype=np.float32)
 
     def get_roll_pitch_yaw(self):
         pitch, yaw, roll = self.sim.state[3:6]
-        return rotation_from_carla(carla.Rotation(pitch=pitch, yaw=yaw, roll=roll))
+        return np.deg2rad(np.array([roll, -pitch, -yaw]))
 
     def get_linear_3d_velocity(self):
         x, y, z = self.sim.state[6:9]
-        return location_from_carla(carla.Vector3D(x=x, y=y, z=z))
+        return np.array([x, -y, z], dtype=np.float32)
 
     async def apply_action(self, action):
         self.action = action
@@ -110,7 +111,13 @@ async def main():
             break
         observation = [*location.get_last_gym_observation(), *rpy.get_last_gym_observation(), *velocity.get_last_gym_observation()]
         await solution.step()
-        control = RoarPyCarlaVehicle.translate_action_to_carla_vehicle_control(True, vehicle.action)
+        control = SimpleNamespace(
+            throttle=float(np.float32(vehicle.action["throttle"])),
+            steer=float(np.float32(vehicle.action["steer"])),
+            brake=float(np.float32(vehicle.action["brake"])),
+            hand_brake=float(vehicle.action["hand_brake"]) >= 0.5,
+            reverse=bool(vehicle.action["reverse"]),
+        )
         writer.writerow([tick, *map(repr, map(float, observation)), repr(control.throttle), repr(control.steer), repr(control.brake),
                          int(control.hand_brake), int(control.reverse)])
         clamp = lambda value: min(max(value, -1.0), 1.0)

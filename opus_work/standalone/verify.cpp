@@ -88,12 +88,21 @@ static std::string diffHits(const Sim& sim, const Car& theirs) {
     if (theirs.hits.size() < 4 * sizeof(PxRaycastQueryResult)) return "";
     for (int i = 0; i < 4; ++i) {
         const auto& ours = sim.raycastResults[i];
+#if defined(__APPLE__) && defined(__x86_64__)
+        static_assert(sizeof(PxRaycastQueryResult) == 96);
+        const uint8_t* other = theirs.hits.data() + i * sizeof(PxRaycastQueryResult);
+        if (ours.hasBlock != other[89] || std::memcmp(&ours.nbTouches, other + 72, 4)) return std::snprintf(text, sizeof(text), "hit %d presence", i), text;
+        if (ours.hasBlock && (std::memcmp(&ours.block.distance, other + 52, 4) || std::memcmp(&ours.block.position, other + 28, 12) ||
+                              std::memcmp(&ours.block.normal, other + 40, 12) || std::memcmp(&ours.block.faceIndex, other + 16, 4)))
+            return std::snprintf(text, sizeof(text), "hit %d values", i), text;
+#else
         PxRaycastQueryResult other;
         std::memcpy(&other, theirs.hits.data() + i * sizeof(PxRaycastQueryResult), sizeof(other));
         if (ours.hasBlock != other.hasBlock || ours.nbTouches != other.nbTouches) return std::snprintf(text, sizeof(text), "hit %d presence", i), text;
         if (ours.hasBlock && (std::memcmp(&ours.block.distance, &other.block.distance, 4) || std::memcmp(&ours.block.position, &other.block.position, 12) ||
                               std::memcmp(&ours.block.normal, &other.block.normal, 12) || ours.block.faceIndex != other.block.faceIndex))
             return std::snprintf(text, sizeof(text), "hit %d distance %.9g vs %.9g face %u vs %u", i, ours.block.distance, other.block.distance, ours.block.faceIndex, other.block.faceIndex), text;
+#endif
     }
     return "";
 }

@@ -110,7 +110,12 @@ bool Sim::create(const char* scenePath, const char* setupPath, const char* frict
     if (!scene) return std::fprintf(stderr, "scene creation failed\n"), false;
     registry = PxSerialization::createSerializationRegistry(*physics);
     const std::vector<uint8_t> sceneData = readFile(scenePath);
+#if defined(_WIN32)
     sceneMemory = _aligned_malloc(sceneData.size(), PX_SERIAL_FILE_ALIGN);
+#else
+    if (posix_memalign(&sceneMemory, PX_SERIAL_FILE_ALIGN, sceneData.size()) != 0) return false;
+#endif
+    if (!sceneMemory) return false;
     std::memcpy(sceneMemory, sceneData.data(), sceneData.size());
     PxCollection* collection = PxSerialization::createCollectionFromBinary(sceneMemory, *registry, nullptr);
     if (!collection) return std::fprintf(stderr, "scene deserialization failed\n"), false;

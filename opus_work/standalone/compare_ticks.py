@@ -2,7 +2,7 @@ import csv
 import math
 import sys
 
-FIELDS = ["x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "throttle", "steer", "brake"]
+FIELDS = ["tick", "x", "y", "z", "roll", "pitch", "yaw", "vx", "vy", "vz", "throttle", "steer", "brake", "hand_brake", "reverse"]
 
 
 def main():

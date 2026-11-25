@@ -1,0 +1,29 @@
+PxVehicleWheelsSimData size 96
+PxVehicleWheelsSimData.mNormalisedLoadFilter 0
+PxVehicleWheelsSimData.mWheels4SimData 32
+PxVehicleWheelsSimData.mNbWheels4 40
+PxVehicleWheelsSimData.mNbActiveWheels 44
+PxVehicleWheelsSimData.mAntiRollBars 48
+PxVehicleWheelsSimData.mNbAntiRollBars4 56
+PxVehicleWheelsSimData.mActiveWheelsBitmapBuffer 64
+PxVehicleWheelsSimData.mThresholdLongitudinalSpeed 68
+PxVehicleWheels4SimData size 944
+PxVehicleWheels4SimData.mSuspensions 0
+PxVehicleWheels4SimData.mWheels 192
+PxVehicleWheels4SimData.mTires 384
+PxVehicleWheels4SimData.mTireForceAppPointOffsets 736
+PxVehicleWheels4SimData.mWheelCentreOffsets 784
+PxVehicleWheels4SimData.mTireRestLoads 832
+PxVehicleWheels4SimData.mWheelShapeMap 928
+PxVehicleDriveSimData4W size 576
+PxVehicleDriveSimData4W.mEngine 0
+PxVehicleDriveSimData4W.mGears 112
+PxVehicleDriveSimData4W.mClutch 256
+PxVehicleDriveSimData4W.mAutoBox 272
+PxVehicleDriveSimData4W.mDiff 528
+PxVehicleDriveSimData4W.mAckermannGeometry 560
+PxVehicleAntiRollBarData size 16
+PxRaycastQueryResult size 96
+PxRaycastQueryResult.block 0
+PxRaycastQueryResult.hasBlock 89
+PxRaycastQueryResult.nbTouches 72
