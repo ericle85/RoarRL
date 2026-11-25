@@ -87,9 +87,13 @@ struct Sim {
     alignas(16) float cachedQuat[4] = {};
     float rootTranslation[3] = {}, rootRotation[4] = {0, 0, 0, 1};
     float dragCoefficient = 0.15f, chassisWidth = 180.0f, chassisHeight = 140.0f, debugDrag = 0.0f;
+    bool lastReverse = false;
+    int appliedGear = 0;
 
     bool create(const char* trackPath, const char* setupPath, const char* frictionPath, const PxTransform& bodyPose);
     void reset(const PxTransform& pose, const float* captured);
+    void processControl(bool reverse);
+    int currentGear() const;
     void updateInputs(float steer, float throttle, float brake, bool handbrake);
     void raycasts();
     void tickVehicle(float dt);

@@ -25,5 +25,7 @@ for run in 0 1; do
 done
 "$python" "$here/src/test_collision.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin"
-"$python" "$here/src/compare_crash.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+"$python" "$here/src/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
     "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$work/build/crash/monza_straight.csv"
+"$python" "$here/src/compare_scenario.py" "$out/closed_loop" "$scenes/track.bin" "$oracle/setup_0.bin" \
+    "$oracle/friction_0.txt" "$work/build/closed_loop_$os/spawn_0.bin" "$work/build/crash/monza_reverse.csv"

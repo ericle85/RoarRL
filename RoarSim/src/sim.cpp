@@ -130,6 +130,8 @@ void Sim::reset(const PxTransform& pose, const float* captured) {
     vehicle->setToRestState();
     vehicle->mDriveDynData.setUseAutoGears(true);
     inputs = {};
+    lastReverse = false;
+    appliedGear = 0;
     contacts.clear();
     debugDrag = 0.0f;
     initComponent(captured);
@@ -144,6 +146,24 @@ void PeakContactImpulse::onContact(const PxContactPairHeader& header, const PxCo
         for (PxU32 i = 0; i < n; ++i) sum += points[i].impulse * sign;
         if (sum.magnitudeSquared() > impulse.magnitudeSquared()) impulse = sum;
     }
+}
+
+int Sim::currentGear() const {
+    const PxU32 gear = vehicle->mDriveDynData.getCurrentGear();
+    return gear == PxVehicleGearsData::eREVERSE ? -1 : static_cast<int>(gear) - 1;
+}
+
+void Sim::processControl(bool reverse) {
+    PxVehicleDriveDynData& drive = vehicle->mDriveDynData;
+    if (lastReverse != reverse) {
+        drive.setUseAutoGears(!reverse);
+        const PxU32 target = reverse ? PxVehicleGearsData::eREVERSE : PxVehicleGearsData::eFIRST;
+        if (drive.getTargetGear() != target) drive.forceGearChange(target);
+    } else {
+        drive.setUseAutoGears(true);
+    }
+    appliedGear = currentGear();
+    lastReverse = appliedGear < 0;
 }
 
 static float interpolate(float current, float target, float rise, float fall) {

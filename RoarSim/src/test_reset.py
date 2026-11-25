@@ -16,13 +16,13 @@ def start():
 
 
 def state(process):
-    data = process.stdout.read(48)
-    assert len(data) == 48
-    return struct.unpack("<12f", data)
+    data = process.stdout.read(52)
+    assert len(data) == 52
+    return struct.unpack("<13f", data)
 
 
 def send(process, control):
-    process.stdin.write(struct.pack("<3f", *control))
+    process.stdin.write(struct.pack("<4f", *control, 0.0))
     process.stdin.flush()
     return state(process)
 

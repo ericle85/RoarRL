@@ -9,15 +9,16 @@ static void writeState(Sim& sim) {
     float rotator[3] = {};
     sim.componentRotator(rotator);
     const PxVec3 impulse = sim.contacts.impulse;
-    const float state[12] = {1e-2f * sim.component.translation[0], 1e-2f * sim.component.translation[1], 1e-2f * sim.component.translation[2],
+    const float state[13] = {1e-2f * sim.component.translation[0], 1e-2f * sim.component.translation[1], 1e-2f * sim.component.translation[2],
                              rotator[0], rotator[1], rotator[2], 1e-2f * velocity.x, 1e-2f * velocity.y, 1e-2f * velocity.z,
-                             1e-2f * impulse.x, 1e-2f * impulse.y, 1e-2f * impulse.z};
-    std::fwrite(state, sizeof(float), 12, stdout);
+                             1e-2f * impulse.x, 1e-2f * impulse.y, 1e-2f * impulse.z, static_cast<float>(sim.appliedGear)};
+    std::fwrite(state, sizeof(float), 13, stdout);
     std::fflush(stdout);
 }
 
 static void frame(Sim& sim, const float* control) {
     sim.contacts.clear();
+    sim.processControl(control[3] != 0.0f);
     for (int substep = 0; substep < 10; ++substep) {
         const float dt = substep == 9 ? 0.005000002682209015f : 0.004999999888241291f;
         sim.raycasts();
@@ -37,8 +38,8 @@ int main(int argc, char** argv) {
     if (!readFloats(spawn, 16)) return 1;
     sim.initComponent(spawn);
     writeState(sim);
-    float control[3] = {};
-    while (readFloats(control, 3)) {
+    float control[4] = {};
+    while (readFloats(control, 4)) {
         if (std::isnan(control[0])) sim.reset(monzaBodyPose, spawn);
         else frame(sim, control);
         writeState(sim);

@@ -33,18 +33,18 @@ class Sim:
         self.read()
 
     def read(self):
-        data = self.process.stdout.read(48)
-        if len(data) != 48:
+        data = self.process.stdout.read(52)
+        if len(data) != 52:
             raise RuntimeError("closed_loop stopped")
-        self.state = struct.unpack("<12f", data)
+        self.state = struct.unpack("<13f", data)
 
     def reset(self):
-        self.process.stdin.write(struct.pack("<3f", float("nan"), 0.0, 0.0))
+        self.process.stdin.write(struct.pack("<4f", float("nan"), 0.0, 0.0, 0.0))
         self.process.stdin.flush()
         self.read()
 
-    def frame(self, steer, throttle, brake):
-        self.process.stdin.write(struct.pack("<3f", steer, throttle, brake))
+    def frame(self, steer, throttle, brake, reverse=False):
+        self.process.stdin.write(struct.pack("<4f", steer, throttle, brake, float(reverse)))
         self.process.stdin.flush()
         self.read()
 
@@ -128,7 +128,7 @@ async def episode(sim, output):
         if tick == 0 and late_first_control:
             sim.frame(0.0, 0.0, 0.0)
         else:
-            sim.frame(clamp(control.steer), clamp(control.throttle), clamp(control.brake))
+            sim.frame(clamp(control.steer), clamp(control.throttle), clamp(control.brake), control.reverse)
         tick += 1
     log.close()
     print(f"Solution finished in {tick * 0.05} seconds after {tick} ticks")
