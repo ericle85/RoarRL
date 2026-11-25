@@ -1,3 +1,4 @@
+import math
 import platform
 import random
 import struct
@@ -24,7 +25,10 @@ actions = []
 count = 0
 while count < steps:
     duration = min(rng.randint(2, 60), steps - count)
-    action = struct.pack("<4f", rng.uniform(-1, 1), rng.random(), rng.random(), 0.0)
+    braking = rng.random() < 0.1
+    reverse = float(not braking and rng.random() < 0.1)
+    throttle = rng.uniform(0.7, 1.0) if reverse == 0 else rng.uniform(0.5, 1.0)
+    action = struct.pack("<4f", rng.uniform(-1, 1), throttle, rng.uniform(0.3, 1.0) if braking else 0.0, reverse)
     actions.append((action, duration))
     count += duration
 assert sum(duration for _, duration in actions) == steps
@@ -43,13 +47,23 @@ with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bu
     for _ in range(200):
         step(struct.pack("<4f", 0, 0, 0, 0))
     start = time.perf_counter()
+    reset = struct.pack("<4f", float("nan"), 0, 0, 0)
+    origin = struct.unpack("<13f", step(struct.pack("<4f", 0, 0, 0, 0)))[:3]
+    samples = []
+    pinned = 0
     for action, duration in actions:
         for _ in range(duration):
-            state = step(action)
+            state = step(reset if pinned >= 40 else action)
+            sample = struct.unpack("<13f", state)
+            pinned = pinned + 1 if any(sample[9:12]) else 0
+            samples.append(sample)
     elapsed = time.perf_counter() - start
     process.stdin.close()
     if process.wait() != 0:
         raise RuntimeError("simulator failed")
 
 print(f"steps={steps} elapsed={elapsed:.3f} steps_per_second={steps / elapsed:.1f} "
-      f"simulated_seconds_per_second={steps * 0.05 / elapsed:.1f} final_state={struct.unpack('<13f', state)}")
+      f"simulated_seconds_per_second={steps * 0.05 / elapsed:.1f}")
+print(f"max_distance_m={max(math.dist(origin, s[:3]) for s in samples):.1f} "
+      f"impulse_fraction={sum(any(s[9:12]) for s in samples) / steps:.3f} "
+      f"mean_speed_mps={sum(math.hypot(*s[6:9]) for s in samples) / steps:.2f}")
