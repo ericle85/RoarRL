@@ -56,7 +56,7 @@ assert source.count("10*PxPi") == 8
 Path(sys.argv[2]).write_text(source.replace("10*PxPi", "31.41592653589793f"))
 PY
 compile() {
-    clang++ -w $arch -std=c++17 -O2 -fPIC -ffp-contract=off -fno-builtin -fno-exceptions -fno-rtti \
+    clang++ -w $arch -std=c++17 -O2 -fPIC -ffp-contract=off -fno-builtin -fno-strict-aliasing -fno-exceptions -fno-rtti \
         -DNDEBUG -DPX_PHYSX_STATIC_LIB -DPX_SUPPORT_PVD=0 -DDISABLE_CUDA_PHYSX \
         -I"$here/src/sim" -I"$here/src/math" -I"$px/Include" -I"$px/Include/vehicle" -I"$px/Include/geometry" -I"$px/Include/common" \
         -I"$px/Include/extensions" -I"$px/Include/cloth" -I"$px/Include/pvd" -I"$px/Include/physxprofilesdk" \
@@ -80,8 +80,9 @@ compile -c "$here/tests/bench.cpp" -o "$out/bench.o"
 set --
 for dir in PhysX/src PhysX/src/buffering SimulationController/include GeomUtils/headers GeomUtils/src GeomUtils/src/mesh GeomUtils/src/convex GeomUtils/src/hf LowLevel/API/include SceneQuery/include; do set -- "$@" -I"$px/Source/$dir"; done
 compile "$@" -c "$here/src/sim/car.cpp" -o "$out/car.o"
-for dir in SimulationController/src LowLevelDynamics/include LowLevelDynamics/src LowLevel/software/include LowLevel/common/include/pipeline LowLevel/common/include/utils LowLevel/common/include/collision LowLevelAABB/include Common/src; do set -- "$@" -I"$px/Source/$dir"; done
+for dir in SimulationController/src LowLevelDynamics/include LowLevelDynamics/src LowLevel/software/include LowLevel/common/include/pipeline LowLevel/common/include/utils LowLevel/common/include/collision LowLevelAABB/include Common/src ../Include/GeomUtils GeomUtils/src/contact GeomUtils/src/pcm GeomUtils/src/gjk GeomUtils/src/common GeomUtils/src/intersection GeomUtils/src/distance LowLevel/common/include/collision; do set -- "$@" -I"$px/Source/$dir"; done
 compile "$@" -c "$here/src/sim/step.cpp" -o "$out/step.o"
+compile "$@" -c "$here/src/sim/collision.cpp" -o "$out/collision.o"
 compile "$@" -c "$here/tests/shadow.cpp" -o "$out/shadow.o"
 compile "$here/tests/layout.cpp" -o "$out/layout"
 for name in verify closed_loop bench shadow; do
@@ -96,7 +97,7 @@ for name in verify closed_loop bench shadow; do
         set -- -Wl,--whole-archive "$@" -Wl,--no-whole-archive
         system="-lpthread -ldl"
     fi
-    clang++ $arch -o "$out/$name" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/step.o" "$out/$name.o" "$out"/vehicle/*.o "$out"/math/*.o \
+    clang++ $arch -o "$out/$name" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/step.o" "$out/collision.o" "$out/$name.o" "$out"/vehicle/*.o "$out"/math/*.o \
         "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a" $system
 done
 
@@ -113,4 +114,4 @@ else
     shared_flags="-shared -Wl,-Bsymbolic -lpthread -ldl"
     extension=so
 fi
-clang++ $arch $shared_flags -o "$out/libroarsim.$extension" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/step.o" "$out/native.o" "$out"/vehicle/*.o "$out"/math/*.o "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a"
+clang++ $arch $shared_flags -o "$out/libroarsim.$extension" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/step.o" "$out/collision.o" "$out/native.o" "$out"/vehicle/*.o "$out"/math/*.o "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a"

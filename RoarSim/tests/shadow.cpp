@@ -1,4 +1,7 @@
-#include "step.h"
+#include "collision.h"
+#define private public
+#include "ScShapeInteraction.h"
+#undef private
 #include <chrono>
 
 using namespace monza;
@@ -31,7 +34,10 @@ int main(int argc, char** argv) {
     PxConstraint* vehicleConstraint = nullptr;
     if (sim.scene->getConstraints(&vehicleConstraint, 1) != 1) return 1;
     Sc::ConstraintCore& scConstraint = static_cast<NpConstraint*>(vehicleConstraint)->getScbConstraint().getScConstraint();
-    double stepTime = 0, simulateTime = 0;
+    Collision collision;
+    if (!collision.init(sim)) return 1;
+    long pairSteps = 0, pairMatched = 0, pairReported = 0, contactPairs = 0;
+    double stepTime = 0, collideTime = 0, simulateTime = 0;
     long compared = 0, matched = 0, skippedContacts = 0, skippedOther = 0, reported = 0;
     for (int index = 0; index < frames; ++index) {
         if (index % 100 == 0) sim.reset(monzaBodyPose, spawn);
@@ -68,6 +74,9 @@ int main(int argc, char** argv) {
                 const auto start = std::chrono::steady_clock::now();
                 stepCar({shadow.core, shadow.rigid, bodySim->getNodeIndex().index()}, constraint, constants, forces, sim.scene->getGravity(), dt);
                 stepTime += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+                const auto collideStart = std::chrono::steady_clock::now();
+                collision.collide(scBody.getCore());
+                collideTime += std::chrono::duration<double>(std::chrono::steady_clock::now() - collideStart).count();
             }
 
             const auto simulateStart = std::chrono::steady_clock::now();
@@ -77,6 +86,36 @@ int main(int argc, char** argv) {
             PxSimulationStatistics stats;
             sim.scene->getSimulationStatistics(stats);
             if (!runnable) { ++skippedOther; continue; }
+            {
+                PxsContactManagerOutputIterator outputs = static_cast<NpScene*>(sim.scene)->getScene().getScScene().getLowLevelContext()->getNphaseImplementationContext()->getContactManagerOutputs();
+                std::vector<std::pair<const PxsShapeCore*, const PxsContactManagerOutput*>> real;
+                for (PxU32 i = 0; i < bodySim->getActorInteractionCount(); ++i) {
+                    Sc::Interaction* interaction = bodySim->getActorInteractions()[i];
+                    if (interaction->getType() != Sc::InteractionType::eOVERLAP) continue;
+                    Sc::ShapeInteraction* shapeInteraction = static_cast<Sc::ShapeInteraction*>(interaction);
+                    if (!shapeInteraction->mManager || &shapeInteraction->getShape0().getCore().getCore() != collision.car[collision.chassis].shape) continue;
+                    real.push_back({&shapeInteraction->getShape1().getCore().getCore(), &outputs.getContactManager(shapeInteraction->mManager->getWorkUnit().mNpIndex)});
+                }
+                bool ok = real.size() == collision.pairs.size();
+                for (const Pair& pair : collision.pairs) {
+                    const auto found = std::find_if(real.begin(), real.end(), [&](const auto& r) { return r.first == collision.track[pair.track].shape; });
+                    if (found == real.end()) { ok = false; continue; }
+                    const PxsContactManagerOutput& a = *found->second;
+                    const PxsContactManagerOutput& b = pair.output;
+                    const PxU8 touch = PxsContactManagerStatusFlag::eHAS_TOUCH | PxsContactManagerStatusFlag::eHAS_NO_TOUCH;
+                    if (b.nbContacts) ++contactPairs;
+                    ok = ok && a.nbContacts == b.nbContacts && a.nbPatches == b.nbPatches && (a.statusFlag & touch) == (b.statusFlag & touch) &&
+                         same(a.contactPatches, b.contactPatches, b.nbPatches * sizeof(PxContactPatch)) &&
+                         same(a.contactPoints, b.contactPoints, b.nbContacts * sizeof(PxContact));
+                }
+                ++pairSteps;
+                if (ok) ++pairMatched;
+                else if (pairReported++ < 5) {
+                    std::printf("pair mismatch frame %d substep %d: physx %zu mine %zu\n", index, substep, real.size(), collision.pairs.size());
+                    for (const auto& r : real) std::printf("    physx %p contacts %u patches %u\n", (const void*)r.first, r.second->nbContacts, r.second->nbPatches);
+                    for (const Pair& pair : collision.pairs) std::printf("    mine  %p contacts %u patches %u\n", (const void*)collision.track[pair.track].shape, pair.output.nbContacts, pair.output.nbPatches);
+                }
+            }
             if (stats.nbDiscreteContactPairsWithContacts) { ++skippedContacts; continue; }
             ++compared;
             const PxsBodyCore& real = scBody.getCore();
@@ -99,7 +138,8 @@ int main(int argc, char** argv) {
         }
         sim.syncComponent();
     }
-    std::printf("us/substep stepCar %.3f simulate %.3f\n", 1e6 * stepTime / (frames * 10.0), 1e6 * simulateTime / (frames * 10.0));
+    std::printf("us/substep stepCar %.3f collide %.3f simulate %.3f\n", 1e6 * stepTime / (frames * 10.0), 1e6 * collideTime / (frames * 10.0), 1e6 * simulateTime / (frames * 10.0));
+    std::printf("pair steps %ld matched %ld pair-steps with contacts %ld\n", pairSteps, pairMatched, contactPairs);
     std::printf("compared %ld matched %ld skipped contacts %ld skipped other %ld\n", compared, matched, skippedContacts, skippedOther);
     return compared == matched ? 0 : 1;
 }
