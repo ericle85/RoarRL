@@ -246,8 +246,6 @@ void RTree::traverseRay(
 	for (PxI32 j = PxI32(mNumRootPages-1); j >= 0; j --)
 		stack[stackPtr++] = j*sizeof(RTreePage);
 
-	PX_ALIGN_PREFIX(16) PxU32 resa[4] PX_ALIGN_SUFFIX(16);
-
 	while (stackPtr)
 	{
 		PxU32 top = stack[--stackPtr];
@@ -275,7 +273,7 @@ void RTree::traverseRay(
 
 		// 1i disabled test
 		// AP scaffold - optimization opportunity - can save 2 instructions here
-		VecU32V ignore4a = V4IsGrtrV32u(minx4a, maxx4a); // 1 if degenerate box (empty slot in the page)
+		BoolV ignore4a = V4IsGrtr(minx4a, maxx4a); // 1 if degenerate box (empty slot in the page)
 
 		if (inflate)
 		{
@@ -309,24 +307,11 @@ void RTree::traverseRay(
 		// 8i
 		Vec4V maxOfNeasa = V4Max(V4Max(tminxa, tminya), tminza);
 		Vec4V minOfFarsa = V4Min(V4Min(tmaxxa, tmaxya), tmaxza);
-		ignore4a = V4U32or(ignore4a, V4IsGrtrV32u(epsFloat4, minOfFarsa));  // if tfar is negative, ignore since its a ray, not a line
-		// AP scaffold: update the build to eliminate 3 more instructions for ignore4a above
-		//VecU32V ignore4a = V4IsGrtrV32u(epsFloat4, minOfFarsa);  // if tfar is negative, ignore since its a ray, not a line
-		ignore4a = V4U32or(ignore4a, V4IsGrtrV32u(maxOfNeasa, maxT4));  // if tnear is over maxT, ignore this result
-
-		// 2i
-		VecU32V resa4 = V4IsGrtrV32u(maxOfNeasa, minOfFarsa); // if 1 => fail
-		resa4 = V4U32or(resa4, ignore4a);
-
-		// 1i
-		V4U32StoreAligned(resa4, reinterpret_cast<VecU32V*>(resa));
-
-		PxU32* ptrs = (reinterpret_cast<RTreePage*>(tn))->ptrs;
-
-		stack[stackPtr] = ptrs[0]; stackPtr += (1+resa[0]); // AP scaffold TODO: use VecU32add
-		stack[stackPtr] = ptrs[1]; stackPtr += (1+resa[1]);
-		stack[stackPtr] = ptrs[2]; stackPtr += (1+resa[2]);
-		stack[stackPtr] = ptrs[3]; stackPtr += (1+resa[3]);
+		ignore4a = BOr(ignore4a, V4IsGrtr(epsFloat4, minOfFarsa));  // if tfar is negative, ignore since its a ray, not a line
+		ignore4a = BOr(ignore4a, V4IsGrtr(maxOfNeasa, maxT4));  // if tnear is over maxT, ignore this result
+		const BoolV rejected = BOr(ignore4a, V4IsGrtr(maxOfNeasa, minOfFarsa));
+		for (PxU32 mask = BGetBitMask(BNot(rejected)); mask; mask &= mask - 1)
+			stack[stackPtr++] = tn->ptrs[Ps::lowestSetBit(mask)];
 	}
 }
 
