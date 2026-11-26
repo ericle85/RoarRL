@@ -74,6 +74,9 @@ public:
 	{
 	}
 
+#if PX_LINUX && PX_CLANG
+	__attribute__((flatten, always_inline))
+#endif
 	PX_FORCE_INLINE Ps::IntBool overlap(const PxVec3& vert0, const PxVec3& vert1, const PxVec3& vert2, PxRaycastHit& hit) const
 	{
 		if(!intersectRayTriangle(mOrigin, mDir, vert0, vert1, vert2, hit.distance, hit.u, hit.v, !mBothSides, mGeomEpsilon))
