@@ -1,5 +1,4 @@
-#include "collision.h"
-#include "NpPhysics.h"
+#include "sim.h"
 #include <chrono>
 
 using namespace monza;
@@ -42,44 +41,13 @@ int main(int argc, char** argv) {
     std::memcpy(spawn, spawnData.data(), sizeof(spawn));
     sim.initComponent(spawn);
     const int frames = std::atoi(argv[5]);
-    const bool port = argc > 6 && std::strcmp(argv[6], "port") == 0;
-    Collision collision;
-    if (port && !collision.init(sim)) return 1;
-    if (port) static_cast<NpScene*>(sim.scene)->getScene().updateLowLevelMaterial(static_cast<NpPhysics&>(sim.scene->getPhysics()).getMaterialManager().getMaterials());
-    Sc::BodyCore& scBody = static_cast<NpRigidDynamic&>(*sim.actor).getScbBodyFast().getScBody();
-    const PxU32 constraintInteractions = scBody.getCore().numCountedInteractions;
-    PxConstraint* vehicleConstraint = nullptr;
-    if (sim.scene->getConstraints(&vehicleConstraint, 1) != 1) return 1;
-    Sc::ConstraintCore& scConstraint = static_cast<NpConstraint*>(vehicleConstraint)->getScbConstraint().getScConstraint();
-    const PxVec3 gravity = sim.scene->getGravity();
-    const auto portStep = [&](float dt) {
-        Sc::BodySim* bodySim = scBody.getSim();
-        Forces forces;
-        const Sc::SimStateData* state = scBody.getSimStateData(false);
-        const bool accDirty = bodySim->readVelocityModFlag(Sc::VMF_ACC_DIRTY);
-        if (accDirty && state) {
-            forces.dirty = true;
-            forces.linear = state->getVelocityModData()->getLinearVelModPerSec();
-            forces.angular = state->getVelocityModData()->getAngularVelModPerSec();
-        }
-        bodySim->setForcesToDefaults(accDirty);
-        PxsBodyCore& core = scBody.getCore();
-        PxsRigidBody& rigid = bodySim->getLowLevelBody();
-        if (core.wakeCounter == 0.0f && bodySim->isActive()) bodySim->setActive(false);
-        collision.collide(core);
-        core.numCountedInteractions = constraintInteractions + PxU32(collision.pairs.size());
-        stepCar({core, rigid, bodySim->getNodeIndex().index()}, scConstraint.getSim()->getLowLevelConstraint(), scConstraint.getPxConnector()->prepareData(),
-                forces, gravity, dt, &collision);
-        collision.finish(core, rigid.mLastTransform);
-        static_cast<NpRigidDynamic&>(*sim.actor).getScbBodyFast().syncState();
-    };
+    const bool physx = argc > 6 && std::strcmp(argv[6], "physx") == 0;
     uint64_t hash = 1469598103934665603ull;
     const auto start = Clock::now();
     for (int index = 0; index < frames; ++index) {
-        if (index % 100 == 0) timed(5, [&] { sim.reset(monzaBodyPose, spawn); collision.invalidate(); });
+        if (index % 100 == 0) timed(5, [&] { sim.reset(monzaBodyPose, spawn); });
         const float control[5] = {index % 60 < 30 ? 0.3f : -0.2f, 0.8f, 0.0f, 0.0f, 0.0f};
         sim.contacts.clear();
-        collision.peakImpulse = PxVec3(0);
         sim.processControl(false);
         for (int substep = 0; substep < 10; ++substep) {
             const float dt = substep == 9 ? 0.005000002682209015f : 0.004999999888241291f;
@@ -87,9 +55,8 @@ int main(int argc, char** argv) {
             if (substep == 0) sim.updateInputs(control[0], control[1], control[2], false);
             timed(1, [&] { sim.tickVehicle(dt); });
             timed(2, [&] { sim.vehicleUpdate(dt); });
-            timed(3, [&] { if (port) portStep(dt); else sim.simulate(dt, substep == 9); });
+            timed(3, [&] { if (physx) sim.simulatePhysX(dt, substep == 9); else sim.simulate(dt, substep == 9); });
         }
-        if (port) sim.contacts.impulse = collision.peakImpulse;
         timed(4, [&] { sim.syncComponent(); });
         hash = hashState(sim, hash);
     }

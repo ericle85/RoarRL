@@ -9,6 +9,7 @@
 #include <typeinfo>
 #include <vector>
 #include <string>
+#include <memory>
 #include <emmintrin.h>
 #define private public
 #define protected public
@@ -37,6 +38,8 @@ void tireShader(const void* shaderData, const PxF32 tireFriction, const PxF32 lo
 PxQueryHitType::Enum wheelRaycastPreFilter(PxFilterData suspension, PxFilterData hit, const void*, PxU32, PxHitFlags&);
 PxFilterFlags simFilterShader(PxFilterObjectAttributes attributes0, PxFilterData filterData0, PxFilterObjectAttributes attributes1, PxFilterData filterData1,
                               PxPairFlags& pairFlags, const void*, PxU32);
+
+struct Collision;
 
 struct Inputs {
     float rawSteer = 0, rawThrottle = 0, rawBrake = 0;
@@ -92,6 +95,8 @@ struct Sim {
     float dragCoefficient = 0.15f, chassisWidth = 180.0f, chassisHeight = 140.0f, debugDrag = 0.0f;
     bool lastReverse = false;
     int appliedGear = 0;
+    std::shared_ptr<Collision> port;
+    bool portStale = true;
 
     ~Sim();
     bool create(const char* trackPath, const char* setupPath, const char* frictionPath, const PxTransform& bodyPose);
@@ -104,7 +109,9 @@ struct Sim {
     void updateDrag();
     void vehicleUpdate(float dt);
     float forwardSpeed() const;
+    bool initPort();
     void simulate(float dt, bool lastSubstep);
+    void simulatePhysX(float dt, bool lastSubstep);
     void initComponent(const float* captured);
     void syncComponent();
     bool moveComponent(const float* goal, const float* moveQuat);

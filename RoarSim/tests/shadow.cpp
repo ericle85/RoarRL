@@ -136,7 +136,7 @@ int main(int argc, char** argv) {
             }
 
             const auto simulateStart = std::chrono::steady_clock::now();
-            sim.simulate(dt, substep == 9);
+            sim.simulatePhysX(dt, substep == 9);
             simulateTime += std::chrono::duration<double>(std::chrono::steady_clock::now() - simulateStart).count();
 
             PxSimulationStatistics stats;

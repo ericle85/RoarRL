@@ -343,4 +343,60 @@ void Collision::finish(PxsBodyCore &core, const PxTransform &lastTransform) {
                       true);
 }
 
+bool Sim::initPort() {
+  port = std::make_shared<Collision>();
+  Collision &collision = *port;
+  if (!collision.init(*this))
+    return false;
+  NpScene &npScene = *static_cast<NpScene *>(scene);
+  npScene.getScene().updateLowLevelMaterial(
+      static_cast<NpPhysics &>(scene->getPhysics())
+          .getMaterialManager()
+          .getMaterials());
+  collision.scBody =
+      &static_cast<NpRigidDynamic &>(*actor).getScbBodyFast().getScBody();
+  collision.constraintInteractions =
+      collision.scBody->getCore().numCountedInteractions;
+  PxConstraint *constraint = nullptr;
+  if (scene->getConstraints(&constraint, 1) != 1)
+    return false;
+  collision.scConstraint =
+      &static_cast<NpConstraint *>(constraint)->getScbConstraint().getScConstraint();
+  collision.gravity = scene->getGravity();
+  return true;
+}
+
+void Sim::simulate(float dt, bool) {
+  Collision &collision = *port;
+  if (portStale)
+    collision.invalidate();
+  portStale = false;
+  Sc::BodyCore &scBody = *collision.scBody;
+  Sc::BodySim *bodySim = scBody.getSim();
+  Forces forces;
+  const Sc::SimStateData *state = scBody.getSimStateData(false);
+  const bool accDirty = bodySim->readVelocityModFlag(Sc::VMF_ACC_DIRTY);
+  if (accDirty && state) {
+    forces.dirty = true;
+    forces.linear = state->getVelocityModData()->getLinearVelModPerSec();
+    forces.angular = state->getVelocityModData()->getAngularVelModPerSec();
+  }
+  bodySim->setForcesToDefaults(accDirty);
+  PxsBodyCore &core = scBody.getCore();
+  PxsRigidBody &rigid = bodySim->getLowLevelBody();
+  if (core.wakeCounter == 0.0f && bodySim->isActive())
+    bodySim->setActive(false);
+  collision.peakImpulse = contacts.impulse;
+  collision.collide(core);
+  core.numCountedInteractions =
+      collision.constraintInteractions + PxU32(collision.pairs.size());
+  stepCar({core, rigid, bodySim->getNodeIndex().index()},
+          collision.scConstraint->getSim()->getLowLevelConstraint(),
+          collision.scConstraint->getPxConnector()->prepareData(), forces,
+          collision.gravity, dt, &collision);
+  collision.finish(core, rigid.mLastTransform);
+  static_cast<NpRigidDynamic &>(*actor).getScbBodyFast().syncState();
+  contacts.impulse = collision.peakImpulse;
+}
+
 } // namespace monza

@@ -23,6 +23,7 @@
 #include "ScStaticSim.h"
 #include "ScShapeSim.h"
 #include "ScShapeIterator.h"
+#include "NpPhysics.h"
 #undef private
 #undef protected
 
@@ -86,6 +87,10 @@ struct Collision {
     bool stepped = false;
     bool wakeBeforeSolve = false;
     const PxsBodyCore* body = nullptr;
+    Sc::BodyCore* scBody = nullptr;
+    Sc::ConstraintCore* scConstraint = nullptr;
+    PxU32 constraintInteractions = 0;
+    PxVec3 gravity = PxVec3(0);
 
     ~Collision();
     bool init(Sim& sim);

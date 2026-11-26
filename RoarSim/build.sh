@@ -76,6 +76,7 @@ for name in sim shaders component native; do compile -c "$here/src/sim/$name.cpp
 compile -c "$here/src/math/ue_math.cpp" -o "$out/ue_math.o"
 compile -c "$here/tests/verify.cpp" -o "$out/verify.o"
 compile -c "$here/tests/closed_loop.cpp" -o "$out/closed_loop.o"
+compile -c "$here/tests/bench.cpp" -o "$out/bench.o"
 set --
 for dir in PhysX/src PhysX/src/buffering SimulationController/include GeomUtils/headers GeomUtils/src GeomUtils/src/mesh GeomUtils/src/convex GeomUtils/src/hf LowLevel/API/include SceneQuery/include; do set -- "$@" -I"$px/Source/$dir"; done
 compile "$@" -c "$here/src/sim/car.cpp" -o "$out/car.o"
@@ -83,7 +84,6 @@ for dir in SimulationController/src LowLevelDynamics/include LowLevelDynamics/sr
 compile "$@" -c "$here/src/sim/step.cpp" -o "$out/step.o"
 compile "$@" -c "$here/src/sim/collision.cpp" -o "$out/collision.o"
 compile "$@" -c "$here/tests/shadow.cpp" -o "$out/shadow.o"
-compile "$@" -c "$here/tests/bench.cpp" -o "$out/bench.o"
 compile "$here/tests/layout.cpp" -o "$out/layout"
 for name in verify closed_loop bench shadow; do
     set --

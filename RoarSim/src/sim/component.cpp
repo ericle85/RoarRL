@@ -108,6 +108,7 @@ void Sim::teleport(const float *location, const float *rotator) {
   actor->setGlobalPose(
       PxTransform(position, PxQuat(bodyRotation[0], bodyRotation[1],
                                    bodyRotation[2], bodyRotation[3])));
+  portStale = true;
 }
 
 void Sim::componentRotator(float *rotator) {

@@ -165,10 +165,11 @@ bool Sim::create(const char *trackPath, const char *setupPath,
     frictionPairs->setTypePairFriction(m, 1, t1);
   }
   std::fclose(friction);
-  return true;
+  return initPort();
 }
 
 Sim::~Sim() {
+  port.reset();
   if (batch)
     batch->release();
   if (frictionPairs)
@@ -209,6 +210,7 @@ void Sim::reset(const PxTransform &pose, const float *captured) {
   appliedGear = 0;
   contacts.clear();
   debugDrag = 0.0f;
+  portStale = true;
   initComponent(captured);
 }
 
@@ -312,7 +314,7 @@ void Sim::vehicleUpdate(float dt) {
                    queryResults, nullptr);
 }
 
-void Sim::simulate(float dt, bool lastSubstep) {
+void Sim::simulatePhysX(float dt, bool lastSubstep) {
   scene->simulate(dt);
   if (!lastSubstep)
     scene->setSceneQueryUpdateMode(
