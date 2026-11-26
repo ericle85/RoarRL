@@ -190,11 +190,15 @@ public:
 
 	PxF32 getDet() const {return mdetM;}
 
+	template <PxU32 dimension = 0>
 	void decomposeLU(const MatrixNN& A)
 	{
-		const PxU32 D = A.mSize;
+		const PxU32 D = dimension ? dimension : A.mSize;
 
-		mLU = A;
+		mLU.setSize(D);
+		for (PxU32 r = 0; r < D; ++r)
+			for (PxU32 c = 0; c < D; ++c)
+				mLU.set(r, c, A.get(r, c));
 
 		mdetM = 1.0f;
 
@@ -270,9 +274,10 @@ public:
 	//Returns false if the lu decomposition resulted in zero determinant ie the matrix has no inverse and no solution exists for x.
 	//Returns false if the size of either b or x doesn't match the size of the matrix passed to decomposeLU.
 	//If false is returned then each relevant element of x is set to zero. 
+	template <PxU32 dimension = 0>
 	bool solve(const VectorN& b, VectorN& x) const
 	{
-		const PxU32 D = x.getSize();
+		const PxU32 D = dimension ? dimension : x.getSize();
 
 		if((b.getSize() != x.getSize()) || (b.getSize() != mLU.getSize()) || (0.0f == mdetM))
 		{
@@ -283,7 +288,8 @@ public:
 			return false;
 		}
 
-		x = b;
+		for (PxU32 i = 0; i < D; ++i)
+			x[i] = b[i];
 
 		// Perform row permutation to get Pb
 		for(PxU32 i = 0; i < D-1; ++i) 
@@ -332,9 +338,10 @@ class MatrixNGaussSeidelSolver
 {
 public:
 
+	template <PxU32 dimension = 0>
 	void solve(const PxU32 maxIterations, const PxF32 tolerance, const MatrixNN& A, const VectorN& b, VectorN& result) const
 	{
-		const PxU32 N = A.getSize();
+		const PxU32 N = dimension ? dimension : A.getSize();
 
 		VectorN DInv(N);
 		PxF32 bLength2 = 0.0f;

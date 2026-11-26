@@ -32,7 +32,7 @@ static uint64_t hashState(Sim& sim, uint64_t hash) {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 6) return std::fprintf(stderr, "usage: bench <scene> <setup> <friction> <spawn> <frames> [physx]\n"), 2;
+    if (argc < 6) return std::fprintf(stderr, "usage: bench <scene> <setup> <friction> <spawn> <frames> [physx|vehicle-physx]\n"), 2;
     Sim sim;
     if (!sim.create(argv[1], argv[2], argv[3], monzaBodyPose)) return 1;
     alignas(16) float spawn[16] = {};
@@ -42,6 +42,7 @@ int main(int argc, char** argv) {
     sim.initComponent(spawn);
     const int frames = std::atoi(argv[5]);
     const bool physx = argc > 6 && std::strcmp(argv[6], "physx") == 0;
+    const bool vehiclePhysX = physx || (argc > 6 && std::strcmp(argv[6], "vehicle-physx") == 0);
     uint64_t hash = 1469598103934665603ull;
     const auto start = Clock::now();
     for (int index = 0; index < frames; ++index) {
@@ -54,7 +55,7 @@ int main(int argc, char** argv) {
             timed(0, [&] { if (physx) sim.raycastsPhysX(); else sim.raycasts(); });
             if (substep == 0) sim.updateInputs(control[0], control[1], control[2], false);
             timed(1, [&] { sim.tickVehicle(dt); });
-            timed(2, [&] { sim.vehicleUpdate(dt); });
+            timed(2, [&] { if (vehiclePhysX) sim.vehicleUpdatePhysX(dt); else sim.vehicleUpdate(dt); });
             timed(3, [&] { if (physx) sim.simulatePhysX(dt, substep == 9); else sim.simulate(dt, substep == 9); });
         }
         timed(4, [&] { sim.syncComponent(); });

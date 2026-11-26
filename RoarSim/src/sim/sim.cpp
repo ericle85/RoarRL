@@ -326,7 +326,18 @@ void Sim::updateDrag() {
 
 float Sim::forwardSpeed() const { return vehicle->computeForwardSpeed(); }
 
+bool updateVehicle4W(
+    float dt, const PxVec3 &gravity,
+    const PxVehicleDrivableSurfaceToTireFrictionPairs &frictionPairs,
+    PxVehicleDrive4W &vehicle, PxVehicleWheelQueryResult &results);
+
 void Sim::vehicleUpdate(float dt) {
+  if (!updateVehicle4W(dt, scene->getGravity(), *frictionPairs, *vehicle,
+                       queryResults[0]))
+    vehicleUpdatePhysX(dt);
+}
+
+void Sim::vehicleUpdatePhysX(float dt) {
   PxVehicleWheels *vehicles[1] = {vehicle};
   PxVehicleUpdates(dt, scene->getGravity(), *frictionPairs, 1, vehicles,
                    queryResults, nullptr);

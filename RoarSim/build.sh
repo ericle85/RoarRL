@@ -67,8 +67,11 @@ compile() {
 }
 for file in "$px"/Source/PhysXVehicle/src/*.cpp; do
     name=$(basename "$file" .cpp)
-    [ "$name" != PxVehicleUpdate ] || file="$out/vehicle/PxVehicleUpdate.cpp"
-    compile -c "$file" -o "$out/vehicle/$name.o"
+    if [ "$name" = PxVehicleUpdate ]; then
+        compile -DROARSIM_VEHICLE_PORT -c "$out/vehicle/PxVehicleUpdate.cpp" -o "$out/vehicle/$name.o"
+    else
+        compile -c "$file" -o "$out/vehicle/$name.o"
+    fi
 done
 px="$core/PhysX_3.4"
 shared="$core/PxShared"

@@ -1079,6 +1079,21 @@ public:
 		return 0;
 	}
 
+#ifdef ROARSIM_VEHICLE_PORT
+	static PX_FORCE_INLINE PxU32 lookupSmallTable(const PxVehicleDrivableSurfaceToTireFrictionPairs& pairs, const PxMaterial* material)
+	{
+		for(PxU32 i = pairs.mNbSurfaceTypes; material && i > 0; --i)
+			if(pairs.mDrivableSurfaceMaterials[i - 1] == material)
+				return pairs.mDrivableSurfaceTypes[i - 1].mType;
+		return 0;
+	}
+
+	static bool hasSmallTable(const PxVehicleDrivableSurfaceToTireFrictionPairs& pairs)
+	{
+		return pairs.mNbSurfaceTypes <= 2;
+	}
+#endif
+
 private:
 
 	PxU32 mNbEntries; 
@@ -2776,6 +2791,7 @@ public:
 ////////////////////////////////////////////////////////////////////////////
 
 
+template <bool staticRaycasts>
 void storeHit
 (const ProcessSuspWheelTireConstData& constData, const ProcessSuspWheelTireInputData& inputData,
  const PxU16 hitQueryType, 
@@ -2816,10 +2832,15 @@ void storeHit
 	}
 	//Hash table for quick lookup of drivable surface type from material.
 	const PxVehicleDrivableSurfaceToTireFrictionPairs* PX_RESTRICT frictionPairs = constData.frictionPairs;
-	VehicleSurfaceTypeHashTable surfaceTypeHashTable(*constData.frictionPairs);
-	if (NULL != material)
+#ifdef ROARSIM_VEHICLE_PORT
+	if (staticRaycasts)
+		surfaceType = VehicleSurfaceTypeHashTable::lookupSmallTable(*frictionPairs, material);
+	else
+#endif
 	{
-		surfaceType = surfaceTypeHashTable.get(material);
+		VehicleSurfaceTypeHashTable surfaceTypeHashTable(*frictionPairs);
+		if (NULL != material)
+			surfaceType = surfaceTypeHashTable.get(material);
 	}
 	const PxVehicleTireData& tire = inputData.vehWheels4SimData->getTireData(i);
 	const PxF32 frictionMultiplier = frictionPairs->getTypePairFriction(surfaceType, tire.mType);
@@ -2845,6 +2866,7 @@ void storeHit
 	cachedHitQueryTypes[i] = hitQueryType;
 }
 
+template <bool staticRaycasts = false>
 void processSuspTireWheels
 (const PxU32 startWheelIndex, 
  const ProcessSuspWheelTireConstData& constData, const ProcessSuspWheelTireInputData& inputData, 
@@ -2985,10 +3007,10 @@ void processSuspTireWheels
 	PxVec3 hitContactPoints4[4];
 	PxVec3 hitContactNormals4[4];
 	const PxRaycastQueryResult* PX_RESTRICT raycastResults=inputData.vehWheels4DynData->mRaycastResults;
-	const PxSweepQueryResult* PX_RESTRICT sweepResults=inputData.vehWheels4DynData->mSweepResults;
-	if(raycastResults || sweepResults)
+	const PxSweepQueryResult* PX_RESTRICT sweepResults=staticRaycasts ? NULL : inputData.vehWheels4DynData->mSweepResults;
+	if(staticRaycasts || raycastResults || sweepResults)
 	{
-		const PxU16 queryType = raycastResults ? 0u : 1u;
+		const PxU16 queryType = (staticRaycasts || raycastResults) ? 0u : 1u;
 
 		//If we have a blocking hit then always take that.
 		//If we don't have a blocking hit then search for the "best" hit from all the touches.
@@ -2998,10 +3020,10 @@ void processSuspTireWheels
 			PX_CHECK_AND_RETURN(!raycastResults || (0 == raycastResults[i].nbTouches), "Raycasts must generate blocking hits");
 
 			PxU32 hitCount = 0;
-			if ((raycastResults && raycastResults[i].hasBlock) || (sweepResults && sweepResults[i].hasBlock))
+			if (((staticRaycasts || raycastResults) && raycastResults[i].hasBlock) || (sweepResults && sweepResults[i].hasBlock))
 			{
 				//We have a blocking it so use that.
-				const PxLocationHit& hit = raycastResults ? static_cast<const PxLocationHit&>(raycastResults[i].block) : static_cast<const PxLocationHit&>(sweepResults[i].block);
+				const PxLocationHit& hit = (staticRaycasts || raycastResults) ? static_cast<const PxLocationHit&>(raycastResults[i].block) : static_cast<const PxLocationHit&>(sweepResults[i].block);
 
 				//Test that the hit actor isn't the vehicle itself.
 				PX_CHECK_AND_RETURN(constData.vehActor != hit.actor, "Vehicle raycast has hit itself.  Please check the filter data to avoid this.");
@@ -3016,7 +3038,7 @@ void processSuspTireWheels
 					PxVec4 hitPlane(hitNorm, hitD);
 
 					//Store the hit data in the various arrays.
-					storeHit(constData, inputData,
+					storeHit<staticRaycasts>(constData, inputData,
 						queryType,
 						hit, hitPlane,
 						i,
@@ -3097,7 +3119,7 @@ void processSuspTireWheels
 						//store the hit. 
 						if (successIntersection && dx > bestTouchDistance)
 						{
-							storeHit(constData, inputData,
+							storeHit<false>(constData, inputData,
 								    queryType,
 									hit, hitPlane,
 									i,
@@ -3231,7 +3253,7 @@ void processSuspTireWheels
 			PxF32 dx;
 			PxVec3 wheelBottomPos;
 			bool successIntersection = true;
-			if(0 == hitQueryTypes4[i])
+			if(staticRaycasts || 0 == hitQueryTypes4[i])
 			{
 				successIntersection  = intersectRayPlane
 					(carChassisTrnsfm, 
@@ -3294,7 +3316,7 @@ void processSuspTireWheels
 				//Modify the relative velocity at the wheel contact point if the hit actor is a dynamic.
 				PxRigidDynamic* dynamicHitActor=NULL;
 				PxVec3 hitActorVelocity(0,0,0);
-				if(hitContactActors4[i] && ((dynamicHitActor = hitContactActors4[i]->is<PxRigidDynamic>()) != NULL))
+				if(!staticRaycasts && hitContactActors4[i] && ((dynamicHitActor = hitContactActors4[i]->is<PxRigidDynamic>()) != NULL))
 				{
 					hitActorVelocity = PxRigidBodyExt::getVelocityAtPos(*dynamicHitActor,wheelBottomPos);
 					wheelBottomVel -= hitActorVelocity;
@@ -3755,6 +3777,7 @@ struct ImplicitSolverOutput
 	PxVehicleDriveDynData* driveDynData;
 };
 
+template <bool standalone>
 void solveDrive4WInternaDynamicsEnginePlusDrivenWheels
 (const ImplicitSolverInput& input, ImplicitSolverOutput* output)
 {
@@ -3859,14 +3882,14 @@ void solveDrive4WInternaDynamicsEnginePlusDrivenWheels
 	if(PxVehicleClutchAccuracyMode::eBEST_POSSIBLE == accuracyMode)
 	{
 		MatrixNNLUSolver solver;
-		solver.decomposeLU(A);
-		solver.solve(b,result);
+		solver.decomposeLU<standalone ? 5 : 0>(A);
+		solver.solve<standalone ? 5 : 0>(b,result);
 		PX_WARN_ONCE_IF(!isValid(A,b,result), "Unable to compute new PxVehicleDrive4W internal rotation speeds.  Please check vehicle sim data, especially clutch strength; engine moi and damping; wheel moi and damping");
 	}
 	else
 	{
 		MatrixNGaussSeidelSolver solver;
-		solver.solve(maxIterations, gSolverTolerance, A, b, result);
+		solver.solve<standalone ? 5 : 0>(maxIterations, gSolverTolerance, A, b, result);
 	}
 
 	//Check for sanity in the resultant internal rotation speeds.
@@ -4603,6 +4626,13 @@ public:
 		const bool* vehiclesToRaycast,
 		const PxF32 sweepWidthScale, const PxF32 sweepRadiusScale);
 
+#ifdef ROARSIM_VEHICLE_PORT
+	static bool updateStandalone4W(PxF32 timestep, const PxVec3& gravity,
+		const PxVehicleDrivableSurfaceToTireFrictionPairs& frictionPairs,
+		PxVehicleDrive4W& vehicle, PxVehicleWheelQueryResult& results);
+#endif
+
+	template <bool standalone = false>
 	static void updateDrive4W(
 		const PxF32 timestep, 
 		const PxVec3& gravity, const PxF32 gravityMagnitude, const PxF32 recipGravityMagnitude, 
@@ -4779,6 +4809,7 @@ public:
 	static void shiftOrigin(const PxVec3& shift, const PxU32 numVehicles, PxVehicleWheels** vehicles);
 };
 
+template <bool standalone>
 void PxVehicleUpdate::updateDrive4W(
 const PxF32 timestep, 
 const PxVec3& gravity, const PxF32 gravityMagnitude, const PxF32 recipGravityMagnitude, 
@@ -4856,15 +4887,15 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 	const PxVehicleWheels4SimData* wheels4SimDatas=vehDrive4W->mWheelsSimData.mWheels4SimData;
 	const PxVehicleTireLoadFilterData& tireLoadFilterData=vehDrive4W->mWheelsSimData.mNormalisedLoadFilter;
 	PxVehicleWheels4DynData* wheels4DynDatas=vehDrive4W->mWheelsDynData.mWheels4DynData;
-	const PxU32 numWheels4=vehDrive4W->mWheelsSimData.mNbWheels4;
-	const PxU32 numActiveWheels=vehDrive4W->mWheelsSimData.mNbActiveWheels;
+	const PxU32 numWheels4=standalone ? 1 : vehDrive4W->mWheelsSimData.mNbWheels4;
+	const PxU32 numActiveWheels=standalone ? 4 : vehDrive4W->mWheelsSimData.mNbActiveWheels;
 	const PxU32 numActiveWheelsInLast4=4-(4*numWheels4 - numActiveWheels);
-	const PxVehicleDriveSimData4W driveSimData=vehDrive4W->mDriveSimData;
+	const PxVehicleDriveSimData4W& driveSimData=vehDrive4W->mDriveSimData;
 	PxVehicleDriveDynData& driveDynData=vehDrive4W->mDriveDynData;
 	PxRigidDynamic* vehActor=vehDrive4W->mActor;
 
 	//We need to store that data we are going to write to actors so we can do this at the end in one go with fewer write locks.
-	PxVehicleWheelConcurrentUpdateData wheelConcurrentUpdates[PX_MAX_NB_WHEELS];
+	PxVehicleWheelConcurrentUpdateData wheelConcurrentUpdates[standalone ? 4 : PX_MAX_NB_WHEELS];
 	PxVehicleConcurrentUpdateData vehicleConcurrentUpdates;
 	vehicleConcurrentUpdates.nbConcurrentWheelUpdates = numActiveWheels;
 	vehicleConcurrentUpdates.concurrentWheelUpdates = wheelConcurrentUpdates;
@@ -4887,7 +4918,7 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 			//Driving inputs so we need the actor to start moving.
 			vehicleConcurrentUpdates.wakeup = true;
 		}
-		else if(isOnDynamicActor(vehDrive4W->mWheelsSimData, vehDrive4W->mWheelsDynData))
+		else if(!standalone && isOnDynamicActor(vehDrive4W->mWheelsSimData, vehDrive4W->mWheelsDynData))
 		{
 			//Driving on dynamic so we need to keep moving.
 			vehicleConcurrentUpdates.wakeup = true;
@@ -4930,7 +4961,7 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 	}
 
 	//We need to store data to pose the wheels at the end.
-	PxWheelQueryResult wheelQueryResults[PX_MAX_NB_WHEELS];
+	PxWheelQueryResult wheelQueryResults[standalone ? 4 : PX_MAX_NB_WHEELS];
 
 	END_TIMER(TIMER_ADMIN);
 	START_TIMER(TIMER_COMPONENTS_UPDATE);
@@ -4960,8 +4991,9 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 
 	//Get the local poses of the wheel shapes.
 	//These are the poses from the last frame and equal to the poses used for the raycast we will process.
-	PxQuat wheelLocalPoseRotations[PX_MAX_NB_WHEELS];
-	PxF32 wheelThetas[PX_MAX_NB_WHEELS];
+	PxQuat wheelLocalPoseRotations[standalone ? 4 : PX_MAX_NB_WHEELS];
+	PxF32 wheelThetas[standalone ? 4 : PX_MAX_NB_WHEELS];
+	if (!standalone)
 	{
 		for (PxU32 i = 0; i < numActiveWheels; i++)
 		{
@@ -5131,7 +5163,7 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 				wheelLocalPoseRotations, wheelThetas, &wheels4SimData, &wheels4DynData, &tires4ForceCalculator, &tireLoadFilterData, numActiveWheelsPerBlock4[0]
 			};
 			ProcessSuspWheelTireOutputData outputData;
-			processSuspTireWheels(0, constData, inputData, outputData);
+			processSuspTireWheels<standalone>(0, constData, inputData, outputData);
 			updateLowSpeedTimers(outputData.newLowForwardSpeedTimers, const_cast<PxF32*>(inputData.vehWheels4DynData->mTireLowForwardSpeedTimers));
 			updateLowSpeedTimers(outputData.newLowSideSpeedTimers, const_cast<PxF32*>(inputData.vehWheels4DynData->mTireLowSideSpeedTimers));
 			updateJounces(outputData.jounces, const_cast<PxF32*>(inputData.vehWheels4DynData->mJounces));
@@ -5146,7 +5178,8 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 				wheels4DynData.mVehicleConstraints->mData=outputData.vehConstraintData;
 			}
 			storeSuspWheelTireResults(outputData, inputData.steerAngles, &wheelQueryResults[4*0], numActiveWheelsPerBlock4[0]);
-			storeHitActorForces(outputData, &vehicleConcurrentUpdates.concurrentWheelUpdates[4*0], numActiveWheelsPerBlock4[0]);
+			if (!standalone)
+				storeHitActorForces(outputData, &vehicleConcurrentUpdates.concurrentWheelUpdates[4*0], numActiveWheelsPerBlock4[0]);
 
 			END_TIMER(TIMER_WHEELS);
 			START_TIMER(TIMER_INTERNAL_DYNAMICS_SOLVER);
@@ -5198,7 +5231,7 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 			{
 				&wheels4DynData, &driveDynData
 			};
-			solveDrive4WInternaDynamicsEnginePlusDrivenWheels(implicitSolverInput, &implicitSolverOutput);
+			solveDrive4WInternaDynamicsEnginePlusDrivenWheels<standalone>(implicitSolverInput, &implicitSolverOutput);
 
 			END_TIMER(TIMER_INTERNAL_DYNAMICS_SOLVER);
 			START_TIMER(TIMER_POSTUPDATE1);
@@ -5295,7 +5328,7 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 	START_TIMER(TIMER_POSTUPDATE3);
 
 	//Set the new chassis linear/angular velocity.
-	if(!gApplyForces)
+	if(standalone || !gApplyForces)
 	{
 		vehicleConcurrentUpdates.linearMomentumChange = carChassisLinVel;
 		vehicleConcurrentUpdates.angularMomentumChange = carChassisAngVel;
@@ -5349,7 +5382,15 @@ PxVehicleDrive4W* vehDrive4W, PxVehicleWheelQueryResult* vehWheelQueryResults, P
 		PxMemCopy(vehWheelQueryResults->wheelQueryResults, wheelQueryResults, sizeof(PxWheelQueryResult)*numActiveWheels);
 	}
 
-	if(vehConcurrentUpdates)
+	if(standalone)
+	{
+		if (vehicleConcurrentUpdates.wakeup)
+			vehActor->wakeUp();
+		vehActor->setLinearVelocity(carChassisLinVel, false);
+		vehActor->setAngularVelocity(carChassisAngVel, false);
+		poseWheels(wheels4SimData, localPoses0, 4, vehActor);
+	}
+	else if(vehConcurrentUpdates)
 	{
 		//Copy across to input data structure so that writes can be applied later.
 		PxMemCopy(vehConcurrentUpdates->concurrentWheelUpdates, vehicleConcurrentUpdates.concurrentWheelUpdates, sizeof(PxVehicleWheelConcurrentUpdateData)*numActiveWheels);
@@ -7649,4 +7690,6 @@ namespace physx
     }
 }
 
-
+#ifdef ROARSIM_VEHICLE_PORT
+#include "vehicle_update.inl"
+#endif

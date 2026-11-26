@@ -113,6 +113,7 @@ struct Sim {
     void tickVehicle(float dt);
     void updateDrag();
     void vehicleUpdate(float dt);
+    void vehicleUpdatePhysX(float dt);
     float forwardSpeed() const;
     bool initPort();
     void simulate(float dt, bool lastSubstep);

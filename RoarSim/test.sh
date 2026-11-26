@@ -23,6 +23,10 @@ port=$($x86 "$out/bench" "$scenes/track.bin" "$data/setup_0.bin" "$data/friction
 [ "$reference" = "$port" ] && [ -n "$reference" ]
 echo "1000-frame port hash $port matches PhysX"
 for run in 0 1; do
+    vehicle_reference=$($x86 "$out/bench" "$scenes/track.bin" "$data/setup_$run.bin" "$data/friction_$run.txt" "$data/spawn_$run.bin" 1000 vehicle-physx | sed -n '1s/.*hash //p')
+    vehicle_port=$($x86 "$out/bench" "$scenes/track.bin" "$data/setup_$run.bin" "$data/friction_$run.txt" "$data/spawn_$run.bin" 1000 | sed -n '1s/.*hash //p')
+    [ "$vehicle_reference" = "$vehicle_port" ] && [ -n "$vehicle_reference" ]
+    echo "1000-frame vehicle update hash $vehicle_port matches PhysX for setup $run"
     $x86 "$out/verify" "$scenes/track.bin" "$data/setup_$run.bin" \
         "$data/friction_$run.txt" "$substeps" "$run" > "$out/verify_$run.log"
     cat "$out/verify_$run.log"
