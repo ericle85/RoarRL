@@ -156,7 +156,7 @@ bool Collision::init(Sim &sim) {
       PxShape *shape = shapes[i];
       const PxsShapeCore &core = shapeCore(*shape);
       const PxGeometry &geometry = core.geometry.getGeometry();
-      PxTransform pose;
+      alignas(16) PxTransform pose;
       Cm::getStaticGlobalPoseAligned(rigidCore.body2World, core.transform,
                                      pose);
       if (directRaycasts) {
@@ -202,7 +202,7 @@ bool Collision::init(Sim &sim) {
                                   : track[i - car.size()].shape->contactOffset;
   }
   for (PxU32 i = 0; i < track.size(); ++i) {
-    PxTransform pose;
+    alignas(16) PxTransform pose;
     Cm::getStaticGlobalPoseAligned(track[i].rigid->body2World,
                                    track[i].shape->transform, pose);
     transforms.setTransformCache(pose, 0, PxU32(car.size()) + i);
@@ -301,14 +301,14 @@ void Collision::invalidate() {
 PxTransform Collision::shapePose(const PxsBodyCore &core,
                                  const PxTransform &body2World,
                                  PxU32 shape) const {
-  PxTransform pose;
+  alignas(16) PxTransform pose;
   if (core.mIdtBody2Actor)
     Cm::getStaticGlobalPoseAligned(body2World, car[shape].shape->transform,
                                    pose);
   else
     Cm::getDynamicGlobalPoseAligned(body2World, car[shape].shape->transform,
                                     core.getBody2Actor(), pose);
-  return pose;
+  return PxTransform(pose.p, pose.q);
 }
 
 bool Collision::updatePairs(std::vector<Pair> *dropped) {

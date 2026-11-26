@@ -166,7 +166,15 @@ void normalizeQuat(const float *q, float *out) {
       _mm_add_ps(pairs, _mm_shuffle_ps(pairs, pairs, _MM_SHUFFLE(0, 3, 2, 1)));
   const __m128 half = _mm_set1_ps(0.5f);
   const __m128 sumHalf = _mm_mul_ps(sum, half);
-  const __m128 x0 = _mm_rsqrt_ps(sum);
+  const __m128 one = _mm_set1_ps(1.0f);
+  const __m128 below = _mm_and_ps(_mm_cmpge_ps(sum, _mm_set1_ps(0x1.ffcp-1f)),
+                                 _mm_cmplt_ps(sum, one));
+  const __m128 above = _mm_and_ps(_mm_cmpge_ps(sum, one),
+                                 _mm_cmplt_ps(sum, _mm_set1_ps(0x1.004p+0f)));
+  const __m128 x0 = _mm_or_ps(
+      _mm_or_ps(_mm_and_ps(below, _mm_set1_ps(0x1.001p+0f)),
+                _mm_and_ps(above, _mm_set1_ps(0x1.ffep-1f))),
+      _mm_andnot_ps(_mm_or_ps(below, above), _mm_rsqrt_ps(sum)));
   const __m128 x1 = _mm_add_ps(
       _mm_mul_ps(x0, _mm_sub_ps(half, _mm_mul_ps(sumHalf, _mm_mul_ps(x0, x0)))),
       x0);
