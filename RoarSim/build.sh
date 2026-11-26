@@ -17,24 +17,25 @@ for file in GuRTreeQueries.cpp GuMidphaseRTree.cpp; do
         cp "$epic/$mesh_source" "$core/$mesh_source"
     fi
 done
+nobuiltin=$(for name in sin cos tan asin acos atan atan2 exp exp2 log log2 log10 pow fmod floor ceil rint lrint round scalbn; do printf -- "-fno-builtin-%s -fno-builtin-%sf " "$name" "$name"; done)
 mkdir -p "$core/PhysX_3.4/Lib/osx64" "$core/PxShared/lib/osx64"
 if [ "$os" = darwin ]; then
     arch="-arch x86_64"
     sdk=$(xcrun --show-sdk-path)
-    printf '%s\n' '#!/bin/sh' 'exec /usr/bin/clang++ "$@" -w -fPIC -ffp-contract=off -fno-builtin' > "$out/clang"
+    printf '%s\n' '#!/bin/sh' "exec /usr/bin/clang++ \"\$@\" -w -fPIC -ffp-contract=off $nobuiltin" > "$out/clang"
 else
     arch=
     sdk=/
-    cat > "$out/clang" <<'EOF'
+    cat > "$out/clang" <<EOF
 #!/bin/sh
 skip=0
 for arg do
     shift
-    if [ "$skip" = 1 ]; then skip=0; continue; fi
-    case "$arg" in -arch) skip=1; continue ;; -stdlib=libc++ | -mmacosx-version-min=*) continue ;; esac
-    set -- "$@" "$arg"
+    if [ "\$skip" = 1 ]; then skip=0; continue; fi
+    case "\$arg" in -arch) skip=1; continue ;; -stdlib=libc++ | -mmacosx-version-min=*) continue ;; esac
+    set -- "\$@" "\$arg"
 done
-exec clang++ "$@" -w -fPIC -ffp-contract=off -fno-builtin -DDISABLE_CUDA_PHYSX
+exec clang++ "\$@" -w -fPIC -ffp-contract=off $nobuiltin -DDISABLE_CUDA_PHYSX
 EOF
 fi
 chmod +x "$out/clang"
@@ -63,7 +64,7 @@ assert source.count("10*PxPi") == 8
 Path(sys.argv[2]).write_text(source.replace("10*PxPi", "31.41592653589793f"))
 PY
 compile() {
-    clang++ -w $arch -std=c++17 -O2 -fPIC -ffp-contract=off -fno-builtin -fno-strict-aliasing -fno-exceptions -fno-rtti \
+    clang++ -w $arch -std=c++17 -O2 -fPIC -ffp-contract=off $nobuiltin -fno-strict-aliasing -fno-exceptions -fno-rtti \
         -DNDEBUG -DPX_PHYSX_STATIC_LIB -DPX_SUPPORT_PVD=0 -DDISABLE_CUDA_PHYSX \
         -I"$here/src/sim" -I"$here/src/math" -I"$px/Include" -I"$px/Include/vehicle" -I"$px/Include/geometry" -I"$px/Include/common" \
         -I"$px/Include/extensions" -I"$px/Include/cloth" -I"$px/Include/pvd" -I"$px/Include/physxprofilesdk" \
