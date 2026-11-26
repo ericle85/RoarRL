@@ -285,7 +285,7 @@ void Sim::updateInputs(float steer, float throttle, float brake,
       interpolate(inputs.handbrake, handbrake ? 1.0f : 0.0f, 12.0f, 12.0f);
 }
 
-void Sim::raycasts() {
+void Sim::raycastsPhysX() {
   PxVehicleWheels *vehicles[1] = {vehicle};
   PxVehicleSuspensionRaycasts(batch, 1, vehicles, 4, raycastResults, nullptr);
 }

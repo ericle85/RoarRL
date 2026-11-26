@@ -32,7 +32,7 @@ static uint64_t hashState(Sim& sim, uint64_t hash) {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 6) return std::fprintf(stderr, "usage: bench <scene> <setup> <friction> <spawn> <frames>\n"), 2;
+    if (argc < 6) return std::fprintf(stderr, "usage: bench <scene> <setup> <friction> <spawn> <frames> [physx]\n"), 2;
     Sim sim;
     if (!sim.create(argv[1], argv[2], argv[3], monzaBodyPose)) return 1;
     alignas(16) float spawn[16] = {};
@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
         sim.processControl(false);
         for (int substep = 0; substep < 10; ++substep) {
             const float dt = substep == 9 ? 0.005000002682209015f : 0.004999999888241291f;
-            timed(0, [&] { sim.raycasts(); });
+            timed(0, [&] { if (physx) sim.raycastsPhysX(); else sim.raycasts(); });
             if (substep == 0) sim.updateInputs(control[0], control[1], control[2], false);
             timed(1, [&] { sim.tickVehicle(dt); });
             timed(2, [&] { sim.vehicleUpdate(dt); });

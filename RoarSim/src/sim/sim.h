@@ -109,6 +109,7 @@ struct Sim {
     int currentGear() const;
     void updateInputs(float steer, float throttle, float brake, bool handbrake);
     void raycasts();
+    void raycastsPhysX();
     void tickVehicle(float dt);
     void updateDrag();
     void vehicleUpdate(float dt);

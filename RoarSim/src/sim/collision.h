@@ -46,6 +46,14 @@ struct CarShape {
     const PxsShapeCore* shape;
 };
 
+struct RayShape {
+    PxShape* shape;
+    PxRigidActor* actor;
+    PxTransform pose;
+    PxBounds3 bounds;
+    PxU32 wheels;
+};
+
 struct Pair {
     PxU32 track;
     PxcNpWorkUnit unit;
@@ -76,6 +84,10 @@ struct Collision {
     std::vector<Pair> ghosts;
     PxBounds3 window = PxBounds3::empty();
     std::vector<PxU32> candidates;
+    bool directRaycasts = false;
+    std::vector<RayShape> rayShapes;
+    PxBounds3 rayWindow = PxBounds3::empty();
+    std::vector<const RayShape*> rayCandidates;
     Dy::ThreadContext* dynamics = nullptr;
     Arena friction[2];
     Arena constraints;
@@ -94,6 +106,7 @@ struct Collision {
 
     ~Collision();
     bool init(Sim& sim);
+    bool raycast(PxU32 wheel, const PxVec3& start, const PxVec3& dir, float length, PxRaycastQueryResult& result);
     void collide(const PxsBodyCore& core);
     void finish(PxsBodyCore& core, const PxTransform& lastTransform);
     void invalidate();

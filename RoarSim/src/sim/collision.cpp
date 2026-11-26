@@ -1,4 +1,5 @@
 #include "collision.h"
+#include "GuRaycastTests.h"
 
 namespace monza {
 
@@ -31,6 +32,11 @@ PxBounds3 inflate(const PxBounds3 &bounds, float distance) {
   const PxVec3 offset(distance);
   return PxBounds3(bounds.minimum - offset, bounds.maximum + offset);
 }
+
+const PxHitFlags suspensionHitFlags =
+    PxHitFlag::ePOSITION | PxHitFlag::eNORMAL | PxHitFlag::eDISTANCE | PxHitFlag::eUV;
+
+constexpr float rayTieDistance = 0.001f;
 
 PxU16 pairUnitFlags(const PxShape &chassis, const PxShape &other) {
   PxPairFlags pairFlags;
@@ -103,8 +109,29 @@ bool Collision::init(Sim &sim) {
 
   PxShape *carShapes[8];
   const PxU32 carCount = sim.actor->getShapes(carShapes, 8);
+  const auto &wheels = sim.vehicle->mWheelsSimData;
+  const auto wheelMask = [&](const PxShape &shape) {
+    PxU32 mask = 0;
+    if (shape.getFlags() & PxShapeFlag::eSCENE_QUERY_SHAPE) {
+      for (PxU32 wheel = 0; wheel < 4; ++wheel) {
+        PxHitFlags flags = suspensionHitFlags;
+        if (wheelRaycastPreFilter(wheels.getSceneQueryFilterData(wheel),
+                                  shape.getQueryFilterData(), nullptr, 0,
+                                  flags) == PxQueryHitType::eBLOCK)
+          mask |= 1u << wheel;
+      }
+    }
+    return mask;
+  };
+  directRaycasts =
+      sim.scene->getNbActors(PxActorTypeFlag::eRIGID_DYNAMIC) == 1 &&
+      sim.scene->getNbArticulations() == 0 &&
+      carCount == sim.actor->getNbShapes();
+  for (PxU32 wheel = 0; wheel < 4; ++wheel)
+    directRaycasts = directRaycasts && !wheels.getIsWheelDisabled(wheel);
   PxShape *chassisShape = nullptr;
   for (PxU32 i = 0; i < carCount; ++i) {
+    directRaycasts = directRaycasts && !wheelMask(*carShapes[i]);
     if (carShapes[i]->getSimulationFilterData().word2 == 0x8bee) {
       chassis = i;
       chassisShape = carShapes[i];
@@ -124,10 +151,30 @@ bool Collision::init(Sim &sim) {
         rigid.getScbRigidStaticFast().getScStatic().getCore();
     PxShape *shapes[16];
     const PxU32 count = rigid.getShapes(shapes, 16);
+    directRaycasts = directRaycasts && count == rigid.getNbShapes();
     for (PxU32 i = 0; i < count; ++i) {
-      if (!(shapes[i]->getFlags() & PxShapeFlag::eSIMULATION_SHAPE))
+      PxShape *shape = shapes[i];
+      const PxsShapeCore &core = shapeCore(*shape);
+      const PxGeometry &geometry = core.geometry.getGeometry();
+      PxTransform pose;
+      Cm::getStaticGlobalPoseAligned(rigidCore.body2World, core.transform,
+                                     pose);
+      if (directRaycasts) {
+        const PxU32 mask = wheelMask(*shape);
+        if (mask) {
+          directRaycasts = rigid.getOwnerClient() == PX_DEFAULT_CLIENT &&
+                           geometry.getType() != PxGeometryType::eHEIGHTFIELD;
+          if (directRaycasts) {
+            const PxBounds3 bounds = Gu::computeBounds(geometry, pose, false);
+            const PxVec3 margin = (bounds.maximum - bounds.minimum) * 0.005f;
+            rayShapes.push_back(
+                {shape, &rigid, pose,
+                 {bounds.minimum - margin, bounds.maximum + margin}, mask});
+          }
+        }
+      }
+      if (!(shape->getFlags() & PxShapeFlag::eSIMULATION_SHAPE))
         continue;
-      const PxsShapeCore &core = shapeCore(*shapes[i]);
       PxU32 element = 0xffffffff;
       Sc::ShapeIterator iterator(
           *rigid.getScbRigidStaticFast().getScStatic().getSim());
@@ -135,16 +182,12 @@ bool Collision::init(Sim &sim) {
            sim = iterator.getNext())
         if (&sim->getCore().getCore() == &core)
           element = sim->getElementID();
-      PxTransform pose;
-      Cm::getStaticGlobalPoseAligned(rigidCore.body2World, core.transform,
-                                     pose);
       PxBounds3 bounds;
-      Gu::computeBounds(bounds, core.geometry.getGeometry(), pose, 0.0f,
-                        nullptr, 1.0f, true);
+      Gu::computeBounds(bounds, geometry, pose, 0.0f, nullptr, 1.0f, true);
       track.push_back({&core, &rigidCore,
                        Bp::IntegerAABB(bounds, core.contactOffset),
                        encodeInner(inflate(bounds, core.contactOffset)),
-                       pairUnitFlags(*chassisShape, *shapes[i]), element});
+                       pairUnitFlags(*chassisShape, *shape), element});
     }
   }
   std::sort(track.begin(), track.end(),
@@ -166,6 +209,75 @@ bool Collision::init(Sim &sim) {
   }
   thread->mContactDistance = distances.data();
   return true;
+}
+
+bool Collision::raycast(PxU32 wheel, const PxVec3 &start, const PxVec3 &dir,
+                         float length, PxRaycastQueryResult &result) {
+  const PxVec3 end = start + dir * length;
+  const PxBounds3 segment(start.minimum(end), start.maximum(end));
+  if (!segment.isInside(rayWindow)) {
+    rayWindow = inflate(segment, 1000.0f);
+    rayCandidates.clear();
+    for (const RayShape &shape : rayShapes)
+      if (shape.bounds.intersects(rayWindow))
+        rayCandidates.push_back(&shape);
+  }
+
+  const auto &raycasts = Gu::getRaycastFuncTable();
+  result.hasBlock = false;
+  for (const RayShape *shape : rayCandidates) {
+    if (!(shape->wheels & (1u << wheel)) || !shape->bounds.intersects(segment))
+      continue;
+    const PxGeometry &geometry = shapeCore(*shape->shape).geometry.getGeometry();
+    PxRaycastHit hit;
+    if (!raycasts[geometry.getType()](geometry, shape->pose, start, dir,
+                                     length, suspensionHitFlags, 1, &hit))
+      continue;
+    if (result.hasBlock) {
+      if (PxAbs(hit.distance - result.block.distance) < rayTieDistance)
+        return false;
+      if (hit.distance > result.block.distance)
+        continue;
+    }
+    hit.shape = shape->shape;
+    hit.actor = shape->actor;
+    result.block = hit;
+    result.hasBlock = true;
+  }
+  result.nbTouches = 0;
+  result.userData = nullptr;
+  result.queryStatus = PxBatchQueryStatus::eSUCCESS;
+  return true;
+}
+
+void Sim::raycasts() {
+  if (!port->directRaycasts)
+    return raycastsPhysX();
+
+  PxTransform mass = actor->getCMassLocalPose();
+  mass.q = PxQuat(PxIdentity);
+  const PxTransform chassis = actor->getGlobalPose().transform(mass);
+  const auto &wheels = vehicle->mWheelsSimData;
+  auto &dyn = *vehicle->mWheelsDynData.mWheels4DynData;
+  auto &lines = reinterpret_cast<PxVehicleWheels4DynData::SuspLineRaycast &>(
+      dyn.mQueryOrCachedHitResults);
+  dyn.mRaycastResults = raycastResults;
+  dyn.mSweepResults = nullptr;
+  for (PxU32 i = 0; i < 4; ++i) {
+    const auto &susp = wheels.getSuspensionData(i);
+    const float radius = wheels.getWheelData(i).mRadius;
+    const PxVec3 dir = chassis.rotate(wheels.getSuspTravelDirection(i));
+    const PxVec3 start = chassis.transform(wheels.getWheelCentreOffset(i)) -
+                         dir * (radius + susp.mMaxCompression);
+    const float length =
+        radius + susp.mMaxCompression + susp.mMaxDroop + radius + radius;
+    lines.mStarts[i] = start;
+    lines.mDirs[i] = dir;
+    lines.mLengths[i] = length;
+    if (!port->raycast(i, start, dir, length, raycastResults[i]))
+      return raycastsPhysX();
+    raycastResults[i].touches = raycastTouches;
+  }
 }
 
 void Collision::invalidate() {
