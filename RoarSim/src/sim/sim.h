@@ -100,6 +100,10 @@ struct Sim {
 
     ~Sim();
     bool create(const char* trackPath, const char* setupPath, const char* frictionPath, const PxTransform& bodyPose);
+    bool initScene(const char* trackPath);
+    bool initVehicle(const char* setupPath, const PxTransform& bodyPose, PxMaterial*& road);
+    void initQueries();
+    bool initFriction(const char* frictionPath, PxMaterial* road);
     void reset(const PxTransform& pose, const float* captured);
     void processControl(bool reverse);
     int currentGear() const;

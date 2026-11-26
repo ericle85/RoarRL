@@ -26,8 +26,7 @@ static PxMaterial *materialWithFriction(PxCollection &collection,
   return nullptr;
 }
 
-bool Sim::create(const char *trackPath, const char *setupPath,
-                 const char *frictionPath, const PxTransform &bodyPose) {
+bool Sim::initScene(const char *trackPath) {
   static PxDefaultAllocator sharedAllocator;
   static PxDefaultErrorCallback sharedErrors;
   static PxFoundation *sharedFoundation =
@@ -73,7 +72,12 @@ bool Sim::create(const char *trackPath, const char *setupPath,
   if (!collection)
     return std::fprintf(stderr, "scene deserialization failed\n"), false;
   scene->addCollection(*collection);
+  return true;
+}
 
+bool Sim::initVehicle(const char *setupPath, const PxTransform &bodyPose,
+                      PxMaterial *&road) {
+  PxCollection *collection = assets;
   const std::vector<uint8_t> setup = readFile(setupPath);
   uint32_t sizes[7];
   if (setup.size() < sizeof(sizes))
@@ -112,7 +116,7 @@ bool Sim::create(const char *trackPath, const char *setupPath,
   at += sizes[3] * 2 * sizeof(PxVehicleAntiRollBarData);
   PxVehicleDriveSimData4W drive;
   std::memcpy(&drive, at, sizeof(drive));
-  PxMaterial *road = materialWithFriction(*collection, 0.7f);
+  road = materialWithFriction(*collection, 0.7f);
   if (!road)
     return std::fprintf(stderr, "road material not found\n"), false;
   actor = buildCar(*physics, *scene, *collection, *road, bodyPose,
@@ -129,7 +133,10 @@ bool Sim::create(const char *trackPath, const char *setupPath,
   for (PxU32 i = 0; i < 4; ++i)
     vehicle->mWheelsDynData.setTireForceShaderData(
         i, &vehicle->mWheelsSimData.getTireData(i));
+  return true;
+}
 
+void Sim::initQueries() {
   PxBatchQueryDesc query(4, 0, 0);
   query.queryMemory.userRaycastResultBuffer = raycastResults;
   query.queryMemory.userRaycastTouchBuffer = raycastTouches;
@@ -138,7 +145,9 @@ bool Sim::create(const char *trackPath, const char *setupPath,
   batch = scene->createBatchQuery(query);
   queryResults[0].nbWheelQueryResults = 4;
   queryResults[0].wheelQueryResults = wheelResults;
+}
 
+bool Sim::initFriction(const char *frictionPath, PxMaterial *road) {
   wheelMaterial = physics->createMaterial(0.0f, 0.0f, 0.0f);
   PxMaterial *wheel = wheelMaterial;
   if (!wheel)
@@ -165,7 +174,16 @@ bool Sim::create(const char *trackPath, const char *setupPath,
     frictionPairs->setTypePairFriction(m, 1, t1);
   }
   std::fclose(friction);
-  return initPort();
+  return true;
+}
+
+bool Sim::create(const char *trackPath, const char *setupPath,
+                 const char *frictionPath, const PxTransform &bodyPose) {
+  PxMaterial *road = nullptr;
+  if (!initScene(trackPath) || !initVehicle(setupPath, bodyPose, road))
+    return false;
+  initQueries();
+  return initFriction(frictionPath, road) && initPort();
 }
 
 Sim::~Sim() {
