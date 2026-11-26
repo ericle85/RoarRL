@@ -50,7 +50,10 @@ const PxsShapeCore& shapeCore(PxShape& shape) { return static_cast<NpShape&>(sha
 void* HeapCallback::allocate(const size_t size, const char*, const int) { return physx::shdfnd::getAllocator().allocate(size, "collision", __FILE__, __LINE__); }
 void HeapCallback::deallocate(void* pointer) { physx::shdfnd::getAllocator().deallocate(pointer); }
 
-Collision::~Collision() { delete thread; }
+Collision::~Collision() {
+    delete thread;
+    delete dynamics;
+}
 
 bool Collision::init(Sim& sim) {
     PxsContext& physxContext = *static_cast<NpScene*>(sim.scene)->getScene().getScScene().getLowLevelContext();
@@ -63,6 +66,12 @@ bool Collision::init(Sim& sim) {
     thread->mContactCache = true;
     thread->mCreateAveragePoint = false;
     thread->mTransformCache = &transforms;
+    dynamics = new Dy::ThreadContext(&context.mNpMemBlockPool);
+    const Dy::Context& dyContext = *static_cast<NpScene*>(sim.scene)->getScene().getScScene().getDynamicsContext();
+    bounceThreshold = dyContext.getBounceThreshold();
+    frictionOffsetThreshold = dyContext.getFrictionOffsetThreshold();
+    correlationDistance = dyContext.getCorrelationDistance();
+    maxBiasCoefficient = dyContext.getMaxBiasCoefficient();
 
     PxShape* carShapes[8];
     const PxU32 carCount = sim.actor->getShapes(carShapes, 8);
@@ -86,14 +95,19 @@ bool Collision::init(Sim& sim) {
         for (PxU32 i = 0; i < count; ++i) {
             if (!(shapes[i]->getFlags() & PxShapeFlag::eSIMULATION_SHAPE)) continue;
             const PxsShapeCore& core = shapeCore(*shapes[i]);
+            PxU32 element = 0xffffffff;
+            Sc::ShapeIterator iterator(*rigid.getScbRigidStaticFast().getScStatic().getSim());
+            for (Sc::ShapeSim* sim = iterator.getNext(); sim; sim = iterator.getNext())
+                if (&sim->getCore().getCore() == &core) element = sim->getElementID();
             PxTransform pose;
             Cm::getStaticGlobalPoseAligned(rigidCore.body2World, core.transform, pose);
             PxBounds3 bounds;
             Gu::computeBounds(bounds, core.geometry.getGeometry(), pose, 0.0f, nullptr, 1.0f, true);
             track.push_back({&core, &rigidCore, Bp::IntegerAABB(bounds, core.contactOffset), encodeInner(inflate(bounds, core.contactOffset)),
-                             pairUnitFlags(*chassisShape, *shapes[i])});
+                             pairUnitFlags(*chassisShape, *shapes[i]), element});
         }
     }
+    std::sort(track.begin(), track.end(), [](const TrackShape& a, const TrackShape& b) { return a.element < b.element; });
     const PxU32 total = PxU32(car.size() + track.size());
     distances.resize(total);
     for (PxU32 i = 0; i < total; ++i) {
@@ -109,26 +123,32 @@ bool Collision::init(Sim& sim) {
     return true;
 }
 
-void Collision::collide(const PxsBodyCore& body) {
-    if (body.wakeCounter == 0.0f) {
-        pairs.clear();
-        return;
+void Collision::invalidate() {
+    boundsValid = false;
+    for (Pair& pair : pairs) {
+        PxcNpWorkUnitClearCachedState(pair.unit);
+        pair.cache = Gu::Cache();
+        const PxsContactManagerOutput old = pair.output;
+        PxMemZero(&pair.output, sizeof(pair.output));
+        pair.output.nbPatches = old.nbPatches;
+        if (pair.unit.flags & PxcNpWorkUnitFlag::eOUTPUT_CONSTRAINTS) pair.output.statusFlag |= PxsContactManagerStatusFlag::eREQUEST_CONSTRAINTS;
+        pair.output.statusFlag |= old.statusFlag & (PxsContactManagerStatusFlag::eHAS_TOUCH | PxsContactManagerStatusFlag::eHAS_NO_TOUCH);
+        pair.output.statusFlag |= PxsContactManagerStatusFlag::eDIRTY_MANAGER;
     }
-    context.mNpMemBlockPool.swapNpCacheStreams();
-    context.mNpMemBlockPool.releaseContacts();
-    thread->mContactBlockStream.reset();
-    thread->mNpCacheStreamPair.reset();
+}
 
+PxTransform Collision::shapePose(const PxsBodyCore& core, const PxTransform& body2World, PxU32 shape) const {
+    PxTransform pose;
+    if (core.mIdtBody2Actor) Cm::getStaticGlobalPoseAligned(body2World, car[shape].shape->transform, pose);
+    else Cm::getDynamicGlobalPoseAligned(body2World, car[shape].shape->transform, core.getBody2Actor(), pose);
+    return pose;
+}
+
+bool Collision::updatePairs(std::vector<Pair>* dropped) {
     PxBounds3 aggregate = PxBounds3::empty();
     Encoded chassisInner = {};
     for (PxU32 i = 0; i < car.size(); ++i) {
-        PxTransform pose;
-        if (body.mIdtBody2Actor) Cm::getStaticGlobalPoseAligned(body.body2World, car[i].shape->transform, pose);
-        else Cm::getDynamicGlobalPoseAligned(body.body2World, car[i].shape->transform, body.getBody2Actor(), pose);
-        transforms.setTransformCache(pose, 0, i);
-        PxBounds3 bounds;
-        Gu::computeBounds(bounds, car[i].shape->geometry.getGeometry(), pose, 0.0f, nullptr, 1.0f, true);
-        const PxBounds3 inflated = inflate(bounds, car[i].shape->contactOffset);
+        const PxBounds3 inflated = inflate(carBounds[i], car[i].shape->contactOffset);
         if (i == 0) aggregate = inflated;
         else aggregate = PxBounds3(inflated.minimum.minimum(aggregate.minimum), inflated.maximum.maximum(aggregate.maximum));
         if (i == chassis) chassisInner = encodeInner(inflated);
@@ -145,12 +165,17 @@ void Collision::collide(const PxsBodyCore& body) {
     std::vector<Pair> next;
     next.reserve(pairs.size() + 4);
     size_t previous = 0;
+    bool wake = false;
+    const auto drop = [&](const Pair& pair) {
+        if (dropped && pair.touching) dropped->push_back(pair);
+        wake = wake || pair.touching || !pair.known;
+    };
     for (const PxU32 i : candidates) {
         const TrackShape& shape = track[i];
         if (!aggregateTop.intersects(shape.top) || !overlapsInner(shape.inner, chassisInner)) continue;
-        while (previous < pairs.size() && pairs[previous].track < i) ++previous;
+        while (previous < pairs.size() && pairs[previous].track < i) drop(pairs[previous++]);
         if (previous < pairs.size() && pairs[previous].track == i) {
-            next.push_back(pairs[previous]);
+            next.push_back(pairs[previous++]);
             continue;
         }
         Pair pair;
@@ -158,7 +183,7 @@ void Collision::collide(const PxsBodyCore& body) {
         PxMemZero(&pair.unit, sizeof(pair.unit));
         pair.unit.shapeCore0 = car[chassis].shape;
         pair.unit.shapeCore1 = shape.shape;
-        pair.unit.rigidCore0 = &body;
+        pair.unit.rigidCore0 = body;
         pair.unit.rigidCore1 = shape.rigid;
         pair.unit.restDistance = 0.0f;
         pair.unit.dominance0 = 1;
@@ -175,11 +200,62 @@ void Collision::collide(const PxsBodyCore& body) {
         pair.output.statusFlag |= PxsContactManagerStatusFlag::eDIRTY_MANAGER;
         next.push_back(pair);
     }
+    while (previous < pairs.size()) drop(pairs[previous++]);
     pairs.swap(next);
-    for (Pair& pair : pairs) {
+    return wake;
+}
+
+void Collision::collide(const PxsBodyCore& core) {
+    body = &core;
+    stepped = core.wakeCounter != 0.0f;
+    if (!stepped) {
+        pairs.clear();
+        return;
+    }
+    context.mNpMemBlockPool.swapNpCacheStreams();
+    context.mNpMemBlockPool.releaseContacts();
+    thread->mContactBlockStream.reset();
+    thread->mNpCacheStreamPair.reset();
+    carBounds.resize(car.size());
+    for (PxU32 i = 0; i < car.size(); ++i) {
+        const PxTransform pose = shapePose(core, core.body2World, i);
+        transforms.setTransformCache(pose, 0, i);
+        if (!boundsValid) Gu::computeBounds(carBounds[i], car[i].shape->geometry.getGeometry(), pose, 0.0f, nullptr, 1.0f, true);
+    }
+    boundsValid = true;
+    ghosts.clear();
+    wakeBeforeSolve = updatePairs(&ghosts);
+    const auto narrow = [&](Pair& pair) {
         pair.output.prevPatches = pair.output.nbPatches;
         PxcDiscreteNarrowPhase(*thread, pair.unit, pair.cache, pair.output);
+        const bool touching = pair.output.statusFlag & PxsContactManagerStatusFlag::eHAS_TOUCH;
+        if (touching && !pair.touching) pair.unit.frictionPatchCount = 0;
+        pair.wasTouching = pair.touching;
+        pair.touching = touching;
+        pair.known = true;
+    };
+    for (Pair& pair : pairs) narrow(pair);
+    for (Pair& pair : ghosts) narrow(pair);
+}
+
+void Collision::finish(PxsBodyCore& core, const PxTransform& lastTransform) {
+    if (!stepped) return;
+    bool anyFast = false;
+    for (PxU32 i = 0; i < car.size(); ++i) {
+        const PxGeometry& geometry = car[i].shape->geometry.getGeometry();
+        Gu::Vec3p endOrigin, endExtent;
+        const PxReal threshold = Gu::computeBoundsWithCCDThreshold(endOrigin, endExtent, geometry, shapePose(core, core.body2World, i), nullptr);
+        PxBounds3 bounds = PxBounds3::centerExtents(endOrigin, endExtent);
+        const PxBounds3 startBounds = Gu::computeBounds(geometry, shapePose(core, lastTransform, i), true);
+        const bool fast = (startBounds.getCenter() - endOrigin).magnitudeSquared() >= threshold * threshold;
+        if (fast) bounds.include(startBounds);
+        carBounds[i] = bounds;
+        anyFast = anyFast || fast;
     }
+    if (!anyFast) return;
+    if (updatePairs(nullptr) && core.wakeCounter < wakeCounterReset) core.wakeCounter = wakeCounterReset;
+    for (PxU32 i = 0; i < car.size(); ++i)
+        Gu::computeBounds(carBounds[i], car[i].shape->geometry.getGeometry(), shapePose(core, core.body2World, i), 0.0f, nullptr, 1.0f, true);
 }
 
 }

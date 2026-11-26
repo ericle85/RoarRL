@@ -15,6 +15,14 @@
 #include "NpRigidStatic.h"
 #include "PxsContext.h"
 #include "NpScene.h"
+#include "DyContext.h"
+#include "DyThreadContext.h"
+#include "DyContactPrep.h"
+#include "DyContactReduction.h"
+#include "PxcNpContactPrepShared.h"
+#include "ScStaticSim.h"
+#include "ScShapeSim.h"
+#include "ScShapeIterator.h"
 #undef private
 #undef protected
 
@@ -30,6 +38,7 @@ struct TrackShape {
     Bp::IntegerAABB top;
     Encoded inner;
     PxU16 unitFlags;
+    PxU32 element;
 };
 
 struct CarShape {
@@ -41,12 +50,17 @@ struct Pair {
     PxcNpWorkUnit unit;
     Gu::Cache cache;
     PxsContactManagerOutput output;
+    bool touching = false;
+    bool wasTouching = false;
+    bool known = false;
 };
 
 struct HeapCallback : Ps::VirtualAllocatorCallback {
     void* allocate(const size_t size, const char*, const int) override;
     void deallocate(void* pointer) override;
 };
+
+constexpr PxReal wakeCounterReset = 20.0f * 0.02f;
 
 struct Collision {
     HeapCallback heap;
@@ -58,12 +72,28 @@ struct Collision {
     std::vector<CarShape> car;
     PxU32 chassis = 0;
     std::vector<Pair> pairs;
+    std::vector<Pair> ghosts;
     PxBounds3 window = PxBounds3::empty();
     std::vector<PxU32> candidates;
+    Dy::ThreadContext* dynamics = nullptr;
+    Arena friction[2];
+    Arena constraints;
+    PxU32 frame = 0;
+    PxReal bounceThreshold = 0, frictionOffsetThreshold = 0, correlationDistance = 0, maxBiasCoefficient = 0;
+    PxVec3 peakImpulse = PxVec3(0);
+    std::vector<PxBounds3> carBounds;
+    bool boundsValid = false;
+    bool stepped = false;
+    bool wakeBeforeSolve = false;
+    const PxsBodyCore* body = nullptr;
 
     ~Collision();
     bool init(Sim& sim);
-    void collide(const PxsBodyCore& body);
+    void collide(const PxsBodyCore& core);
+    void finish(PxsBodyCore& core, const PxTransform& lastTransform);
+    void invalidate();
+    PxTransform shapePose(const PxsBodyCore& core, const PxTransform& body2World, PxU32 shape) const;
+    bool updatePairs(std::vector<Pair>* dropped);
 };
 
 }

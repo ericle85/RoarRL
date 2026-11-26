@@ -31,6 +31,21 @@ struct BodyRefs {
     PxU32 nodeIndex;
 };
 
-void stepCar(const BodyRefs& body, const Dy::Constraint& constraint, const void* constants, const Forces& forces, const PxVec3& gravity, float dt);
+struct Arena : PxConstraintAllocator {
+    alignas(16) PxU8 memory[65536];
+    PxU32 used = 0;
+    PxU8* take(PxU32 size) {
+        PxU8* at = memory + used;
+        used += (size + 15) & ~15u;
+        return used <= sizeof(memory) ? at : nullptr;
+    }
+    PxU8* reserveConstraintData(const PxU32 size) override { return take(size); }
+    PxU8* reserveFrictionData(const PxU32 size) override { return take(size); }
+};
+
+struct Collision;
+
+void stepCar(const BodyRefs& body, const Dy::Constraint& constraint, const void* constants, const Forces& forces, const PxVec3& gravity, float dt,
+             Collision* collision);
 
 }
