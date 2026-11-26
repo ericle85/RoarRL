@@ -36,7 +36,7 @@ PxBounds3 inflate(const PxBounds3 &bounds, float distance) {
 const PxHitFlags suspensionHitFlags =
     PxHitFlag::ePOSITION | PxHitFlag::eNORMAL | PxHitFlag::eDISTANCE | PxHitFlag::eUV;
 
-constexpr float rayTieDistance = 0.001f;
+constexpr float rayTieDistance = 0.1f;
 
 PxU16 pairUnitFlags(const PxShape &chassis, const PxShape &other) {
   PxPairFlags pairFlags;
@@ -165,10 +165,12 @@ bool Collision::init(Sim &sim) {
           directRaycasts = rigid.getOwnerClient() == PX_DEFAULT_CLIENT &&
                            geometry.getType() != PxGeometryType::eHEIGHTFIELD;
           if (directRaycasts) {
+            rayIndex[size_t(&static_cast<NpShape *>(shape)->getScbShape())] =
+                PxU32(rayShapes.size());
             const PxBounds3 bounds = Gu::computeBounds(geometry, pose, false);
             const PxVec3 margin = (bounds.maximum - bounds.minimum) * 0.005f;
             rayShapes.push_back(
-                {shape, &rigid, pose,
+                {shape, &rigid, &geometry, pose,
                  {bounds.minimum - margin, bounds.maximum + margin}, mask});
           }
         }
@@ -208,6 +210,11 @@ bool Collision::init(Sim &sim) {
     transforms.setTransformCache(pose, 0, PxU32(car.size()) + i);
   }
   thread->mContactDistance = distances.data();
+  sim.scene->flushQueryUpdates();
+  rayPruner = static_cast<NpScene *>(sim.scene)
+                  ->getSceneQueryManagerFast()
+                  .get(Sq::PruningIndex::eSTATIC)
+                  .pruner();
   return true;
 }
 
@@ -228,7 +235,7 @@ bool Collision::raycast(PxU32 wheel, const PxVec3 &start, const PxVec3 &dir,
   for (const RayShape *shape : rayCandidates) {
     if (!(shape->wheels & (1u << wheel)) || !shape->bounds.intersects(segment))
       continue;
-    const PxGeometry &geometry = shapeCore(*shape->shape).geometry.getGeometry();
+    const PxGeometry &geometry = *shape->geometry;
     PxRaycastHit hit;
     if (!raycasts[geometry.getType()](geometry, shape->pose, start, dir,
                                      length, suspensionHitFlags, 1, &hit))
@@ -248,6 +255,47 @@ bool Collision::raycast(PxU32 wheel, const PxVec3 &start, const PxVec3 &dir,
   result.userData = nullptr;
   result.queryStatus = PxBatchQueryStatus::eSUCCESS;
   return true;
+}
+
+void Collision::raycastPruner(PxU32 wheel, const PxVec3 &start,
+                              const PxVec3 &dir, float length,
+                              PxRaycastQueryResult &result) const {
+  struct Closest : Sq::PrunerCallback {
+    const Collision &collision;
+    const PxU32 bit;
+    const PxVec3 &start, &dir;
+    PxReal shrunk;
+    PxRaycastQueryResult &result;
+    Closest(const Collision &c, PxU32 wheel, const PxVec3 &s, const PxVec3 &d,
+            PxReal length, PxRaycastQueryResult &r)
+        : collision(c), bit(1u << wheel), start(s), dir(d), shrunk(length),
+          result(r) {}
+    PxAgain invoke(PxReal &distance, const Sq::PrunerPayload &payload) override {
+      const auto found = collision.rayIndex.find(payload.data[0]);
+      if (found == collision.rayIndex.end())
+        return true;
+      const RayShape &shape = collision.rayShapes[found->second];
+      if (!(shape.wheels & bit))
+        return true;
+      PxRaycastHit hit;
+      if (!Gu::getRaycastFuncTable()[shape.geometry->getType()](
+              *shape.geometry, shape.pose, start, dir, shrunk,
+              suspensionHitFlags, 1, &hit) ||
+          hit.distance > shrunk)
+        return true;
+      shrunk = distance = hit.distance;
+      hit.shape = shape.shape;
+      hit.actor = shape.actor;
+      result.block = hit;
+      result.hasBlock = true;
+      return true;
+    }
+  } closest(*this, wheel, start, dir, length, result);
+  result.hasBlock = false;
+  rayPruner->raycast(start, dir, closest.shrunk, closest);
+  result.nbTouches = 0;
+  result.userData = nullptr;
+  result.queryStatus = PxBatchQueryStatus::eSUCCESS;
 }
 
 void Sim::raycasts() {
@@ -275,7 +323,7 @@ void Sim::raycasts() {
     lines.mDirs[i] = dir;
     lines.mLengths[i] = length;
     if (!port->raycast(i, start, dir, length, raycastResults[i]))
-      return raycastsPhysX();
+      port->raycastPruner(i, start, dir, length, raycastResults[i]);
     raycastResults[i].touches = raycastTouches;
   }
 }

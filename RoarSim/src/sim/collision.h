@@ -1,4 +1,5 @@
 #pragma once
+#include <unordered_map>
 #include "step.h"
 #define private public
 #define protected public
@@ -49,6 +50,7 @@ struct CarShape {
 struct RayShape {
     PxShape* shape;
     PxRigidActor* actor;
+    const PxGeometry* geometry;
     PxTransform pose;
     PxBounds3 bounds;
     PxU32 wheels;
@@ -86,6 +88,8 @@ struct Collision {
     std::vector<PxU32> candidates;
     bool directRaycasts = false;
     std::vector<RayShape> rayShapes;
+    std::unordered_map<size_t, PxU32> rayIndex;
+    const Sq::Pruner* rayPruner = nullptr;
     PxBounds3 rayWindow = PxBounds3::empty();
     std::vector<const RayShape*> rayCandidates;
     Dy::ThreadContext* dynamics = nullptr;
@@ -107,6 +111,7 @@ struct Collision {
     ~Collision();
     bool init(Sim& sim);
     bool raycast(PxU32 wheel, const PxVec3& start, const PxVec3& dir, float length, PxRaycastQueryResult& result);
+    void raycastPruner(PxU32 wheel, const PxVec3& start, const PxVec3& dir, float length, PxRaycastQueryResult& result) const;
     void collide(const PxsBodyCore& core);
     void finish(PxsBodyCore& core, const PxTransform& lastTransform);
     void invalidate();
