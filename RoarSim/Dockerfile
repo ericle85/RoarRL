@@ -9,6 +9,9 @@ COPY . /tmp/roarsim
 RUN sh /tmp/roarsim/RoarSim/build.sh \
     && cp /tmp/roarsim/RoarSim/build/standalone_linux/libroarsim.so /tmp/roarsim/RoarSim/data/linux/ \
     && python3 -m pip install --no-cache-dir /tmp/roarsim \
+    && data="$(python3 -c 'from pathlib import Path; import RoarSim; print(Path(RoarSim.__file__).parent / "data")')" \
+    && install /tmp/roarsim/RoarSim/build/standalone_linux/speed_test "$data/linux/speed_test" \
+    && ln -s "$data/linux/speed_test" /usr/local/bin/speed_test \
     && rm -rf /tmp/roarsim
 WORKDIR /work
 CMD ["python3", "-c", "from monza_env import MonzaEnv; env = MonzaEnv(); observation, _ = env.reset(); env.step([0, 0.5, 0, 0, 0]); env.close(); print('RoarSim is ready')"]

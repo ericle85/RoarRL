@@ -18,6 +18,9 @@ trap 'rm -f "$substeps"' EXIT HUP INT TERM
 gzip -dc "$oracle/substeps.bin.gz" > "$substeps"
 $x86 "$out/layout" | diff "$here/tests/layout_windows.txt" -
 echo "layout $(wc -l < "$here/tests/layout_windows.txt" | tr -d ' ') entries match windows"
+if [ "$os" = linux ]; then
+    "$out/speed_test" 1000 "$data"
+fi
 reference=$($x86 "$out/bench" "$scenes/track.bin" "$data/setup_0.bin" "$data/friction_0.txt" "$data/spawn_0.bin" 1000 physx | sed -n '1s/.*hash //p')
 port=$($x86 "$out/bench" "$scenes/track.bin" "$data/setup_0.bin" "$data/friction_0.txt" "$data/spawn_0.bin" 1000 | sed -n '1s/.*hash //p')
 [ "$reference" = "$port" ] && [ -n "$reference" ]

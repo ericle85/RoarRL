@@ -123,3 +123,6 @@ else
     extension=so
 fi
 clang++ $arch $shared_flags -o "$out/libroarsim.$extension" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/step.o" "$out/collision.o" "$out/native.o" "$out"/vehicle/*.o "$out"/math/*.o "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a"
+if [ "$os" = linux ]; then
+    compile "$here/tests/speed_test.cpp" -o "$out/speed_test" -L"$out" -lroarsim '-Wl,-rpath,$ORIGIN'
+fi
