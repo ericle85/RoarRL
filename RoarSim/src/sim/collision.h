@@ -1,5 +1,5 @@
 #pragma once
-#include <unordered_map>
+#include <map>
 #include "step.h"
 #define private public
 #define protected public
@@ -88,7 +88,7 @@ struct Collision {
     std::vector<PxU32> candidates;
     bool directRaycasts = false;
     std::vector<RayShape> rayShapes;
-    std::unordered_map<size_t, PxU32> rayIndex;
+    std::map<std::pair<size_t, size_t>, PxU32> rayIndex;
     const Sq::Pruner* rayPruner = nullptr;
     PxBounds3 rayWindow = PxBounds3::empty();
     std::vector<const RayShape*> rayCandidates;

@@ -165,8 +165,9 @@ bool Collision::init(Sim &sim) {
           directRaycasts = rigid.getOwnerClient() == PX_DEFAULT_CLIENT &&
                            geometry.getType() != PxGeometryType::eHEIGHTFIELD;
           if (directRaycasts) {
-            rayIndex[size_t(&static_cast<NpShape *>(shape)->getScbShape())] =
-                PxU32(rayShapes.size());
+            const Scb::Actor &scbActor = rigid.getScbRigidStaticFast();
+            rayIndex[{size_t(&static_cast<NpShape *>(shape)->getScbShape()),
+                      size_t(&scbActor)}] = PxU32(rayShapes.size());
             const PxBounds3 bounds = Gu::computeBounds(geometry, pose, false);
             const PxVec3 margin = (bounds.maximum - bounds.minimum) * 0.005f;
             rayShapes.push_back(
@@ -271,7 +272,7 @@ void Collision::raycastPruner(PxU32 wheel, const PxVec3 &start,
         : collision(c), bit(1u << wheel), start(s), dir(d), shrunk(length),
           result(r) {}
     PxAgain invoke(PxReal &distance, const Sq::PrunerPayload &payload) override {
-      const auto found = collision.rayIndex.find(payload.data[0]);
+      const auto found = collision.rayIndex.find({payload.data[0], payload.data[1]});
       if (found == collision.rayIndex.end())
         return true;
       const RayShape &shape = collision.rayShapes[found->second];

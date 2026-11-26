@@ -21,11 +21,43 @@ static void report(const char* name, const float* a, const float* b, int count) 
     std::printf("\n");
 }
 
+static bool verifySharedRayShape(Sim& sim) {
+    const PxVec3 center(1000000, 1000000, 1000);
+    auto* material = sim.physics->createMaterial(0, 0, 0);
+    auto* shape = sim.physics->createShape(PxBoxGeometry(1, 1, 1), *material, false, PxShapeFlag::eSCENE_QUERY_SHAPE);
+    const auto filter = sim.vehicle->mWheelsSimData.getSceneQueryFilterData(0);
+    shape->setQueryFilterData(PxFilterData(~filter.word0, 0xffffffffu, 0, filter.word3));
+    auto* first = sim.physics->createRigidStatic(PxTransform(center));
+    auto* second = sim.physics->createRigidStatic(PxTransform(center + PxVec3(10, 0, 0)));
+    first->attachShape(*shape);
+    second->attachShape(*shape);
+    sim.scene->addActor(*first);
+    sim.scene->addActor(*second);
+
+    const bool matched = [&] {
+        Collision collision;
+        if (!collision.init(sim) || !collision.directRaycasts) return false;
+        for (auto* actor : {first, second}) {
+            PxRaycastQueryResult hit;
+            collision.raycastPruner(0, actor->getGlobalPose().p + PxVec3(0, 0, 10), PxVec3(0, 0, -1), 20, hit);
+            if (!hit.hasBlock || hit.block.actor != actor || hit.block.shape != shape || hit.block.distance != 9) return false;
+        }
+        return true;
+    }();
+    second->release();
+    first->release();
+    shape->release();
+    material->release();
+    return matched;
+}
+
 int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc < 6) return std::fprintf(stderr, "usage: shadow <scene> <setup> <friction> <spawn> <frames>\n"), 2;
     Sim sim;
     if (!sim.create(argv[1], argv[2], argv[3], monzaBodyPose)) return 1;
+    if (std::strcmp(argv[5], "shared-ray-shape") == 0)
+        return verifySharedRayShape(sim) ? 0 : (std::fprintf(stderr, "shared ray shape hit mismatch\n"), 1);
     alignas(16) float spawn[16] = {};
     const std::vector<uint8_t> spawnData = readFile(argv[4]);
     if (spawnData.size() != sizeof(spawn)) return 1;

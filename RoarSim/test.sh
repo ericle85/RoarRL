@@ -18,6 +18,7 @@ trap 'rm -f "$substeps"' EXIT HUP INT TERM
 gzip -dc "$oracle/substeps.bin.gz" > "$substeps"
 $x86 "$out/layout" | diff "$here/tests/layout_windows.txt" -
 echo "layout $(wc -l < "$here/tests/layout_windows.txt" | tr -d ' ') entries match windows"
+$x86 "$out/shadow" "$scenes/track.bin" "$data/setup_0.bin" "$data/friction_0.txt" "$data/spawn_0.bin" shared-ray-shape
 if [ "$os" = linux ]; then
     "$out/speed_test" 1000 "$data"
 fi
