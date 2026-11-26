@@ -76,11 +76,15 @@ for name in sim shaders component native; do compile -c "$here/src/sim/$name.cpp
 compile -c "$here/src/math/ue_math.cpp" -o "$out/ue_math.o"
 compile -c "$here/tests/verify.cpp" -o "$out/verify.o"
 compile -c "$here/tests/closed_loop.cpp" -o "$out/closed_loop.o"
+compile -c "$here/tests/bench.cpp" -o "$out/bench.o"
 set --
 for dir in PhysX/src PhysX/src/buffering SimulationController/include GeomUtils/headers GeomUtils/src GeomUtils/src/mesh GeomUtils/src/convex GeomUtils/src/hf LowLevel/API/include SceneQuery/include; do set -- "$@" -I"$px/Source/$dir"; done
 compile "$@" -c "$here/src/sim/car.cpp" -o "$out/car.o"
+for dir in SimulationController/src LowLevelDynamics/include LowLevelDynamics/src LowLevel/software/include LowLevel/common/include/pipeline LowLevel/common/include/utils LowLevel/common/include/collision LowLevelAABB/include Common/src; do set -- "$@" -I"$px/Source/$dir"; done
+compile "$@" -c "$here/src/sim/step.cpp" -o "$out/step.o"
+compile "$@" -c "$here/tests/shadow.cpp" -o "$out/shadow.o"
 compile "$here/tests/layout.cpp" -o "$out/layout"
-for name in verify closed_loop; do
+for name in verify closed_loop bench shadow; do
     set --
     for lib in "$core"/PhysX_3.4/Lib/osx64/*.a "$core"/PxShared/lib/osx64/*.a; do
         [ "$(basename "$lib")" = libPhysX3Vehicle.a ] || set -- "$@" "$lib"
@@ -92,7 +96,7 @@ for name in verify closed_loop; do
         set -- -Wl,--whole-archive "$@" -Wl,--no-whole-archive
         system="-lpthread -ldl"
     fi
-    clang++ $arch -o "$out/$name" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/$name.o" "$out"/vehicle/*.o "$out"/math/*.o \
+    clang++ $arch -o "$out/$name" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/step.o" "$out/$name.o" "$out"/vehicle/*.o "$out"/math/*.o \
         "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a" $system
 done
 
@@ -109,4 +113,4 @@ else
     shared_flags="-shared -Wl,-Bsymbolic -lpthread -ldl"
     extension=so
 fi
-clang++ $arch $shared_flags -o "$out/libroarsim.$extension" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/native.o" "$out"/vehicle/*.o "$out"/math/*.o "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a"
+clang++ $arch $shared_flags -o "$out/libroarsim.$extension" "$out/sim.o" "$out/shaders.o" "$out/ue_math.o" "$out/component.o" "$out/car.o" "$out/step.o" "$out/native.o" "$out"/vehicle/*.o "$out"/math/*.o "$@" "$core/PhysX_3.4/Lib/osx64/libPhysX3Vehicle.a"
