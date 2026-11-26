@@ -170,6 +170,17 @@ void RTree::traverseAABB(const PxVec3& boxMin, const PxVec3& boxMax, const PxU32
 	} while (stackPtr > stack);
 }
 
+static PX_FORCE_INLINE PxF32 referenceReciprocal(PxF32 value)
+{
+	const PxU32 bits = PxUnionCast<PxU32, PxF32>(value);
+	const PxU32 exponent = (bits >> 23) & 0xff;
+	if (exponent == 0 || exponent >= 253)
+		return 1.0f / value;
+	const PxU64 midpoint = (bits & 0x007ff000) | 0x00800800;
+	const PxU32 significand = PxU32(((PxU64(1) << 36) + midpoint / 2) / midpoint);
+	return PxUnionCast<PxF32, PxU32>((bits & 0x80000000) | ((253 - exponent) << 23) | ((significand - 4096) << 11));
+}
+
 /////////////////////////////////////////////////////////////////////////
 template <int inflate>
 void RTree::traverseRay(
@@ -211,11 +222,11 @@ void RTree::traverseRay(
 	Vec4V rayInvD = Vec4V_ReinterpretFrom_VecU32V(V4U32or(raySign, VecU32V_ReinterpretFrom_Vec4V(V4Max(rayDAbs, epsFloat4)))); // clamp near-zero components up to epsilon
 	rayD = rayInvD;
 
-	//rayInvD = V4Recip(rayInvD);
-	// Newton-Raphson iteration for reciprocal (see wikipedia):
-	// X[n+1] = X[n]*(2-original*X[n]), X[0] = V4RecipFast estimate
-	//rayInvD = rayInvD*(twos-rayD*rayInvD);
-	rayInvD = V4RecipFast(rayInvD); // initial estimate, not accurate enough
+	PxF32 clamped[4];
+	V4StoreU(rayD, clamped);
+	for (PxU32 axis = 0; axis < 3; ++axis)
+		clamped[axis] = referenceReciprocal(clamped[axis]);
+	rayInvD = V4LoadU(clamped);
 	rayInvD = V4Mul(rayInvD, V4NegMulSub(rayD, rayInvD, twos));
 
 	// P+tD=a; t=(a-P)/D

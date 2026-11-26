@@ -10,6 +10,11 @@ wine=${WINE_SOURCE:-$here/src/math/wine}
 mkdir -p "$out"
 if [ ! -d "$out/core" ]; then cp -R "$epic" "$out/core"; fi
 core="$out/core"
+rtree="PhysX_3.4/Source/GeomUtils/src/mesh/GuRTreeQueries.cpp"
+if ! cmp -s "$epic/$rtree" "$core/$rtree"; then
+    rm -f "$out/core-pic"
+    cp "$epic/$rtree" "$core/$rtree"
+fi
 mkdir -p "$core/PhysX_3.4/Lib/osx64" "$core/PxShared/lib/osx64"
 if [ "$os" = darwin ]; then
     arch="-arch x86_64"
