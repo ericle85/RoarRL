@@ -64,7 +64,8 @@ class MonzaEnv(gym.Env):
                  max_steps=20000, collision_threshold=10.0,
                  stuck_speed=0.5, stuck_steps=100, *, state_mutator=mutate_state, obs_builder=build_observation,
                  action_parser=parse_action, reward_fn=get_reward, termination_cond=termination_condition,
-                 truncation_cond=truncation_condition, observation_space=None, action_space=None):
+                 truncation_cond=truncation_condition, renderer=None, observation_space=None, action_space=None):
+        self.renderer = renderer
         self.state_mutator, self.obs_builder, self.action_parser = state_mutator, obs_builder, action_parser
         self.reward_fn, self.termination_cond, self.truncation_cond = reward_fn, termination_cond, truncation_cond
         self.observation_space = observation_space if observation_space is not None else type(self).observation_space
@@ -101,6 +102,8 @@ class MonzaEnv(gym.Env):
         self.steps, self.stuck = 0, 0
         self.state_mutator(self, options)
         state = roar_state(self.sim.state, self.track_data, 0)
+        if self.renderer is not None:
+            self.renderer.reset(state)
         return self.observe(state)
 
     def track_position(self, state):
@@ -132,9 +135,15 @@ class MonzaEnv(gym.Env):
         truncated = bool(self.truncation_cond(self, state))
         observation, info = self.observe(state)
         info["termination"] = self.termination_reasons or (["termination"] if terminated else [])
-        return observation, float(self.reward_fn(self, state, terminated, truncated)), terminated, truncated, info
+        reward = float(self.reward_fn(self, state, terminated, truncated))
+        if self.renderer is not None:
+            self.renderer.publish(state, reward, terminated, truncated, info["termination"])
+        return observation, reward, terminated, truncated, info
 
     def close(self):
+        if self.renderer is not None:
+            self.renderer.close()
+            self.renderer = None
         if self.sim:
             self.sim.close()
             self.sim = None

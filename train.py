@@ -32,10 +32,10 @@ class PPOEnv:
         self.env.close()
 
 
-def build_env():
+def build_env(renderer=None):
     return PPOEnv(MonzaEnv(random_start=True, state_mutator=mutate_state, obs_builder=build_observation,
                            action_parser=parse_action, reward_fn=get_reward, termination_cond=termination_condition,
-                           truncation_cond=truncation_condition))
+                           truncation_cond=truncation_condition, renderer=renderer))
 
 
 def main():

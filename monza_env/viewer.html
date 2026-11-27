@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monza · Live</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111821;font:14px system-ui,sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+canvas{width:min(100vw,133.333vh);height:min(100vh,75vw);display:block}
+#help{position:absolute;top:16px;left:16px;padding:12px 16px;background:#16202cdd;color:white;border-radius:8px;line-height:1.7;max-width:340px;font-variant-numeric:tabular-nums}
+#status{color:#bde6cb}
+#error{color:#ffc2bd}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the Monza circuit"></canvas>
+<div id="help"><strong>Monza · Live</strong><br><span id="status" role="status">Connecting…</span><br><span id="stats">—</span><br>Arrow keys to drive<br><span id="error"></span></div>
+<script>
+const canvas=document.getElementById('view'),gl=canvas.getContext('webgl',{antialias:true});
+const status=document.getElementById('status'),stats=document.getElementById('stats'),error=document.getElementById('error');
+if(!gl){error.textContent='WebGL is unavailable in this browser.';throw Error('WebGL unavailable')}
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const program=gl.createProgram();
+gl.attachShader(program,shader(gl.VERTEX_SHADER,`attribute vec3 p;uniform vec3 camera,right,up,forward,carPosition;uniform float aspect,carYaw,moving;void main(){float c=cos(carYaw),s=sin(carYaw);vec3 world=moving>0.5?carPosition+vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z):p;vec3 d=world-camera;float z=dot(d,forward);gl_Position=vec4(dot(d,right),dot(d,up)*aspect,1.0000333*z-0.2000033,z);}`));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec3 color;void main(){gl_FragColor=vec4(color,1.0);}`));
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const attr=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(attr);
+const uniforms=Object.fromEntries(['camera','right','up','forward','aspect','color','carPosition','carYaw','moving'].map(x=>[x,gl.getUniformLocation(program,x)]));
+function mesh(values,color){const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);return {buffer,count:values.length/3,color}}
+function strip(a,b){const triangles=[];for(let i=0;i<a.length;i++){const j=(i+1)%a.length;triangles.push(...a[i],...a[j],...b[j],...a[i],...b[j],...b[i])}return triangles}
+function trackMeshes(center,widths){
+  const left=[],right=[],markers=[];
+  for(let i=0;i<center.length;i++){
+    const p=center[i],prev=center[(i+center.length-1)%center.length],next=center[(i+1)%center.length];
+    const dx=next[0]-prev[0],dy=next[1]-prev[1],length=Math.hypot(dx,dy),nx=-dy/length*widths[i],ny=dx/length*widths[i];
+    left.push([p[0]+nx,p[1]+ny,p[2]]);right.push([p[0]-nx,p[1]-ny,p[2]]);
+  }
+  let distance=0,nextMarker=0;
+  for(let i=0;i<center.length;i++){
+    const p=center[i],q=center[(i+1)%center.length],dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],length=Math.hypot(dx,dy);
+    while(length>0&&nextMarker<distance+length){
+      const t=(nextMarker-distance)/length,dirLength=Math.hypot(dx,dy,dz),dir=[dx/dirLength,dy/dirLength,dz/dirLength],side=[-dir[1]*.1,dir[0]*.1,0];
+      const middle=[p[0]+dx*t,p[1]+dy*t,p[2]+dz*t+.02],a=middle.map((v,k)=>v+side[k]),b=middle.map((v,k)=>v-side[k]);
+      const aa=a.map((v,k)=>v+dir[k]*5),bb=b.map((v,k)=>v+dir[k]*5);markers.push(...a,...aa,...bb,...a,...bb,...b);nextMarker+=75;
+    }
+    distance+=length;
+  }
+  const top=edge=>edge.map(([x,y,z])=>[x,y,z+1.5]);
+  return [mesh(strip(left,right),[.33,.36,.39]),mesh(markers,[1,.79,.1]),mesh(strip(left,top(left)),[.62,.63,.62]),mesh(strip(right,top(right)),[.62,.63,.62])];
+}
+const keys=[false,false,false,false],names=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+function clearKeys(){keys.fill(false)}
+window.addEventListener('keydown',e=>{const i=names.indexOf(e.key);if(i>=0){e.preventDefault();keys[i]=true}});
+window.addEventListener('keyup',e=>{const i=names.indexOf(e.key);if(i>=0){e.preventDefault();keys[i]=false}});
+window.addEventListener('blur',clearKeys);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
+setInterval(()=>fetch('/controls',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(keys)}).catch(()=>{}),100);
+let meshes,pose,updating=false;
+async function update(){
+  if(updating)return;
+  updating=true;
+  try{
+    if(!meshes){
+      const [trackResponse,carResponse]=await Promise.all([fetch('/track'),fetch('/car')]);
+      if(!trackResponse.ok||!carResponse.ok)throw Error('Scene unavailable');
+      const track=await trackResponse.json();
+      if(!track.center)return;
+      const car=new Float32Array(await carResponse.arrayBuffer());
+      meshes=[...trackMeshes(track.center,track.widths),mesh(car,[.82,.84,.87])];
+    }
+    const response=await fetch('/state');if(!response.ok)throw Error('State unavailable');
+    const next=await response.json();
+    if(next.position){pose=next;status.textContent=next.terminated?'Terminated: '+next.reasons.join(', '):next.truncated?'Truncated':'Live';stats.textContent=`${(next.speed*3.6).toFixed(0)} km/h · reward ${next.reward.toFixed(3)} · impulse ${next.impulse.toFixed(1)} · tick ${next.tick}`}
+  }catch(_){status.textContent='Disconnected · retrying…'}finally{updating=false}
+}
+setInterval(update,100);update();
+gl.enable(gl.DEPTH_TEST);gl.clearColor(.65,.74,.79,1);
+function frame(){
+  const ratio=window.devicePixelRatio||1,w=Math.floor(canvas.clientWidth*ratio),h=Math.floor(canvas.clientHeight*ratio);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(meshes&&pose&&w&&h){
+    const car=pose.position,yaw=pose.yaw,pitch=-Math.PI/18,c=Math.cos(yaw),s=Math.sin(yaw);
+    const forward=[Math.cos(pitch)*c,Math.cos(pitch)*s,Math.sin(pitch)],right=[s,-c,0],up=[-Math.sin(pitch)*c,-Math.sin(pitch)*s,Math.cos(pitch)],camera=[car[0]-4.79177978515625*c,car[1]-4.79177978515625*s,car[2]+2.2324799662828445];
+    gl.uniform3fv(uniforms.camera,camera);gl.uniform3fv(uniforms.forward,forward);gl.uniform3fv(uniforms.right,right);gl.uniform3fv(uniforms.up,up);gl.uniform3fv(uniforms.carPosition,car);gl.uniform1f(uniforms.carYaw,yaw);gl.uniform1f(uniforms.aspect,w/h);
+    meshes.forEach((item,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,item.buffer);gl.vertexAttribPointer(attr,3,gl.FLOAT,false,0,0);gl.uniform3fv(uniforms.color,item.color);gl.uniform1f(uniforms.moving,i===meshes.length-1?1:0);gl.drawArrays(gl.TRIANGLES,0,item.count)});
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
