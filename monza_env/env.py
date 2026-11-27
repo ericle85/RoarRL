@@ -8,9 +8,14 @@ import numpy as np
 
 from RoarSim import Sim
 
+from .action_parser import parse_action
 from .car import Car
+from .done_conditions import termination_condition, truncation_condition
+from .obs_builder import build_observation
 from .physics_object import PhysicsObject
+from .reward_function import get_reward
 from .state import MonzaState
+from .state_mutator import mutate_state
 from .track import Track
 
 data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "RoarSim", "data")
@@ -55,14 +60,20 @@ class MonzaEnv(gym.Env):
     observation_space = gym.spaces.Box(-np.inf, np.inf, (21,), np.float32)
     action_space = gym.spaces.Box(np.array([-1, 0, 0, 0, 0], np.float32), np.ones(5, np.float32))
 
-    def __init__(self, paths=None, laps=1, random_start=False, start_speed=0.0, spawn_height=0.5, settle_steps=20,
-                 max_steps=20000, collision_threshold=1000.0, off_track_margin=1.0, backwards_speed=1.0,
-                 stuck_speed=0.5, stuck_steps=100):
+    def __init__(self, paths=None, random_start=False, start_speed=0.0, spawn_height=0.5, settle_steps=20,
+                 max_steps=20000, collision_threshold=10.0,
+                 stuck_speed=0.5, stuck_steps=100, *, state_mutator=mutate_state, obs_builder=build_observation,
+                 action_parser=parse_action, reward_fn=get_reward, termination_cond=termination_condition,
+                 truncation_cond=truncation_condition, observation_space=None, action_space=None):
+        self.state_mutator, self.obs_builder, self.action_parser = state_mutator, obs_builder, action_parser
+        self.reward_fn, self.termination_cond, self.truncation_cond = reward_fn, termination_cond, truncation_cond
+        self.observation_space = observation_space if observation_space is not None else type(self).observation_space
+        self.action_space = action_space if action_space is not None else type(self).action_space
         self.paths = paths or default_paths()
-        self.laps, self.random_start, self.start_speed = laps, random_start, start_speed
+        self.random_start, self.start_speed = random_start, start_speed
         self.spawn_height, self.settle_steps, self.max_steps = spawn_height, settle_steps, max_steps
-        self.collision_threshold, self.off_track_margin = collision_threshold, off_track_margin
-        self.backwards_speed, self.stuck_speed, self.stuck_steps = backwards_speed, stuck_speed, stuck_steps
+        self.collision_threshold = collision_threshold
+        self.stuck_speed, self.stuck_steps = stuck_speed, stuck_steps
         track = np.load(waypoints_path)
         self.points, self.rotations, self.half_widths = track["locations"], track["rotations"], track["lane_widths"] / 2
         loop = np.vstack([self.points, self.points[:1]])
@@ -87,67 +98,41 @@ class MonzaEnv(gym.Env):
         super().reset(seed=seed)
         options = options or {}
         self.sim = self.sim or Sim(*self.paths)
-        waypoint = options.get("waypoint", int(self.np_random.integers(len(self.points))) if self.random_start else None)
-        if waypoint is None:
-            self.sim.reset()
-            self.settle()
-        else:
-            self.spawn(waypoint, options.get("speed", self.start_speed))
+        self.steps, self.stuck = 0, 0
+        self.state_mutator(self, options)
         state = roar_state(self.sim.state, self.track_data, 0)
-        nearest = int(np.argmin(np.linalg.norm(self.points - state.car.position, axis=1)))
-        self.track = np.roll(np.tile(self.points, (self.laps, 1)), -(nearest + 1), axis=0)
-        self.arc = arc_lengths(self.track)
-        self.furthest, self.last_location, self.steps, self.stuck = 0, state.car.position, 0, 0
         return self.observe(state)
-
-    def advance(self, location, check_step=15):
-        delta = location - self.last_location
-        norm = np.linalg.norm(delta)
-        unit = delta / norm if norm >= 1e-5 else np.zeros(3)
-        segment = self.track[self.furthest:self.furthest + check_step]
-        projection = np.clip((segment - location) @ unit, 0, norm)
-        self.furthest += int(np.argmin(np.linalg.norm(segment - (location + projection[:, None] * unit), axis=1)))
-        self.last_location = location
 
     def track_position(self, state):
         nearest = int(np.argmin(np.linalg.norm(self.points - state.car.position, axis=1)))
         tangent = self.tangents[nearest]
         offset = state.car.position[:2] - self.points[nearest, :2]
-        return nearest, float(tangent[0] * offset[1] - tangent[1] * offset[0]), float(state.car.linear_velocity[:2] @ tangent)
+        return nearest, float(tangent[0] * offset[1] - tangent[1] * offset[0])
 
     def features(self, state):
-        nearest, lateral, along = self.track_position(state)
+        nearest, lateral = self.track_position(state)
         tangent = self.tangents[nearest]
         ahead = np.searchsorted(self.loop_arc, self.loop_arc[nearest] + lookahead_m) % len(self.points)
         relative = [to_body(self.points[index, :2] - state.car.position[:2], state.car.yaw) for index in ahead]
         return dict(lateral=lateral, half_width=float(self.half_widths[nearest]),
                     heading_error=wrap(state.car.yaw - math.atan2(tangent[1], tangent[0])),
-                    along=along, lookahead=np.concatenate(relative))
+                    along=float(state.car.linear_velocity[:2] @ tangent), lookahead=np.concatenate(relative))
 
     def observe(self, state):
-        nearest, lateral, along = self.track_position(state)
-        self.last_features = dict(lateral=lateral, half_width=float(self.half_widths[nearest]), along=along)
-        info = dict(furthest=self.furthest, progress_m=float(self.arc[self.furthest]), impulse=state.car.impulse,
-                    lateral=lateral, speed=float(np.linalg.norm(state.car.linear_velocity)), location=state.car.position, state=state)
-        return np.asarray(self.sim.state, dtype=np.float32), info
+        info = dict(impulse=state.car.impulse, speed=float(np.linalg.norm(state.car.linear_velocity)),
+                    location=state.car.position, state=state)
+        return self.obs_builder(self, state), info
 
     def step(self, action):
-        steer, throttle, brake, reverse, hand_brake = np.clip(action, self.action_space.low, self.action_space.high).tolist()
-        self.sim.frame(steer, throttle, brake, reverse >= 0.5, hand_brake >= 0.5)
+        self.sim.frame(*self.action_parser(self, action))
         state = roar_state(self.sim.state, self.track_data, self.steps + 1)
-        previous = self.furthest
-        self.advance(state.car.position)
         self.steps += 1
+        self.termination_reasons = []
+        terminated = bool(self.termination_cond(self, state))
+        truncated = bool(self.truncation_cond(self, state))
         observation, info = self.observe(state)
-        track = self.last_features
-        self.stuck = self.stuck + 1 if info["speed"] < self.stuck_speed else 0
-        reasons = dict(lap_finished=self.furthest + 5 >= len(self.track),
-                       collision=self.collision_threshold is not None and state.car.impulse > self.collision_threshold,
-                       off_track=abs(track["lateral"]) > track["half_width"] + self.off_track_margin,
-                       backwards=track["along"] < -self.backwards_speed,
-                       stuck=self.stuck >= self.stuck_steps)
-        info["termination"] = [name for name, hit in reasons.items() if hit]
-        return observation, float(self.arc[self.furthest] - self.arc[previous]), bool(info["termination"]), self.steps >= self.max_steps, info
+        info["termination"] = self.termination_reasons or (["termination"] if terminated else [])
+        return observation, float(self.reward_fn(self, state, terminated, truncated)), terminated, truncated, info
 
     def close(self):
         if self.sim:

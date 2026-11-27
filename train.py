@@ -4,11 +4,16 @@ import gym
 import numpy as np
 
 from monza_env import MonzaEnv
+from monza_env.action_parser import parse_action
+from monza_env.done_conditions import termination_condition, truncation_condition
+from monza_env.obs_builder import build_observation
+from monza_env.reward_function import get_reward
+from monza_env.state_mutator import mutate_state
 
 
 class PPOEnv:
-    def __init__(self):
-        self.env = MonzaEnv(random_start=True)
+    def __init__(self, env=None):
+        self.env = env if env is not None else MonzaEnv(random_start=True)
         self.action_space = gym.spaces.Box(-1.0, 1.0, self.env.action_space.shape, dtype=np.float32)
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, self.env.observation_space.shape, dtype=np.float32)
         self.seeded = False
@@ -28,7 +33,9 @@ class PPOEnv:
 
 
 def build_env():
-    return PPOEnv()
+    return PPOEnv(MonzaEnv(random_start=True, state_mutator=mutate_state, obs_builder=build_observation,
+                           action_parser=parse_action, reward_fn=get_reward, termination_cond=termination_condition,
+                           truncation_cond=truncation_condition))
 
 
 def main():
