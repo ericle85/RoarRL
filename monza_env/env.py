@@ -8,6 +8,11 @@ import numpy as np
 
 from RoarSim import Sim
 
+from .car import Car
+from .physics_object import PhysicsObject
+from .state import MonzaState
+from .track import Track
+
 data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "RoarSim", "data")
 waypoints_path = os.path.join(data, "Monza.npz")
 lookahead_m = np.array([5.0, 10.0, 20.0, 40.0, 80.0])
@@ -24,11 +29,13 @@ def default_paths(run=0):
             os.path.join(data, f"spawn_{run}.bin"))
 
 
-def roar_state(state):
+def roar_state(state, track, tick_count):
     x, y, z, pitch, yaw, roll, vx, vy, vz, ix, iy, iz, gear, wx, wy, wz, *wheels, engine = state
-    return dict(location=np.array([x, -y, z]), roll=math.radians(roll), pitch=math.radians(-pitch), yaw=math.radians(-yaw),
-                velocity=np.array([vx, -vy, vz]), angular_velocity=np.array([-wx, wy, -wz]), impulse=math.dist((ix, iy, iz), (0, 0, 0)),
-                gear=gear, wheels=np.array(wheels), rpm=engine * 30 / math.pi)
+    return MonzaState(Car(PhysicsObject(position=np.array([x, -y, z]), roll=math.radians(roll), pitch=math.radians(-pitch),
+                                       yaw=math.radians(-yaw), linear_velocity=np.array([vx, -vy, vz]),
+                                       angular_velocity=np.array([-wx, wy, -wz])),
+                          impulse=math.dist((ix, iy, iz), (0, 0, 0)), gear=gear, wheels=np.array(wheels),
+                          rpm=engine * 30 / math.pi), track, tick_count)
 
 
 def to_body(vector, yaw):
@@ -45,7 +52,7 @@ def arc_lengths(points):
 
 
 class MonzaEnv(gym.Env):
-    observation_space = gym.spaces.Box(-np.inf, np.inf, (28,), np.float32)
+    observation_space = gym.spaces.Box(-np.inf, np.inf, (21,), np.float32)
     action_space = gym.spaces.Box(np.array([-1, 0, 0, 0, 0], np.float32), np.ones(5, np.float32))
 
     def __init__(self, paths=None, laps=1, random_start=False, start_speed=0.0, spawn_height=0.5, settle_steps=20,
@@ -61,6 +68,7 @@ class MonzaEnv(gym.Env):
         loop = np.vstack([self.points, self.points[:1]])
         self.tangents = np.diff(loop, axis=0)[:, :2] / np.linalg.norm(np.diff(loop, axis=0)[:, :2], axis=1)[:, None]
         self.loop_arc = arc_lengths(np.vstack([self.points, self.points]))
+        self.track_data = Track(self.points, self.rotations, self.half_widths, self.tangents, self.loop_arc)
         self.sim = None
 
     def spawn(self, waypoint, speed):
@@ -85,11 +93,11 @@ class MonzaEnv(gym.Env):
             self.settle()
         else:
             self.spawn(waypoint, options.get("speed", self.start_speed))
-        state = roar_state(self.sim.state)
-        nearest = int(np.argmin(np.linalg.norm(self.points - state["location"], axis=1)))
+        state = roar_state(self.sim.state, self.track_data, 0)
+        nearest = int(np.argmin(np.linalg.norm(self.points - state.car.position, axis=1)))
         self.track = np.roll(np.tile(self.points, (self.laps, 1)), -(nearest + 1), axis=0)
         self.arc = arc_lengths(self.track)
-        self.furthest, self.last_location, self.steps, self.stuck = 0, state["location"], 0, 0
+        self.furthest, self.last_location, self.steps, self.stuck = 0, state.car.position, 0, 0
         return self.observe(state)
 
     def advance(self, location, check_step=15):
@@ -101,38 +109,40 @@ class MonzaEnv(gym.Env):
         self.furthest += int(np.argmin(np.linalg.norm(segment - (location + projection[:, None] * unit), axis=1)))
         self.last_location = location
 
-    def features(self, state):
-        nearest = int(np.argmin(np.linalg.norm(self.points - state["location"], axis=1)))
+    def track_position(self, state):
+        nearest = int(np.argmin(np.linalg.norm(self.points - state.car.position, axis=1)))
         tangent = self.tangents[nearest]
-        offset = state["location"][:2] - self.points[nearest, :2]
+        offset = state.car.position[:2] - self.points[nearest, :2]
+        return nearest, float(tangent[0] * offset[1] - tangent[1] * offset[0]), float(state.car.linear_velocity[:2] @ tangent)
+
+    def features(self, state):
+        nearest, lateral, along = self.track_position(state)
+        tangent = self.tangents[nearest]
         ahead = np.searchsorted(self.loop_arc, self.loop_arc[nearest] + lookahead_m) % len(self.points)
-        relative = [to_body(self.points[index, :2] - state["location"][:2], state["yaw"]) for index in ahead]
-        return dict(lateral=float(tangent[0] * offset[1] - tangent[1] * offset[0]), half_width=float(self.half_widths[nearest]),
-                    heading_error=wrap(state["yaw"] - math.atan2(tangent[1], tangent[0])),
-                    along=float(state["velocity"][:2] @ tangent), lookahead=np.concatenate(relative))
+        relative = [to_body(self.points[index, :2] - state.car.position[:2], state.car.yaw) for index in ahead]
+        return dict(lateral=lateral, half_width=float(self.half_widths[nearest]),
+                    heading_error=wrap(state.car.yaw - math.atan2(tangent[1], tangent[0])),
+                    along=along, lookahead=np.concatenate(relative))
 
     def observe(self, state):
-        track = self.features(state)
-        self.last_features = track
-        info = dict(furthest=self.furthest, progress_m=float(self.arc[self.furthest]), impulse=state["impulse"],
-                    lateral=track["lateral"], speed=float(np.linalg.norm(state["velocity"])), location=state["location"])
-        observation = np.concatenate([to_body(state["velocity"], state["yaw"]), state["velocity"][2:], state["angular_velocity"],
-                                      [state["roll"], state["pitch"]], state["wheels"], [state["rpm"], state["gear"], state["impulse"],
-                                      track["lateral"], track["heading_error"], track["half_width"]], track["lookahead"]])
-        return observation.astype(np.float32), info
+        nearest, lateral, along = self.track_position(state)
+        self.last_features = dict(lateral=lateral, half_width=float(self.half_widths[nearest]), along=along)
+        info = dict(furthest=self.furthest, progress_m=float(self.arc[self.furthest]), impulse=state.car.impulse,
+                    lateral=lateral, speed=float(np.linalg.norm(state.car.linear_velocity)), location=state.car.position, state=state)
+        return np.asarray(self.sim.state, dtype=np.float32), info
 
     def step(self, action):
         steer, throttle, brake, reverse, hand_brake = np.clip(action, self.action_space.low, self.action_space.high).tolist()
         self.sim.frame(steer, throttle, brake, reverse >= 0.5, hand_brake >= 0.5)
-        state = roar_state(self.sim.state)
+        state = roar_state(self.sim.state, self.track_data, self.steps + 1)
         previous = self.furthest
-        self.advance(state["location"])
+        self.advance(state.car.position)
         self.steps += 1
         observation, info = self.observe(state)
         track = self.last_features
         self.stuck = self.stuck + 1 if info["speed"] < self.stuck_speed else 0
         reasons = dict(lap_finished=self.furthest + 5 >= len(self.track),
-                       collision=self.collision_threshold is not None and state["impulse"] > self.collision_threshold,
+                       collision=self.collision_threshold is not None and state.car.impulse > self.collision_threshold,
                        off_track=abs(track["lateral"]) > track["half_width"] + self.off_track_margin,
                        backwards=track["along"] < -self.backwards_speed,
                        stuck=self.stuck >= self.stuck_steps)

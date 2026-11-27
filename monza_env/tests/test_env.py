@@ -3,8 +3,7 @@ import sys
 import numpy as np
 from gymnasium.utils.env_checker import check_env
 
-from monza_env import MonzaEnv
-from monza_env.env import roar_state
+from monza_env import Car, MonzaEnv, MonzaState, PhysicsObject, Track
 
 env = MonzaEnv(sys.argv[1:6] if len(sys.argv) > 5 else None)
 check_env(env, skip_render_check=True)
@@ -26,9 +25,18 @@ def rollout(options, action, steps):
 first, total, info = rollout({"waypoint": 1000, "speed": 15.0}, [0.4, 0.3, 0, 0, 0], 8)
 again, _, _ = rollout({"waypoint": 1000, "speed": 15.0}, [0.4, 0.3, 0, 0, 0], 8)
 assert np.array_equal(first, again)
-yaw = roar_state(env.sim.state)["yaw"]
-turning, *_ = env.step([0.4, 0.3, 0, 0, 0])
-assert turning[5] < -0.5 and abs((roar_state(env.sim.state)["yaw"] - yaw) / 0.05 - turning[5]) < 0.1, turning[5]
+yaw = info["state"].car.yaw
+turning, _, _, _, info = env.step([0.4, 0.3, 0, 0, 0])
+assert isinstance(info["state"], MonzaState) and isinstance(info["state"].car, Car)
+assert isinstance(info["state"].car.physics, PhysicsObject)
+assert info["state"].car.angular_velocity is info["state"].car.physics.angular_velocity
+assert isinstance(info["state"].track, Track) and info["state"].track.waypoints.shape == env.points.shape
+assert info["state"].tick_count == 9
+angular_velocity = info["state"].car.angular_velocity[2]
+assert angular_velocity < -0.5 and abs((info["state"].car.yaw - yaw) / 0.05 - angular_velocity) < 0.1, angular_velocity
+assert np.array_equal(turning, np.asarray(env.sim.state, dtype=np.float32))
+features = env.features(info["state"])
+assert features["lookahead"].shape == (10,) and features["lateral"] == info["lateral"]
 assert total == info["progress_m"] > 0
 
 _, total, info = rollout({"waypoint": 1500, "speed": 20.0}, [0, 0.5, 0, 0, 0], 40)

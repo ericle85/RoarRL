@@ -10,8 +10,8 @@ class PackagedTests(unittest.TestCase):
         env = MonzaEnv()
         try:
             observation, _ = env.reset(seed=0)
-            self.assertEqual(observation.shape, (28,))
-            self.assertEqual(env.step([0, 0.5, 0, 0, 0])[0].shape, (28,))
+            self.assertEqual(observation.shape, (21,))
+            self.assertEqual(env.step([0, 0.5, 0, 0, 0])[0].shape, (21,))
         finally:
             env.close()
 
