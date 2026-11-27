@@ -57,7 +57,7 @@ def arc_lengths(points):
 
 
 class MonzaEnv(gym.Env):
-    observation_space = gym.spaces.Box(-np.inf, np.inf, (21,), np.float32)
+    observation_space = gym.spaces.Box(-np.inf, np.inf, (18,), np.float32)
     action_space = gym.spaces.Box(np.array([-1, 0, 0, 0, 0], np.float32), np.ones(5, np.float32))
 
     def __init__(self, paths=None, random_start=False, start_speed=0.0, spawn_height=0.5, settle_steps=20,

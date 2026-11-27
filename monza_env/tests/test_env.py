@@ -37,7 +37,7 @@ assert isinstance(info["state"].track, Track) and info["state"].track.waypoints.
 assert info["state"].tick_count == 9
 angular_velocity = info["state"].car.angular_velocity[2]
 assert angular_velocity < -0.5 and abs((info["state"].car.yaw - yaw) / 0.05 - angular_velocity) < 0.1, angular_velocity
-assert np.array_equal(turning, np.asarray(env.sim.state, dtype=np.float32))
+assert np.array_equal(turning, np.asarray(env.sim.state[:9] + env.sim.state[12:], dtype=np.float32))
 features = env.features(info["state"])
 assert features["lookahead"].shape == (10,)
 assert total == 0.0
