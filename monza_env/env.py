@@ -57,7 +57,7 @@ def arc_lengths(points):
 
 
 class MonzaEnv(gym.Env):
-    observation_space = gym.spaces.Box(-np.inf, np.inf, (18,), np.float32)
+    observation_space = gym.spaces.Box(-np.inf, np.inf, (557,), np.float32)
     action_space = gym.spaces.Box(np.array([-1, 0, 0, 0, 0], np.float32), np.ones(5, np.float32))
 
     def __init__(self, paths=None, random_start=False, start_speed=0.0, spawn_height=0.5, settle_steps=20,
@@ -80,8 +80,16 @@ class MonzaEnv(gym.Env):
         loop = np.vstack([self.points, self.points[:1]])
         self.tangents = np.diff(loop, axis=0)[:, :2] / np.linalg.norm(np.diff(loop, axis=0)[:, :2], axis=1)[:, None]
         self.loop_arc = arc_lengths(np.vstack([self.points, self.points]))
+        self.segment_vectors = np.roll(self.points[:, :2], -1, axis=0) - self.points[:, :2]
+        self.segment_lengths = np.linalg.norm(self.segment_vectors, axis=1)
+        self.progress_arc = np.concatenate(([0.0], np.cumsum(self.segment_lengths)))
+        normals = np.column_stack((-self.tangents[:, 1], self.tangents[:, 0]))
+        edges = [self.points[:, :2] + sign * self.half_widths[:, None] * normals for sign in (-1, 1)]
+        self.course_points = np.stack([np.column_stack((edge, self.points[:, 2])) for edge in (edges[1], self.points[:, :2], edges[0])], axis=1)
         self.track_data = Track(self.points, self.rotations, self.half_widths, self.tangents, self.loop_arc)
         self.sim = None
+        self.progress_index = None
+        self.progress_valid = True
 
     def spawn(self, waypoint, speed):
         roll, pitch, yaw = self.rotations[waypoint]
@@ -100,11 +108,32 @@ class MonzaEnv(gym.Env):
         options = options or {}
         self.sim = self.sim or Sim(*self.paths)
         self.steps, self.stuck = 0, 0
+        self.shared_info = {}
+        self.progress_index = None
         self.state_mutator(self, options)
         state = roar_state(self.sim.state, self.track_data, 0)
+        self.previous_velocity = state.car.linear_velocity.copy()
+        self.previous_control = (0.0, 0.0, 0.0)
+        self.previous_progress = self.course_progress(state)
+        self.shared_info["course_progress"] = self.previous_progress
         if self.renderer is not None:
             self.renderer.reset(state)
         return self.observe(state)
+
+    def course_progress(self, state):
+        indices = np.arange(len(self.points)) if self.progress_index is None else (self.progress_index + np.arange(-16, 17)) % len(self.points)
+        offsets = state.car.position[:2] - self.points[indices, :2]
+        vectors = self.segment_vectors[indices]
+        fractions = np.clip(np.sum(offsets * vectors, axis=1) / self.segment_lengths[indices]**2, 0, 1)
+        residuals = offsets - fractions[:, None] * vectors
+        distances = np.sum(residuals**2, axis=1)
+        nearest = int(np.argmin(distances))
+        if self.progress_index is not None and (nearest in (0, len(indices) - 1) or distances[nearest] > (self.half_widths[indices[nearest]] + 10)**2):
+            self.progress_valid = False
+            return self.previous_progress
+        self.progress_valid = True
+        self.progress_index = int(indices[nearest])
+        return (self.progress_arc[self.progress_index] + fractions[nearest] * self.segment_lengths[self.progress_index]) % self.progress_arc[-1]
 
     def track_position(self, state):
         nearest = int(np.argmin(np.linalg.norm(self.points - state.car.position, axis=1)))
@@ -127,15 +156,21 @@ class MonzaEnv(gym.Env):
         return self.obs_builder(self, state), info
 
     def step(self, action):
-        self.sim.frame(*self.action_parser(self, action))
+        self.shared_info = {}
+        control = self.action_parser(self, action)
+        self.sim.frame(*control)
         state = roar_state(self.sim.state, self.track_data, self.steps + 1)
         self.steps += 1
+        self.shared_info["course_progress"] = self.course_progress(state)
         self.termination_reasons = []
         terminated = bool(self.termination_cond(self, state))
         truncated = bool(self.truncation_cond(self, state))
+        self.previous_control = control[:3]
         observation, info = self.observe(state)
         info["termination"] = self.termination_reasons or (["termination"] if terminated else [])
         reward = float(self.reward_fn(self, state, terminated, truncated))
+        self.previous_velocity = state.car.linear_velocity.copy()
+        self.previous_progress = self.shared_info["course_progress"]
         if self.renderer is not None:
             self.renderer.publish(state, reward, terminated, truncated, info["termination"])
         return observation, reward, terminated, truncated, info

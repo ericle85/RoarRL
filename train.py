@@ -14,7 +14,7 @@ from monza_env.state_mutator import mutate_state
 class PPOEnv:
     def __init__(self, env=None):
         self.env = env if env is not None else MonzaEnv(random_start=True)
-        self.action_space = gym.spaces.Box(-1.0, 1.0, self.env.action_space.shape, dtype=np.float32)
+        self.action_space = gym.spaces.Box(-1.0, 1.0, (2,), dtype=np.float32)
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, self.env.observation_space.shape, dtype=np.float32)
         self.seeded = False
 
@@ -24,9 +24,13 @@ class PPOEnv:
         return self.env.reset(seed=seed)[0]
 
     def step(self, actions):
-        action = np.clip(np.asarray(actions).reshape(5), -1, 1)
-        action[1:] = (action[1:] + 1) / 2
-        return self.env.step(action)
+        steer, drive = np.clip(np.asarray(actions).reshape(2), -1, 1)
+        action = np.array([steer, max(drive, 0), max(-drive, 0), 0, 0], dtype=np.float32)
+        observation, reward, terminated, truncated, info = self.env.step(action)
+        if terminated or truncated:
+            return observation, reward, terminated, truncated, info
+        observation, next_reward, terminated, truncated, info = self.env.step(action)
+        return observation, reward + next_reward, terminated, truncated, info
 
     def close(self):
         self.env.close()

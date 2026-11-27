@@ -16,6 +16,8 @@ class FakeEnv:
         self.seeds = []
         self.action = None
         self.closed = False
+        self.actions = []
+        self.end_at = 1
 
     def reset(self, seed=None):
         self.seeds.append(seed)
@@ -23,19 +25,14 @@ class FakeEnv:
 
     def step(self, action):
         self.action = action
-        return np.ones(18, dtype=np.float32), 1.0, False, True, {}
+        self.actions.append(action.copy())
+        return np.ones(18, dtype=np.float32), 1.0, False, len(self.actions) == self.end_at, {}
 
     def close(self):
         self.closed = True
 
 
 class PPOEnvTests(unittest.TestCase):
-    def test_observation_excludes_impulse(self):
-        env = type('Env', (), {'sim': type('Sim', (), {'state': tuple(range(21))})()})()
-        observation = build_observation(env, None)
-        np.testing.assert_array_equal(observation, [*range(9), *range(12, 21)])
-        self.assertEqual(observation.dtype, np.float32)
-
     def test_adapter(self):
         with patch('train.MonzaEnv', FakeEnv):
             env = PPOEnv()
@@ -45,10 +42,32 @@ class PPOEnvTests(unittest.TestCase):
             env.reset()
             self.assertIsInstance(env.env.seeds[0], int)
             self.assertIsNone(env.env.seeds[1])
-            self.assertEqual(env.step(np.array([[-1, -1, 1, -1, 1]], dtype=np.float32))[3], True)
-            np.testing.assert_array_equal(env.env.action, [-1, 0, 1, 0, 1])
+            self.assertEqual(env.step(np.array([[-1, -0.5]], dtype=np.float32))[3], True)
+            np.testing.assert_array_equal(env.env.action, [-1, 0, 0.5, 0, 0])
+            env.step(np.array([[0.25, 0.75]], dtype=np.float32))
+            np.testing.assert_array_equal(env.env.action, [0.25, 0.75, 0, 0, 0])
             env.close()
             self.assertTrue(env.env.closed)
+
+    def test_action_repeat_and_reward(self):
+        fake = FakeEnv()
+        fake.end_at = 2
+        env = PPOEnv(fake)
+        _, reward, terminated, truncated, _ = env.step([0.5, -0.25])
+        self.assertEqual(reward, 2)
+        self.assertFalse(terminated)
+        self.assertTrue(truncated)
+        self.assertEqual(len(fake.actions), 2)
+        np.testing.assert_array_equal(fake.actions[0], fake.actions[1])
+        np.testing.assert_array_equal(fake.actions[0], [0.5, 0, 0.25, 0, 0])
+
+    def test_stops_after_first_step(self):
+        fake = FakeEnv()
+        env = PPOEnv(fake)
+        _, reward, _, truncated, _ = env.step([0, 0])
+        self.assertEqual(reward, 1)
+        self.assertTrue(truncated)
+        self.assertEqual(len(fake.actions), 1)
 
 
 if __name__ == '__main__':
