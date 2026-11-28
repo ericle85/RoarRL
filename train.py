@@ -49,7 +49,8 @@ def main():
     if args.processes < 1:
         parser.error('--processes must be positive')
     from rlgym_ppo import Learner
-    Learner(build_env, n_proc=args.processes, min_inference_size=args.processes, metrics_logger=None).learn()
+    Learner(build_env, n_proc=args.processes, min_inference_size=args.processes, metrics_logger=None,
+            log_to_wandb=True, wandb_project_name="roarsim").learn()
 
 
 if __name__ == '__main__':

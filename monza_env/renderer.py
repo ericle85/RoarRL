@@ -87,12 +87,12 @@ class Renderer:
         self.deadline = None
         self.publish(state, 0.0, False, False, [])
 
-    def publish(self, state, reward, terminated, truncated, reasons):
+    def publish(self, state, reward, terminated, truncated, reasons, action=None):
         car = state.car
         self.latest = json.dumps({'position': car.position.tolist(), 'yaw': car.yaw,
                                   'speed': float(sum(car.linear_velocity ** 2) ** 0.5), 'reward': reward,
                                   'terminated': terminated, 'truncated': truncated, 'reasons': reasons,
-                                  'impulse': car.impulse, 'tick': state.tick_count}, allow_nan=False).encode()
+                                  'impulse': car.impulse, 'tick': state.tick_count, 'action': list(action[:3]) if action is not None else [0, 0, 0]}, allow_nan=False).encode()
         if self.realtime and state.tick_count:
             now = time.monotonic()
             self.deadline = max((self.deadline or now) + 0.05, now)

@@ -9,6 +9,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111821;fon
 body{display:flex;align-items:center;justify-content:center}
 canvas{width:min(100vw,133.333vh);height:min(100vh,75vw);display:block}
 #help{position:absolute;top:16px;left:16px;padding:12px 16px;background:#16202cdd;color:white;border-radius:8px;line-height:1.7;max-width:340px;font-variant-numeric:tabular-nums}
+#actions{position:absolute;top:16px;right:16px;padding:12px 16px;background:#16202cdd;color:white;border-radius:8px;line-height:1.7;font-variant-numeric:tabular-nums}
 #status{color:#bde6cb}
 #error{color:#ffc2bd}
 </style>
@@ -16,9 +17,10 @@ canvas{width:min(100vw,133.333vh);height:min(100vh,75vw);display:block}
 <body>
 <canvas id="view" aria-label="3D view of the Monza circuit"></canvas>
 <div id="help"><strong>Monza · Live</strong><br><span id="status" role="status">Connecting…</span><br><span id="stats">—</span><br>Arrow keys to drive<br><span id="error"></span></div>
+<div id="actions" aria-live="polite"><strong>Agent actions</strong><br><span id="action-values">—</span></div>
 <script>
 const canvas=document.getElementById('view'),gl=canvas.getContext('webgl',{antialias:true});
-const status=document.getElementById('status'),stats=document.getElementById('stats'),error=document.getElementById('error');
+const status=document.getElementById('status'),stats=document.getElementById('stats'),error=document.getElementById('error'),actionValues=document.getElementById('action-values');
 if(!gl){error.textContent='WebGL is unavailable in this browser.';throw Error('WebGL unavailable')}
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const program=gl.createProgram();
@@ -71,7 +73,7 @@ async function update(){
     }
     const response=await fetch('/state');if(!response.ok)throw Error('State unavailable');
     const next=await response.json();
-    if(next.position){pose=next;status.textContent=next.terminated?'Terminated: '+next.reasons.join(', '):next.truncated?'Truncated':'Live';stats.textContent=`${(next.speed*3.6).toFixed(0)} km/h · reward ${next.reward.toFixed(3)} · impulse ${next.impulse.toFixed(1)} · tick ${next.tick}`}
+    if(next.position){pose=next;const [steer,throttle,brake]=next.action||[0,0,0];actionValues.innerHTML=`Steering: ${steer.toFixed(2)}<br>Throttle: ${(throttle*100).toFixed(0)}%<br>Brake: ${(brake*100).toFixed(0)}%`;status.textContent=next.terminated?'Terminated: '+next.reasons.join(', '):next.truncated?'Truncated':'Live';stats.textContent=`${(next.speed*3.6).toFixed(0)} km/h · reward ${next.reward.toFixed(3)} · impulse ${next.impulse.toFixed(1)} · tick ${next.tick}`}
   }catch(_){status.textContent='Disconnected · retrying…'}finally{updating=false}
 }
 setInterval(update,100);update();

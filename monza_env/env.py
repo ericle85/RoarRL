@@ -172,7 +172,7 @@ class MonzaEnv(gym.Env):
         self.previous_velocity = state.car.linear_velocity.copy()
         self.previous_progress = self.shared_info["course_progress"]
         if self.renderer is not None:
-            self.renderer.publish(state, reward, terminated, truncated, info["termination"])
+            self.renderer.publish(state, reward, terminated, truncated, info["termination"], control)
         return observation, reward, terminated, truncated, info
 
     def close(self):
