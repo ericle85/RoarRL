@@ -56,7 +56,9 @@ def main():
     rlgym_ppo.learner.BatchedAgentManager = VectorAgent
     rlgym_ppo.learner.ExperienceBuffer = gpu_buffer
     VectorLearner(BatchMonzaEnv, n_proc=args.threads, metrics_logger=TrainingMetrics(),
-                  log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18).learn()
+                  log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18,
+                  policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,
+                  policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3).learn()
 
 
 if __name__ == '__main__':
