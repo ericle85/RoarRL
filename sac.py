@@ -151,7 +151,7 @@ def train(build_env, threads, envs_per_thread, features):
         critic_grad_norm=CRITIC_GRAD_NORM, training_start=TRAINING_START, capacity=CAPACITY * count, envs=count))
     executor = ThreadPoolExecutor(1)
     episode_rewards = np.zeros(count)
-    totals = dict(completed=0, ended=0, speed_sum=0.0, speed_samples=0, reward_sum=0.0)
+    totals = dict(completed=0, ended=0, speed_sum=0.0, speed_samples=0, reward_sum=0.0, braking=0, brake_sum=0.0, actions=0)
     losses, start, step = [], time.perf_counter(), 0
     while True:
         mean = torch.as_tensor(stats.mean, dtype=torch.float32, device=device)
@@ -180,12 +180,18 @@ def train(build_env, threads, envs_per_thread, features):
         totals["speed_sum"] += float(info.speed_sum)
         totals["speed_samples"] += info.speed_samples
         totals["reward_sum"] += float(episode_rewards[ended].sum())
+        brake = np.maximum(-action[:, 1], 0)
+        totals["braking"] += int((brake > 0).sum())
+        totals["brake_sum"] += float(brake.sum())
+        totals["actions"] += len(brake)
         episode_rewards[ended] = 0
         obs = next_obs
         step += 1
         if step % LOG_EVERY == 0:
             elapsed = time.perf_counter() - start
             metrics = {"stats/average_speed_kmh": totals["speed_sum"] * 3.6 / totals["speed_samples"],
+                       "stats/brake_rate": totals["braking"] / totals["actions"],
+                       "stats/average_brake": totals["brake_sum"] / totals["actions"],
                        "Overall Steps per Second": LOG_EVERY * count / elapsed,
                        "Cumulative Timesteps": step * count}
             if totals["ended"]:
