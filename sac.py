@@ -54,7 +54,9 @@ class Critic(nn.Module):
 
     def forward(self, obs, action):
         inputs = torch.cat((obs, action), -1)
-        return torch.stack([net(inputs) for net in self.nets])
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=inputs.is_cuda):
+            hidden = [net[:-1](inputs) for net in self.nets]
+        return torch.stack([net[-1](value.float()) for net, value in zip(self.nets, hidden)])
 
 
 class Replay:
@@ -131,11 +133,14 @@ def train(build_env, threads, envs_per_thread, features):
     obs_size, action_size = obs.shape[1], 2
     stats = WelfordRunningStat(shape=obs_size)
     stats.increment(obs, count)
-    actor, critic = Actor(obs_size, action_size).to(device), Critic(obs_size, action_size).to(device)
-    target = Critic(obs_size, action_size).to(device)
-    target.load_state_dict(critic.state_dict())
-    target.requires_grad_(False)
-    optimizers = (torch.optim.Adam(actor.parameters(), lr=POLICY_LR), torch.optim.Adam(critic.parameters(), lr=CRITIC_LR))
+    models = dict(actor=Actor(obs_size, action_size).to(device), critic=Critic(obs_size, action_size).to(device),
+                  target=Critic(obs_size, action_size).to(device))
+    models["target"].load_state_dict(models["critic"].state_dict())
+    models["target"].requires_grad_(False)
+    fused = device.type == "cuda"
+    actor, critic, target = (torch.compile(model) if fused else model for model in models.values())
+    optimizers = (torch.optim.Adam(actor.parameters(), lr=POLICY_LR, fused=fused),
+                  torch.optim.Adam(critic.parameters(), lr=CRITIC_LR, fused=fused))
     replay = Replay(CAPACITY, count, obs_size, action_size, device)
     run = wandb.init(project="roarsim", name=f"qr-sac-{features}", config=dict(
         algorithm="qr-sac", features=features, quantiles=QUANTILES, n_step=N_STEP, gamma=GAMMA, tau=TAU, alpha=ALPHA, batch=BATCH,
@@ -186,7 +191,7 @@ def train(build_env, threads, envs_per_thread, features):
             if losses:
                 critic_loss, actor_loss, entropy = torch.stack(losses).mean(0).tolist()
                 metrics.update({"Critic Loss": critic_loss, "Actor Loss": actor_loss, "Policy Entropy": entropy})
-                torch.save(dict(actor=actor.state_dict(), critic=critic.state_dict(), target=target.state_dict(),
+                torch.save(dict(**{name: model.state_dict() for name, model in models.items()},
                                 obs_mean=stats.mean, obs_std=stats.std), "sac.pt")
             run.log(metrics, step=step * count)
             print(metrics, flush=True)
