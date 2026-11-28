@@ -109,6 +109,7 @@ class SimBatch:
                 ('batch_destroy', [pointer]),
                 ('step_batch', [pointer, size, pointer, pointer, pointer]),
                 ('spawn_batch', [pointer, size, pointer, pointer, pointer, pointer, size, pointer]),
+                ('rangefinders', [pointer, size, pointer, pointer, pointer, size, size, size, ctypes.c_double, pointer]),
             ):
                 function = getattr(self.library, f'roarsim_{name}')
                 function.argtypes, function.restype = arguments, None
@@ -146,6 +147,21 @@ class SimBatch:
         self.library.roarsim_spawn_batch(self.handle, len(handles), handles.ctypes.data,
                                          *(value.ctypes.data for value in inputs), settle_steps, states.ctypes.data)
         return states
+
+    def rangefinders(self, poses, segments, edges, window, rays, max_range):
+        import numpy as np
+
+        if not self.handle:
+            raise RuntimeError('simulator batch is closed')
+        poses = np.ascontiguousarray(poses, dtype=np.float64)
+        segments = np.ascontiguousarray(segments, dtype=np.int64)
+        edges = np.ascontiguousarray(edges, dtype=np.float64)
+        if poses.shape != (len(segments), 3) or edges.ndim != 3 or edges.shape[0] != 2 or edges.shape[2] != 2 or rays < 2:
+            raise ValueError('expected poses (n, 3), segments (n,), edges (2, points, 2) and at least two rays')
+        out = np.empty((len(segments), rays), dtype=np.float32)
+        self.library.roarsim_rangefinders(self.handle, len(segments), poses.ctypes.data, segments.ctypes.data,
+                                          edges.ctypes.data, edges.shape[1], window, rays, max_range, out.ctypes.data)
+        return out
 
     def close(self):
         if self.handle:

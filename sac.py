@@ -120,7 +120,7 @@ def update(actor, critic, target, optimizers, batch):
     return torch.stack((critic_loss.detach(), actor_loss.detach(), -log_prob.mean().detach()))
 
 
-def train(build_env, threads, envs_per_thread):
+def train(build_env, threads, envs_per_thread, features):
     import wandb
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -136,8 +136,8 @@ def train(build_env, threads, envs_per_thread):
     target.requires_grad_(False)
     optimizers = (torch.optim.Adam(actor.parameters(), lr=POLICY_LR), torch.optim.Adam(critic.parameters(), lr=CRITIC_LR))
     replay = Replay(CAPACITY, count, obs_size, action_size, device)
-    run = wandb.init(project="roarsim", name="qr-sac", config=dict(
-        algorithm="qr-sac", quantiles=QUANTILES, n_step=N_STEP, gamma=GAMMA, tau=TAU, alpha=ALPHA, batch=BATCH,
+    run = wandb.init(project="roarsim", name=f"qr-sac-{features}", config=dict(
+        algorithm="qr-sac", features=features, quantiles=QUANTILES, n_step=N_STEP, gamma=GAMMA, tau=TAU, alpha=ALPHA, batch=BATCH,
         critic_width=CRITIC_WIDTH, policy_width=POLICY_WIDTH, depth=DEPTH, dropout=DROPOUT, critic_lr=CRITIC_LR, policy_lr=POLICY_LR,
         critic_grad_norm=CRITIC_GRAD_NORM, training_start=TRAINING_START, capacity=CAPACITY * count, envs=count))
     executor = ThreadPoolExecutor(1)

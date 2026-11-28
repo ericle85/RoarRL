@@ -1,6 +1,8 @@
 #include "native.h"
 #include "sim.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <condition_variable>
 #include <functional>
 #include <mutex>
@@ -220,6 +222,35 @@ void roarsim_spawn_batch(void *value, size_t count, void *const *sims,
     if (velocities[3 * i] != 0 || velocities[3 * i + 1] != 0 || velocities[3 * i + 2] != 0)
       velocity(sim, velocities + 3 * i, false);
     writeState(sim, states + 21 * i);
+  });
+}
+void roarsim_rangefinders(void *value, size_t count, const double *poses,
+                          const int64_t *segments, const double *edges, size_t points,
+                          size_t window, size_t rays, double max_range, float *out) {
+  std::shared_lock<std::shared_mutex> guard(lock);
+  static_cast<Batch *>(value)->run(count, [=](size_t i) {
+    const double x = poses[3 * i], y = poses[3 * i + 1], yaw = poses[3 * i + 2];
+    const int64_t total = static_cast<int64_t>(points), span = static_cast<int64_t>(window);
+    for (size_t ray = 0; ray < rays; ++ray) {
+      const double angle = yaw - M_PI / 2 + M_PI * static_cast<double>(ray) / static_cast<double>(rays - 1);
+      const double dx = std::cos(angle), dy = std::sin(angle);
+      double best = max_range;
+      for (size_t side = 0; side < 2; ++side) {
+        const double *edge = edges + 2 * points * side;
+        for (int64_t offset = -span; offset <= span; ++offset) {
+          const int64_t a = ((segments[i] + offset) % total + total) % total, b = (a + 1) % total;
+          const double ex = edge[2 * b] - edge[2 * a], ey = edge[2 * b + 1] - edge[2 * a + 1];
+          const double wx = edge[2 * a] - x, wy = edge[2 * a + 1] - y;
+          const double denom = dx * ey - dy * ex;
+          if (std::fabs(denom) < 1e-12)
+            continue;
+          const double t = (wx * ey - wy * ex) / denom, u = (wx * dy - wy * dx) / denom;
+          if (t >= 0 && u >= 0 && u <= 1 && t < best)
+            best = t;
+        }
+      }
+      out[rays * i + ray] = static_cast<float>(best);
+    }
   });
 }
 }

@@ -1,7 +1,7 @@
 import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, Mock, patch
 
 import gym
 import numpy as np
@@ -63,9 +63,11 @@ class PPOEnvTests(unittest.TestCase):
         self.assertIs(module.BatchedAgentManager, agent)
         self.assertIs(module.ExperienceBuffer, buffer)
         self.assertEqual(agent.envs_per_thread, 4)
-        learner.assert_called_once_with(BatchMonzaEnv, n_proc=3, metrics_logger=metrics.return_value, log_to_wandb=True, wandb_project_name="roarsim",
+        learner.assert_called_once_with(ANY, n_proc=3, metrics_logger=metrics.return_value, log_to_wandb=True, wandb_project_name="roarsim",
                                         timestep_limit=10**18, policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,
                                         policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3)
+        build_env = learner.call_args.args[0]
+        self.assertEqual((build_env.func, build_env.keywords), (BatchMonzaEnv, {"features": "sophy"}))
         learner.return_value.learn.assert_called_once_with()
 
     def test_action_repeat_and_reward(self):
