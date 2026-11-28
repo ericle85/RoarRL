@@ -1,6 +1,4 @@
 FROM roarsim
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-dev \
-    && rm -rf /var/lib/apt/lists/*
 RUN python3 -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cu128 'torch==2.7.1' \
     && python3 -m pip install --no-cache-dir 'wandb==0.23.1' 'gym==0.26.2' \
         'git+https://github.com/AechPro/rlgym-ppo@4ffd2e924198bf4b2d59f4bf280b29919d7c07ea'
