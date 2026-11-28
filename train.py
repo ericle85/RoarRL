@@ -26,7 +26,7 @@ class PPOEnv:
     def step(self, actions):
         steer, drive = np.clip(np.asarray(actions).reshape(2), -1, 1)
         action = np.array([steer, max(drive, 0), max(-drive, 0), 0, 0], dtype=np.float32)
-        observation, reward, terminated, truncated, info = self.env.step(action)
+        observation, reward, terminated, truncated, info = self.env.step(action, observe=False)
         if terminated or truncated:
             return observation, reward, terminated, truncated, info
         observation, next_reward, terminated, truncated, info = self.env.step(action)
@@ -44,12 +44,13 @@ def build_env(renderer=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--processes', type=int, default=8)
+    parser.add_argument('--processes', type=int, default=48)
+    parser.add_argument('--min-inference-size', type=int, default=24)
     args = parser.parse_args()
-    if args.processes < 1:
-        parser.error('--processes must be positive')
+    if args.processes < 1 or args.min_inference_size < 1:
+        parser.error('--processes and --min-inference-size must be positive')
     from rlgym_ppo import Learner
-    Learner(build_env, n_proc=args.processes, min_inference_size=args.processes, metrics_logger=None,
+    Learner(build_env, n_proc=args.processes, min_inference_size=args.min_inference_size, metrics_logger=None,
             log_to_wandb=True, wandb_project_name="roarsim").learn()
 
 

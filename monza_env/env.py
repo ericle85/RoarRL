@@ -150,12 +150,12 @@ class MonzaEnv(gym.Env):
                     heading_error=wrap(state.car.yaw - math.atan2(tangent[1], tangent[0])),
                     along=float(state.car.linear_velocity[:2] @ tangent), lookahead=np.concatenate(relative))
 
-    def observe(self, state):
+    def observe(self, state, observe=True):
         info = dict(impulse=state.car.impulse, speed=float(np.linalg.norm(state.car.linear_velocity)),
                     location=state.car.position, state=state)
-        return self.obs_builder(self, state), info
+        return self.obs_builder(self, state) if observe else None, info
 
-    def step(self, action):
+    def step(self, action, observe=True):
         self.shared_info = {}
         control = self.action_parser(self, action)
         self.sim.frame(*control)
@@ -166,7 +166,7 @@ class MonzaEnv(gym.Env):
         terminated = bool(self.termination_cond(self, state))
         truncated = bool(self.truncation_cond(self, state))
         self.previous_control = control[:3]
-        observation, info = self.observe(state)
+        observation, info = self.observe(state, observe or terminated or truncated)
         info["termination"] = self.termination_reasons or (["termination"] if terminated else [])
         reward = float(self.reward_fn(self, state, terminated, truncated))
         self.previous_velocity = state.car.linear_velocity.copy()

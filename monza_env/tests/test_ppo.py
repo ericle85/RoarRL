@@ -25,7 +25,7 @@ class FakeEnv:
         self.seeds.append(seed)
         return np.zeros(18, dtype=np.float32), {}
 
-    def step(self, action):
+    def step(self, action, observe=True):
         self.action = action
         self.actions.append(action.copy())
         return np.ones(18, dtype=np.float32), 1.0, False, len(self.actions) == self.end_at, {}
@@ -55,7 +55,7 @@ class PPOEnvTests(unittest.TestCase):
         learner = Mock()
         with patch.dict(sys.modules, {"rlgym_ppo": SimpleNamespace(Learner=learner)}), patch.object(sys, "argv", ["train.py", "--processes", "3"]):
             main()
-        learner.assert_called_once_with(build_env, n_proc=3, min_inference_size=3, metrics_logger=None,
+        learner.assert_called_once_with(build_env, n_proc=3, min_inference_size=24, metrics_logger=None,
                                         log_to_wandb=True, wandb_project_name="roarsim")
         learner.return_value.learn.assert_called_once_with()
 

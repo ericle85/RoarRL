@@ -20,5 +20,5 @@ def build_observation(env, state):
     next_point = env.points[(indices[0] + 1) % len(env.points)]
     inclination = np.arctan2(next_point[2] - env.points[indices[0], 2], env.segment_lengths[indices[0]])
     angle = 2 * np.pi * progress / length
-    return np.asarray([*velocity, *angular_velocity, *acceleration, np.sin(angle), np.cos(angle), inclination,
-                       heading, *env.previous_control, float(car.impulse > 0), *relative.ravel()], dtype=np.float32)
+    return np.concatenate((velocity, angular_velocity, acceleration, (np.sin(angle), np.cos(angle), inclination, heading),
+                           env.previous_control, (float(car.impulse > 0),), relative.ravel())).astype(np.float32)
