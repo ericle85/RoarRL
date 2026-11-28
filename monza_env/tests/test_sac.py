@@ -5,13 +5,13 @@ class SacTests(unittest.TestCase):
     def setUp(self):
         try:
             import torch
-            from sac import QUANTILES, Actor, Critic, Replay, quantile_huber
+            from sac import QUANTILES, Actor, Critic, Replay, quantile_huber, update
         except ModuleNotFoundError as error:
             if error.name not in {"torch", "rlgym_ppo"}:
                 raise
             self.skipTest("training dependencies are not installed")
         self.torch, self.Replay, self.Actor, self.Critic = torch, Replay, Actor, Critic
-        self.quantiles, self.quantile_huber = QUANTILES, quantile_huber
+        self.quantiles, self.quantile_huber, self.update = QUANTILES, quantile_huber, update
 
     def filled(self, ended, terminal):
         torch = self.torch
@@ -51,6 +51,21 @@ class SacTests(unittest.TestCase):
         self.assertEqual(tuple(quantiles.shape), (2, 4, self.quantiles))
         self.assertEqual(log_prob.shape, (4,))
         self.assertEqual(self.quantile_huber(quantiles, quantiles[0].detach()).item() >= 0, True)
+
+    def test_alpha_rises_when_policy_is_too_deterministic(self):
+        torch = self.torch
+        actor, critic, target = self.Actor(5, 2), self.Critic(5, 2), self.Critic(5, 2)
+        with torch.no_grad():
+            last = actor.net[-1]
+            last.weight.zero_()
+            last.bias.copy_(torch.tensor([0.0, 0.0, -10.0, -10.0]))
+        log_alpha = torch.tensor(-4.6, requires_grad=True)
+        optimizers = (torch.optim.Adam(actor.parameters()), torch.optim.Adam(critic.parameters()),
+                      torch.optim.Adam([log_alpha], lr=0.1))
+        batch = (torch.randn(8, 5), torch.zeros(8, 2), torch.ones(8), torch.randn(8, 5), torch.full((8,), 0.9))
+        result = self.update(actor, critic, target, log_alpha, optimizers, batch)
+        self.assertLess(result[2].item(), -2)
+        self.assertGreater(log_alpha.item(), -4.6)
 
 
 if __name__ == '__main__':

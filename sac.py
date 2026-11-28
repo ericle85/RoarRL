@@ -13,6 +13,8 @@ N_STEP = 7
 GAMMA = 0.9896
 TAU = 0.005
 ALPHA = 0.01
+ALPHA_LR = 3e-4
+TARGET_ENTROPY = -2.0
 BATCH = 1024
 CRITIC_WIDTH = 2048
 POLICY_WIDTH = 320
@@ -94,15 +96,16 @@ def quantile_huber(current, target):
     return (weight * F.huber_loss(diff, torch.zeros_like(diff), reduction="none")).mean((-2, -1)).mean(-1).sum()
 
 
-def update(actor, critic, target, optimizers, batch):
+def update(actor, critic, target, log_alpha, optimizers, batch):
     obs, action, returns, next_obs, bootstrap = batch
-    actor_optimizer, critic_optimizer = optimizers
+    actor_optimizer, critic_optimizer, alpha_optimizer = optimizers
+    alpha = log_alpha.exp().detach()
     with torch.no_grad():
         next_action, next_log_prob = actor(next_obs)
         quantiles = target(next_obs, next_action)
         pick = quantiles.mean(-1).argmin(0)
         chosen = quantiles.gather(0, pick[None, :, None].expand(1, -1, QUANTILES))[0]
-        goal = returns[:, None] + bootstrap[:, None] * (chosen - ALPHA * next_log_prob[:, None])
+        goal = returns[:, None] + bootstrap[:, None] * (chosen - alpha * next_log_prob[:, None])
     critic_loss = quantile_huber(critic(obs, action), goal)
     critic_optimizer.zero_grad(set_to_none=True)
     critic_loss.backward()
@@ -110,14 +113,18 @@ def update(actor, critic, target, optimizers, batch):
     critic_optimizer.step()
     critic.requires_grad_(False)
     new_action, log_prob = actor(obs)
-    actor_loss = (ALPHA * log_prob - critic(obs, new_action).mean(-1).min(0).values).mean()
+    actor_loss = (alpha * log_prob - critic(obs, new_action).mean(-1).min(0).values).mean()
     actor_optimizer.zero_grad(set_to_none=True)
     actor_loss.backward()
     actor_optimizer.step()
     critic.requires_grad_(True)
+    alpha_loss = -(log_alpha * (log_prob.detach() + TARGET_ENTROPY)).mean()
+    alpha_optimizer.zero_grad(set_to_none=True)
+    alpha_loss.backward()
+    alpha_optimizer.step()
     with torch.no_grad():
         torch._foreach_lerp_(list(target.parameters()), list(critic.parameters()), TAU)
-    return torch.stack((critic_loss.detach(), actor_loss.detach(), -log_prob.mean().detach()))
+    return torch.stack((critic_loss.detach(), actor_loss.detach(), -log_prob.mean().detach(), alpha))
 
 
 def train(build_env, threads, envs_per_thread, features):
@@ -134,10 +141,12 @@ def train(build_env, threads, envs_per_thread, features):
     target = Critic(obs_size, action_size).to(device)
     target.load_state_dict(critic.state_dict())
     target.requires_grad_(False)
-    optimizers = (torch.optim.Adam(actor.parameters(), lr=POLICY_LR), torch.optim.Adam(critic.parameters(), lr=CRITIC_LR))
+    log_alpha = torch.tensor(math.log(ALPHA), device=device, requires_grad=True)
+    optimizers = (torch.optim.Adam(actor.parameters(), lr=POLICY_LR), torch.optim.Adam(critic.parameters(), lr=CRITIC_LR),
+                  torch.optim.Adam([log_alpha], lr=ALPHA_LR))
     replay = Replay(CAPACITY, count, obs_size, action_size, device)
     run = wandb.init(project="roarsim", name=f"qr-sac-{features}", config=dict(
-        algorithm="qr-sac", features=features, quantiles=QUANTILES, n_step=N_STEP, gamma=GAMMA, tau=TAU, alpha=ALPHA, batch=BATCH,
+        algorithm="qr-sac", features=features, quantiles=QUANTILES, n_step=N_STEP, gamma=GAMMA, tau=TAU, alpha=ALPHA, alpha_lr=ALPHA_LR, target_entropy=TARGET_ENTROPY, batch=BATCH,
         critic_width=CRITIC_WIDTH, policy_width=POLICY_WIDTH, depth=DEPTH, dropout=DROPOUT, critic_lr=CRITIC_LR, policy_lr=POLICY_LR,
         critic_grad_norm=CRITIC_GRAD_NORM, training_start=TRAINING_START, capacity=CAPACITY * count, envs=count))
     executor = ThreadPoolExecutor(1)
@@ -155,7 +164,7 @@ def train(build_env, threads, envs_per_thread, features):
         future = executor.submit(env.step, slice(None), action, training=True)
         if replay.size * count >= TRAINING_START:
             obs_batch, action_batch, returns, next_batch, bootstrap = replay.sample(BATCH, N_STEP, GAMMA)
-            losses.append(update(actor, critic, target, optimizers,
+            losses.append(update(actor, critic, target, log_alpha, optimizers,
                                  (normalize(obs_batch), action_batch, returns, normalize(next_batch), bootstrap)))
         next_obs, reward, done, truncated, info = future.result()
         bootstrap_obs = next_obs.copy()
@@ -183,9 +192,10 @@ def train(build_env, threads, envs_per_thread, features):
                 metrics["stats/completion_rate"] = totals["completed"] / totals["ended"]
                 metrics["Policy Reward"] = totals["reward_sum"] / totals["ended"]
             if losses:
-                critic_loss, actor_loss, entropy = torch.stack(losses).mean(0).tolist()
-                metrics.update({"Critic Loss": critic_loss, "Actor Loss": actor_loss, "Policy Entropy": entropy})
-                torch.save(dict(actor=actor.state_dict(), critic=critic.state_dict(), target=target.state_dict(),
+                critic_loss, actor_loss, entropy, alpha = torch.stack(losses).mean(0).tolist()
+                metrics.update({"Critic Loss": critic_loss, "Actor Loss": actor_loss, "Policy Entropy": entropy,
+                                "Alpha": alpha})
+                torch.save(dict(actor=actor.state_dict(), critic=critic.state_dict(), target=target.state_dict(), log_alpha=log_alpha,
                                 obs_mean=stats.mean, obs_std=stats.std), "sac.pt")
             run.log(metrics, step=step * count)
             print(metrics, flush=True)
