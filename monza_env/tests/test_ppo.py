@@ -53,12 +53,14 @@ class PPOEnvTests(unittest.TestCase):
 
     def test_training_enables_wandb(self):
         learner = Mock()
-        module = SimpleNamespace(Learner=learner, BatchedAgentManager=None)
-        agent = type("VectorAgent", (), {})
-        modules = {"rlgym_ppo": SimpleNamespace(learner=module), "rlgym_ppo.learner": module, "collector": SimpleNamespace(VectorAgent=agent)}
+        module = SimpleNamespace(Learner=learner, BatchedAgentManager=None, ExperienceBuffer=None)
+        agent, buffer = type("VectorAgent", (), {}), Mock()
+        modules = {"rlgym_ppo": SimpleNamespace(learner=module), "rlgym_ppo.learner": module,
+                   "collector": SimpleNamespace(VectorAgent=agent, gpu_buffer=buffer)}
         with patch.dict(sys.modules, modules), patch.object(sys, "argv", ["train.py", "--processes", "3", "--envs-per-process", "4"]):
             main()
         self.assertIs(module.BatchedAgentManager, agent)
+        self.assertIs(module.ExperienceBuffer, buffer)
         self.assertEqual(agent.envs_per_process, 4)
         learner.assert_called_once_with(build_env, n_proc=3, metrics_logger=None, log_to_wandb=True, wandb_project_name="roarsim")
         learner.return_value.learn.assert_called_once_with()

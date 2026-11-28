@@ -50,9 +50,10 @@ def main():
     if args.processes < 1 or args.envs_per_process < 1:
         parser.error('--processes and --envs-per-process must be positive')
     import rlgym_ppo.learner
-    from collector import VectorAgent
+    from collector import VectorAgent, gpu_buffer
     VectorAgent.envs_per_process = args.envs_per_process
     rlgym_ppo.learner.BatchedAgentManager = VectorAgent
+    rlgym_ppo.learner.ExperienceBuffer = gpu_buffer
     rlgym_ppo.learner.Learner(build_env, n_proc=args.processes, metrics_logger=None,
                               log_to_wandb=True, wandb_project_name="roarsim").learn()
 

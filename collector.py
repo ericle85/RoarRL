@@ -3,7 +3,12 @@ import time
 
 import numpy as np
 import torch
+from rlgym_ppo.ppo import ExperienceBuffer
 from rlgym_ppo.util import WelfordRunningStat
+
+
+def gpu_buffer(max_size, seed, device):
+    return ExperienceBuffer(max_size, seed=seed, device="cuda:0" if torch.cuda.is_available() else device)
 
 
 def shared(ctx, shape):
@@ -72,10 +77,10 @@ class VectorAgent:
             return observations
         return np.clip((observations - self.obs_stats.mean[0]) / self.obs_stats.std[0], -5, 5).astype(np.float32)
 
-    def record_episodes(self, ended):
-        for episode_reward in self.episode_rewards[ended]:
+    def record_episodes(self, rewards, ended):
+        for episode_reward in rewards[ended]:
             self.average_reward = episode_reward if self.average_reward is None else self.average_reward * 0.9 + episode_reward * 0.1
-        self.episode_rewards[ended] = 0
+        rewards[ended] = 0
 
     @torch.no_grad()
     def collect_timesteps(self, n):
@@ -86,21 +91,36 @@ class VectorAgent:
         next_states = np.empty_like(states)
         actions = np.empty((steps, *self.actions.shape), np.float32)
         log_probs, rewards, dones, truncations = (np.empty((steps, count), np.float32) for _ in range(4))
-        for step in range(steps):
-            action, log_prob = self.policy.get_action(self.current)
-            self.actions[:] = action.numpy()
-            for conn in self.conns:
+        half = len(self.conns) // 2 or len(self.conns)
+        groups = [(slice(0, half * self.envs_per_process), self.conns[:half]),
+                  (slice(half * self.envs_per_process, count), self.conns[half:])]
+        groups = [group for group in groups if group[1]]
+
+        def act(span, conns, step):
+            action, log_prob = self.policy.get_action(self.current[span])
+            self.actions[span] = action.numpy()
+            for conn in conns:
                 conn.send(True)
-            for conn in self.conns:
+            states[step, span], actions[step, span], log_probs[step, span] = self.current[span], self.actions[span], log_prob.numpy()
+
+        def receive(span, conns, step):
+            for conn in conns:
                 conn.recv()
             if self.standardize_obs:
-                sample = self.observations[step % self.stats_stride::self.stats_stride]
+                sample = self.observations[span][(step - span.start) % self.stats_stride::self.stats_stride]
                 self.obs_stats.increment(sample, len(sample))
-            states[step], actions[step], log_probs[step] = self.current, self.actions, log_prob.numpy()
-            rewards[step], dones[step], truncations[step] = self.rewards, self.dones, self.truncations
-            self.current = next_states[step] = self.normalize(self.observations)
-            self.episode_rewards += self.rewards
-            self.record_episodes((self.dones + self.truncations) > 0)
+            rewards[step, span], dones[step, span], truncations[step, span] = self.rewards[span], self.dones[span], self.truncations[span]
+            self.current[span] = next_states[step, span] = self.normalize(self.observations[span])
+            self.episode_rewards[span] += self.rewards[span]
+            self.record_episodes(self.episode_rewards[span], (self.dones[span] + self.truncations[span]) > 0)
+
+        for span, conns in groups:
+            act(span, conns, 0)
+        for step in range(steps):
+            for span, conns in groups:
+                receive(span, conns, step)
+                if step + 1 < steps:
+                    act(span, conns, step + 1)
         truncations[-1] = np.where(dones[-1] == 0, 1, truncations[-1])
         flat = lambda array: array.swapaxes(0, 1).reshape(steps * count, *array.shape[2:])
         self.cumulative_timesteps += steps * count
