@@ -47,9 +47,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--threads', '--processes', type=int, default=16)
     parser.add_argument('--envs-per-thread', '--envs-per-process', type=int, default=16)
+    parser.add_argument('--sac', action='store_true')
     args = parser.parse_args()
     if args.threads < 1 or args.envs_per_thread < 1:
         parser.error('--threads and --envs-per-thread must be positive')
+    if args.sac:
+        from sac import train
+        return train(BatchMonzaEnv, args.threads, args.envs_per_thread)
     import rlgym_ppo.learner
     from collector import TrainingMetrics, VectorAgent, VectorLearner, gpu_buffer
     VectorAgent.envs_per_thread = args.envs_per_thread

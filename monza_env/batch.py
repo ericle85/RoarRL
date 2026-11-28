@@ -147,7 +147,7 @@ class BatchMonzaEnv:
         length = env.progress_arc[-1]
         delta = (progress - previous_progress + length / 2) % length - length / 2
         self.lap_distance[indices] += delta
-        reward = delta + np.where(valid, speed * 0.05, 0) - hit
+        reward = delta - 2.5e-4 * speed**2 * hit
         self.steps[indices] += 1
         stuck = np.where(speed < env.stuck_speed, self.stuck[indices] + 1, 0)
         self.stuck[indices] = stuck
