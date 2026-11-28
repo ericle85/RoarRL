@@ -14,6 +14,7 @@ class TrainingStep(NamedTuple):
     completed: np.ndarray
     speed_sum: float
     speed_samples: int
+    completion_times_seconds: np.ndarray
 
 
 @njit(nogil=True, cache=True)
@@ -57,6 +58,7 @@ def course_ahead(position, speed, progress, distance_scale, progress_arc, segmen
 
 
 RAYS = 13
+FRAME_SECONDS = 0.05
 RAY_RANGE = 200.0
 RAY_WINDOW = 256
 CURVATURE_SAMPLES = 10
@@ -228,7 +230,8 @@ class BatchMonzaEnv:
                 observations[active[observed]] = self.observe(*(value[observed] for value in features))
         ended = done | truncated
         if training:
-            info = TrainingStep(observations[truncated & ~crashed], crashed, completed, speed_sum, speed_samples)
+            info = TrainingStep(observations[truncated & ~crashed], crashed, completed, speed_sum, speed_samples,
+                                self.steps[indices[completed]] * FRAME_SECONDS)
         if ended.any():
             observations[ended] = self.reset(indices[ended])
         if training:

@@ -105,7 +105,7 @@ class VectorAgent:
         actions = np.empty((steps, count, 2), np.float32)
         log_probs, rewards, dones, truncations = (np.empty((steps, count), np.float32) for _ in range(4))
         completed_episodes = ended_episodes = speed_samples = 0
-        speed_sum = 0.0
+        speed_sum = completion_time_sum = 0.0
 
         def act(i, span, step):
             action, log_prob = self.policy.get_action(self.current[span])
@@ -113,7 +113,7 @@ class VectorAgent:
             return self.executor.submit(self.envs[i].step, slice(None), actions[step, span], training=True)
 
         def receive(span, future, step):
-            nonlocal completed_episodes, ended_episodes, speed_sum, speed_samples
+            nonlocal completed_episodes, ended_episodes, speed_sum, speed_samples, completion_time_sum
             observations, reward, done, truncated, info = future.result()
             if self.standardize_obs:
                 sample = observations[(step - span.start) % self.stats_stride::self.stats_stride]
@@ -125,6 +125,7 @@ class VectorAgent:
                 next_states[step, span][truncated & ~info.crashed] = self.normalize(info.timeout_obs)
             ended = done | truncated
             completed_episodes += int(info.completed.sum())
+            completion_time_sum += float(info.completion_times_seconds.sum())
             ended_episodes += int(ended.sum())
             speed_sum += info.speed_sum
             speed_samples += info.speed_samples
@@ -144,6 +145,8 @@ class VectorAgent:
         metrics = {"stats/average_speed_kmh": float(speed_sum) * 3.6 / speed_samples}
         if ended_episodes:
             metrics["stats/completion_rate"] = completed_episodes / ended_episodes
+        if completed_episodes:
+            metrics["stats/average_three_lap_time_seconds"] = completion_time_sum / completed_episodes
         return experience, metrics, steps * count, time.perf_counter() - start
 
     def cleanup(self):

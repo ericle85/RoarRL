@@ -180,12 +180,15 @@ class PPOEnvTests(unittest.TestCase):
         with patch.object(batch, "project", side_effect=project):
             _, _, done, truncated, info = batch.step(slice(None), [[0, 0]], training=True)
             self.assertFalse(done[0] or truncated[0] or info.completed[0])
+            self.assertEqual(info.completion_times_seconds.size, 0)
             self.assertEqual(info.speed_samples, 2)
             _, _, done, truncated, info = batch.step(slice(None), [[0, 0]], training=True)
         self.assertTrue(truncated[0] and info.completed[0])
         self.assertFalse(done[0])
         self.assertEqual(len(info.timeout_obs), 1)
         self.assertEqual(info.speed_samples, 1)
+        np.testing.assert_allclose(info.completion_times_seconds, [0.15])
+        self.assertEqual(batch.steps[0], 0)
         self.assertEqual(batch.lap_distance[0], 0)
 
     def test_training_metrics_count_failures_and_mask_crash_bootstrap(self):
@@ -202,8 +205,8 @@ class PPOEnvTests(unittest.TestCase):
         no_ends = np.zeros(3, dtype=bool)
         env.step.side_effect = [
             (env.reset.return_value, np.zeros(3), np.array([True, False, False]), np.array([False, True, True]),
-             TrainingStep(np.array([[42]], dtype=np.float32), np.array([False, True, False]), np.array([True, False, False]), 30, 3)),
-            (env.reset.return_value, np.zeros(3), no_ends, no_ends, TrainingStep(np.empty((0, 1)), no_ends, no_ends, 150, 6)),
+             TrainingStep(np.array([[42]], dtype=np.float32), np.array([False, True, False]), np.array([False, False, True]), 30, 3, np.array([395.0]))),
+            (env.reset.return_value, np.zeros(3), no_ends, no_ends, TrainingStep(np.empty((0, 1)), no_ends, no_ends, 150, 6, np.empty(0))),
         ]
         policy = SimpleNamespace(get_action=lambda obs: (torch.zeros((len(obs), 2)), torch.zeros(len(obs))))
         agent = VectorAgent(policy, standardize_obs=False)
@@ -215,7 +218,8 @@ class PPOEnvTests(unittest.TestCase):
         np.testing.assert_array_equal(dones[::2], [1, 1, 0])
         np.testing.assert_array_equal(truncated[::2], [0, 1, 1])
         np.testing.assert_array_equal(next_states[::2, 0], [0, 0, 42])
-        self.assertEqual(metrics, {"stats/average_speed_kmh": 72, "stats/completion_rate": 1 / 3})
+        self.assertEqual(metrics, {"stats/average_speed_kmh": 72, "stats/completion_rate": 1 / 3,
+                                   "stats/average_three_lap_time_seconds": 395})
         wandb_run = Mock()
         TrainingMetrics.report_metrics(metrics, wandb_run, 6)
         wandb_run.log.assert_called_once_with(metrics, commit=False)

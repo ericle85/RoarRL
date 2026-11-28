@@ -151,7 +151,7 @@ def train(build_env, threads, envs_per_thread, features):
         critic_grad_norm=CRITIC_GRAD_NORM, training_start=TRAINING_START, capacity=CAPACITY * count, envs=count))
     executor = ThreadPoolExecutor(1)
     episode_rewards = np.zeros(count)
-    totals = dict(completed=0, ended=0, speed_sum=0.0, speed_samples=0, reward_sum=0.0, braking=0, brake_sum=0.0, actions=0)
+    totals = dict(completed=0, completion_time_sum=0.0, ended=0, speed_sum=0.0, speed_samples=0, reward_sum=0.0, braking=0, brake_sum=0.0, actions=0)
     losses, start, step = [], time.perf_counter(), 0
     while True:
         mean = torch.as_tensor(stats.mean, dtype=torch.float32, device=device)
@@ -176,6 +176,7 @@ def train(build_env, threads, envs_per_thread, features):
         stats.increment(sample, len(sample))
         episode_rewards += reward
         totals["completed"] += int(info.completed.sum())
+        totals["completion_time_sum"] += float(info.completion_times_seconds.sum())
         totals["ended"] += int(ended.sum())
         totals["speed_sum"] += float(info.speed_sum)
         totals["speed_samples"] += info.speed_samples
@@ -197,6 +198,8 @@ def train(build_env, threads, envs_per_thread, features):
             if totals["ended"]:
                 metrics["stats/completion_rate"] = totals["completed"] / totals["ended"]
                 metrics["Policy Reward"] = totals["reward_sum"] / totals["ended"]
+            if totals["completed"]:
+                metrics["stats/average_three_lap_time_seconds"] = totals["completion_time_sum"] / totals["completed"]
             if losses:
                 critic_loss, actor_loss, entropy, alpha = torch.stack(losses).mean(0).tolist()
                 metrics.update({"Critic Loss": critic_loss, "Actor Loss": actor_loss, "Policy Entropy": entropy,
