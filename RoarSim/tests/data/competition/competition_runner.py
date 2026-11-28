@@ -112,6 +112,7 @@ async def evaluate_solution(
     solution_constructor : Type[RoarCompetitionSolution],
     max_seconds = 12000,
     enable_visualization : bool = False,
+    enable_camera : bool = True,
 ) -> Optional[Dict[str, Any]]:
     from infrastructure import RoarCompetitionAgentWrapper, ManualControlViewer
     if enable_visualization:
@@ -132,7 +133,7 @@ async def evaluate_solution(
         np.array([0, 10/180.0*np.pi, 0]), # relative rotation
         image_width=1024,
         image_height=768
-    )
+    ) if enable_camera or enable_visualization else None
     location_sensor = vehicle.attach_location_in_world_sensor()
     velocity_sensor = vehicle.attach_velocimeter_sensor()
     rpy_sensor = vehicle.attach_roll_pitch_yaw_sensor()
@@ -147,7 +148,7 @@ async def evaluate_solution(
         np.zeros(3)
     )
 
-    assert camera is not None
+    assert not (enable_camera or enable_visualization) or camera is not None
     assert location_sensor is not None
     assert velocity_sensor is not None
     assert rpy_sensor is not None
@@ -224,7 +225,7 @@ async def evaluate_solution(
         "elapsed_time" : end_time - start_time,
     }
 
-async def main():
+async def main(solution_constructor=RoarCompetitionSolution, *, enable_camera=True, max_seconds=5000):
     import carla
     import roar_py_carla
     carla_client = carla.Client('127.0.0.1', 2000)
@@ -236,9 +237,10 @@ async def main():
     real_life_time = time.time()
     evaluation_result = await evaluate_solution(
         world,
-        RoarCompetitionSolution,
-        max_seconds=5000,
-        enable_visualization=False
+        solution_constructor,
+        max_seconds=max_seconds,
+        enable_visualization=False,
+        enable_camera=enable_camera,
     )
     print(time.time()- real_life_time)
     if evaluation_result is not None:

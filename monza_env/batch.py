@@ -1,6 +1,5 @@
 from typing import NamedTuple
 
-import gym
 import numpy as np
 from numba import njit
 
@@ -73,11 +72,14 @@ def centerline_curvature(points):
 
 
 class BatchMonzaEnv:
-    def __init__(self, count, workers, seed, *, env=None, features="sophy"):
+    def __init__(self, count, workers, seed, *, env=None, features="sophy", simulator=SimBatch):
         self.env = env = MonzaEnv(random_start=True) if env is None else env
         self.features = features
-        self.observation_space = (env.observation_space if features == "sophy" else
-                                  gym.spaces.Box(-np.inf, np.inf, (3 + 3 + 1 + RAYS + 1 + 1 + CURVATURE_SAMPLES,), np.float32))
+        self.observation_space = env.observation_space
+        if features != "sophy":
+            from gym.spaces import Box
+
+            self.observation_space = Box(-np.inf, np.inf, (3 + 3 + 1 + RAYS + 1 + 1 + CURVATURE_SAMPLES,), np.float32)
         self.edges = np.ascontiguousarray(env.course_points[:, [0, 2], :2].transpose(1, 0, 2), dtype=np.float64)
         self.curvature = centerline_curvature(env.points[:, :2].astype(np.float64))
         self.curvature_times = CURVATURE_INTERVAL * np.arange(1, CURVATURE_SAMPLES + 1)
@@ -96,7 +98,7 @@ class BatchMonzaEnv:
         self.length_squared = (env.segment_lengths**2).astype(np.float64)
         self.course_delta = np.roll(env.course_points, -1, axis=0) - env.course_points
         self.distance_scale = np.linspace(0, 1, 60)
-        self.sim = SimBatch(env.paths, count, workers)
+        self.sim = simulator(env.paths, count, workers)
 
     def project(self, position, segments):
         env = self.env
