@@ -1,9 +1,19 @@
+from typing import NamedTuple
+
 import numpy as np
 from numba import njit
 
 from RoarSim import SimBatch
 
 from .env import MonzaEnv
+
+
+class TrainingStep(NamedTuple):
+    timeout_obs: np.ndarray
+    crashed: np.ndarray
+    completed: np.ndarray
+    speed_sum: float
+    speed_samples: int
 
 
 @njit(nogil=True, cache=True)
@@ -56,6 +66,7 @@ class BatchMonzaEnv:
         self.stuck = np.zeros_like(self.steps)
         self.segments = np.zeros_like(self.steps)
         self.progress = np.zeros(count)
+        self.lap_distance = np.zeros_like(self.progress)
         self.velocity = np.zeros((count, 3))
         self.track_segments = np.arange(len(env.points))
         self.local_segments = (self.track_segments[:, None] + np.arange(-16, 17)) % len(env.points)
@@ -119,6 +130,7 @@ class BatchMonzaEnv:
         position, yaw, velocity, angular, speed, impulse = self.read(states)
         _, segment, progress, _ = self.project(position, self.track_segments)
         self.steps[indices] = self.stuck[indices] = 0
+        self.lap_distance[indices] = 0
         self.segments[indices], self.progress[indices], self.velocity[indices] = segment, progress, velocity
         return self.observe(position, yaw, velocity, angular, speed, impulse > 0, velocity, progress,
                             np.zeros((len(indices), 3)))
@@ -133,40 +145,55 @@ class BatchMonzaEnv:
         progress = np.where(valid, progress, previous_progress)
         hit = impulse > 0
         length = env.progress_arc[-1]
-        reward = (progress - previous_progress + length / 2) % length - length / 2 + np.where(valid, speed * 0.05, 0) - hit
+        delta = (progress - previous_progress + length / 2) % length - length / 2
+        self.lap_distance[indices] += delta
+        reward = delta + np.where(valid, speed * 0.05, 0) - hit
         self.steps[indices] += 1
         stuck = np.where(speed < env.stuck_speed, self.stuck[indices] + 1, 0)
         self.stuck[indices] = stuck
-        done = stuck >= env.stuck_steps
-        if env.collision_threshold is not None:
-            done |= impulse > env.collision_threshold
-        truncated = self.steps[indices] >= env.max_steps
+        crashed = impulse > env.collision_threshold if env.collision_threshold is not None else np.zeros_like(hit)
+        completed = (self.lap_distance[indices] >= 3 * length) & ~crashed
+        done = (completed | (stuck >= env.stuck_steps)) & ~crashed
+        truncated = crashed | ((self.steps[indices] >= env.max_steps) & ~done)
         self.segments[indices] = np.where(valid, segment, self.segments[indices])
         self.progress[indices], self.velocity[indices] = progress, velocity
-        return reward, done, truncated, (position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls)
+        return reward, done, truncated, crashed, completed, (position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls)
 
-    def step(self, span, actions):
+    def step(self, span, actions, *, training=False):
         indices = self.indices[span]
         steer, drive = np.clip(actions, -1, 1).T
         controls = np.zeros((len(indices), 5), dtype=np.float32)
         controls[:, 0], controls[:, 1], controls[:, 2] = steer, np.maximum(drive, 0), np.maximum(-drive, 0)
-        reward, done, truncated, _ = self.advance(indices, controls)
+        reward, done, truncated, crashed, completed, features = self.advance(indices, controls)
         ended = done | truncated
         active = np.flatnonzero(~ended) if ended.any() else slice(None)
         observations = np.empty((len(indices), *self.observation_space.shape), dtype=np.float32)
+        if training:
+            speed_sum, speed_samples = features[4].sum(), len(indices)
+            timeouts = truncated & ~crashed
+            if timeouts.any():
+                observations[timeouts] = self.observe(*(value[timeouts] for value in features))
         if not ended.all():
-            next_reward, next_done, next_truncated, features = self.advance(indices[active], controls[active])
+            next_reward, next_done, next_truncated, next_crashed, next_completed, features = self.advance(indices[active], controls[active])
             reward[active] += next_reward
             done[active], truncated[active] = next_done, next_truncated
-            live = ~(next_done | next_truncated)
-            if live.all():
+            crashed[active], completed[active] = next_crashed, next_completed
+            if training:
+                speed_sum += features[4].sum()
+                speed_samples += len(next_reward)
+            observed = ~(next_done | (next_crashed if training else next_truncated))
+            if observed.all():
                 observations[active] = self.observe(*features)
-            elif live.any():
+            elif observed.any():
                 active = self.indices[:len(indices)] if isinstance(active, slice) else active
-                observations[active[live]] = self.observe(*(value[live] for value in features))
+                observations[active[observed]] = self.observe(*(value[observed] for value in features))
         ended = done | truncated
+        if training:
+            info = TrainingStep(observations[truncated & ~crashed], crashed, completed, speed_sum, speed_samples)
         if ended.any():
             observations[ended] = self.reset(indices[ended])
+        if training:
+            return observations, reward, done, truncated, info
         return observations, reward, done, truncated
 
     def close(self):

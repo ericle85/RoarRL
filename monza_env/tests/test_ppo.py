@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 import gym
 import numpy as np
 
-from monza_env.batch import BatchMonzaEnv
+from monza_env.batch import BatchMonzaEnv, TrainingStep
 from monza_env.env import MonzaEnv
 from train import PPOEnv, main
 
@@ -55,15 +55,15 @@ class PPOEnvTests(unittest.TestCase):
     def test_training_enables_wandb(self):
         learner = Mock()
         module = SimpleNamespace(Learner=learner, BatchedAgentManager=None, ExperienceBuffer=None)
-        agent, buffer = type("VectorAgent", (), {}), Mock()
+        agent, buffer, metrics = type("VectorAgent", (), {}), Mock(), Mock()
         modules = {"rlgym_ppo": SimpleNamespace(learner=module), "rlgym_ppo.learner": module,
-                   "collector": SimpleNamespace(VectorAgent=agent, gpu_buffer=buffer)}
+                   "collector": SimpleNamespace(TrainingMetrics=metrics, VectorAgent=agent, VectorLearner=learner, gpu_buffer=buffer)}
         with patch.dict(sys.modules, modules), patch.object(sys, "argv", ["train.py", "--processes", "3", "--envs-per-process", "4"]):
             main()
         self.assertIs(module.BatchedAgentManager, agent)
         self.assertIs(module.ExperienceBuffer, buffer)
         self.assertEqual(agent.envs_per_thread, 4)
-        learner.assert_called_once_with(BatchMonzaEnv, n_proc=3, metrics_logger=None, log_to_wandb=True, wandb_project_name="roarsim",
+        learner.assert_called_once_with(BatchMonzaEnv, n_proc=3, metrics_logger=metrics.return_value, log_to_wandb=True, wandb_project_name="roarsim",
                                         timestep_limit=10**18)
         learner.return_value.learn.assert_called_once_with()
 
@@ -90,7 +90,8 @@ class PPOEnvTests(unittest.TestCase):
     def test_batch_matches_scalar_ppo(self):
         count, seed = 4, 123
         rng = np.random.default_rng(seed)
-        for steps, options in ((1000, {}), (30, {'max_steps': 5}), (30, {'stuck_steps': 3, 'stuck_speed': 100}),
+        for steps, options in ((1000, {}), (30, {'max_steps': 5}), (30, {'max_steps': 6}),
+                               (30, {'stuck_steps': 3, 'stuck_speed': 100}),
                                (30, {'collision_threshold': 0, 'start_speed': 30})):
             with self.subTest(options=options):
                 scalar = [PPOEnv(MonzaEnv(random_start=True, **options)) for _ in range(count)]
@@ -104,14 +105,21 @@ class PPOEnvTests(unittest.TestCase):
                         for span in spans:
                             actions = rng.uniform(-1.2, 1.2, (len(scalar[span]), 2)).astype(np.float32)
                             expected = [env.step(action) for env, action in zip(scalar[span], actions)]
-                            obs, rewards, dones, truncations = batch.step(span, actions)
+                            result = batch.step(span, actions, training="max_steps" in options or "collision_threshold" in options)
+                            obs, rewards, dones, truncations = result[:4]
                             reset_obs = [env.reset() if done or truncated else state
                                          for env, (state, _, done, truncated, _) in zip(scalar[span], expected)]
                             np.testing.assert_array_equal(obs, reset_obs)
+                            crashed = ["collision" in info["termination"] for _, _, _, _, info in expected]
+                            if len(result) == 5:
+                                timeout_obs = [state for state, _, done, truncated, _ in expected if truncated and not done]
+                                info = result[4]
+                                np.testing.assert_array_equal(info.timeout_obs, np.asarray(timeout_obs).reshape(info.timeout_obs.shape))
+                                np.testing.assert_array_equal(info.crashed, crashed)
                             np.testing.assert_array_equal(rewards.astype(np.float32),
                                                           np.array([result[1] for result in expected], dtype=np.float32))
-                            np.testing.assert_array_equal(dones, [result[2] for result in expected])
-                            np.testing.assert_array_equal(truncations, [result[3] for result in expected])
+                            np.testing.assert_array_equal(dones, [result[2] and not hit for result, hit in zip(expected, crashed)])
+                            np.testing.assert_array_equal(truncations, [result[3] or hit for result, hit in zip(expected, crashed)])
                 finally:
                     batch.close()
                     for env in scalar:
@@ -144,12 +152,95 @@ class PPOEnvTests(unittest.TestCase):
                         np.testing.assert_array_equal(log_probs, states[:, 0])
                         states, next_states = (array.reshape(4, 21, -1) for array in (states, next_states))
                         np.testing.assert_array_equal(states[:, 1:], next_states[:, :-1])
-                        np.testing.assert_array_equal((dones + truncations).reshape(4, 21)[:, -1], 1)
+                        np.testing.assert_array_equal(np.logical_or(dones, truncations).reshape(4, 21)[:, -1], True)
                         if previous is not None:
                             np.testing.assert_array_equal(states[:, 0], previous)
                         previous = next_states[:, -1].copy()
                 finally:
                     agent.cleanup()
+
+    def test_three_laps_require_forward_distance_from_spawn_and_clear_on_reset(self):
+        batch = BatchMonzaEnv(1, 1, 123, env=MonzaEnv(collision_threshold=None))
+        self.addCleanup(batch.close)
+        batch.reset()
+        length = batch.env.progress_arc[-1]
+        batch.progress[0] = length - 1
+        batch.lap_distance[0] = 3 * length - 2
+        positions = iter([length - 2, 0, 1])
+
+        def project(position, segments):
+            if segments.ndim == 1:
+                return actual_project(position, segments)
+            return np.array([16]), np.array([0]), np.array([next(positions)]), np.zeros(1)
+
+        actual_project = batch.project
+        with patch.object(batch, "project", side_effect=project):
+            _, _, done, truncated, info = batch.step(slice(None), [[0, 0]], training=True)
+            self.assertFalse(done[0] or truncated[0] or info.completed[0])
+            self.assertEqual(info.speed_samples, 2)
+            _, _, done, truncated, info = batch.step(slice(None), [[0, 0]], training=True)
+        self.assertTrue(done[0] and info.completed[0])
+        self.assertFalse(truncated[0])
+        self.assertEqual(info.speed_samples, 1)
+        self.assertEqual(batch.lap_distance[0], 0)
+
+    def test_training_metrics_count_failures_and_mask_crash_bootstrap(self):
+        try:
+            from collector import TrainingMetrics, VectorAgent
+            import torch
+        except ModuleNotFoundError as error:
+            if error.name not in {"torch", "rlgym_ppo"}:
+                raise
+            self.skipTest("training dependencies are not installed")
+
+        env = Mock()
+        env.reset.return_value = np.zeros((3, 1), dtype=np.float32)
+        no_ends = np.zeros(3, dtype=bool)
+        env.step.side_effect = [
+            (env.reset.return_value, np.zeros(3), np.array([True, False, False]), np.array([False, True, True]),
+             TrainingStep(np.array([[42]], dtype=np.float32), np.array([False, True, False]), np.array([True, False, False]), 30, 3)),
+            (env.reset.return_value, np.zeros(3), no_ends, no_ends, TrainingStep(np.empty((0, 1)), no_ends, no_ends, 150, 6)),
+        ]
+        policy = SimpleNamespace(get_action=lambda obs: (torch.zeros((len(obs), 2)), torch.zeros(len(obs))))
+        agent = VectorAgent(policy, standardize_obs=False)
+        agent.envs_per_thread = 3
+        agent.init_processes(1, lambda *_: env)
+        self.addCleanup(agent.cleanup)
+        experience, metrics, _, _ = agent.collect_timesteps(6)
+        _, _, _, _, next_states, dones, truncated = experience
+        np.testing.assert_array_equal(dones[::2], [1, 1, 0])
+        np.testing.assert_array_equal(truncated[::2], [0, 1, 1])
+        np.testing.assert_array_equal(next_states[::2, 0], [0, 0, 42])
+        self.assertEqual(metrics, {"stats/average_speed_kmh": 72, "stats/completion_rate": 1 / 3})
+        wandb_run = Mock()
+        TrainingMetrics.report_metrics(metrics, wandb_run, 6)
+        wandb_run.log.assert_called_once_with(metrics, commit=False)
+
+    def test_value_targets_bootstrap_each_rollout_cut_from_its_own_next_state(self):
+        try:
+            from collector import VectorLearner
+            import torch
+        except ModuleNotFoundError as error:
+            if error.name not in {"torch", "rlgym_ppo"}:
+                raise
+            self.skipTest("training dependencies are not installed")
+
+        learner = SimpleNamespace(
+            ppo_learner=SimpleNamespace(value_net=torch.as_tensor), standardize_returns=False,
+            gae_gamma=0.5, gae_lambda=0.5, experience_buffer=Mock(),
+        )
+        states = np.array([[2], [3], [100], [120], [40], [50]], dtype=np.float32)
+        next_states = np.array([[3], [4], [120], [140], [50], [999]], dtype=np.float32)
+        rewards = np.ones(6, dtype=np.float32)
+        dones = np.array([0, 0, 0, 0, 0, 1], dtype=np.float32)
+        for terminal_timeout in (0, 1):
+            with self.subTest(terminal_timeout=terminal_timeout):
+                truncations = np.array([0, 1, 0, 1, 0, terminal_timeout], dtype=np.float32)
+                experience = states, None, None, rewards, next_states, dones, truncations
+                VectorLearner.add_new_experience(learner, experience)
+                targets, advantages = learner.experience_buffer.submit_experience.call_args.args[-2:]
+                np.testing.assert_array_equal(advantages.numpy(), [0.5, 0, -51.25, -49, -26.25, -49])
+                np.testing.assert_array_equal(targets.numpy(), [2.5, 3, 48.75, 71, 13.75, 1])
 
 
 if __name__ == '__main__':

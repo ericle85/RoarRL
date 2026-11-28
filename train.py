@@ -51,12 +51,12 @@ def main():
     if args.threads < 1 or args.envs_per_thread < 1:
         parser.error('--threads and --envs-per-thread must be positive')
     import rlgym_ppo.learner
-    from collector import VectorAgent, gpu_buffer
+    from collector import TrainingMetrics, VectorAgent, VectorLearner, gpu_buffer
     VectorAgent.envs_per_thread = args.envs_per_thread
     rlgym_ppo.learner.BatchedAgentManager = VectorAgent
     rlgym_ppo.learner.ExperienceBuffer = gpu_buffer
-    rlgym_ppo.learner.Learner(BatchMonzaEnv, n_proc=args.threads, metrics_logger=None,
-                              log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18).learn()
+    VectorLearner(BatchMonzaEnv, n_proc=args.threads, metrics_logger=TrainingMetrics(),
+                  log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18).learn()
 
 
 if __name__ == '__main__':

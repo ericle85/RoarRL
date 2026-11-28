@@ -3,12 +3,53 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import torch
+from rlgym_ppo.learner import Learner
 from rlgym_ppo.ppo import ExperienceBuffer
-from rlgym_ppo.util import WelfordRunningStat
+from rlgym_ppo.util import WelfordRunningStat, torch_functions
 
 
 def gpu_buffer(max_size, seed, device):
     return ExperienceBuffer(max_size, seed=seed, device="cuda:0" if torch.cuda.is_available() else device)
+
+
+class TrainingMetrics:
+    @staticmethod
+    def collect_metrics(_state):
+        return ()
+
+    @staticmethod
+    def report_metrics(metrics, wandb_run, _cumulative_timesteps):
+        if wandb_run is not None:
+            wandb_run.log(metrics, commit=False)
+
+
+class VectorLearner(Learner):
+    @torch.no_grad()
+    def add_new_experience(self, experience):
+        states, actions, log_probs, rewards, next_states, dones, truncations = experience
+        ends = np.flatnonzero(truncations)
+        if not len(ends) or ends[-1] != len(states) - 1:
+            ends = np.append(ends, len(states) - 1)
+        inputs = np.concatenate((states, next_states[ends]))
+        values = self.ppo_learner.value_net(inputs).cpu().flatten().tolist()
+        torch.cuda.empty_cache()
+        return_std = self.return_stats.std[0] if self.standardize_returns else None
+        targets, advantages, returns = [], [], []
+        start = 0
+        for end, next_value in zip(ends, values[len(states):]):
+            span = slice(start, end + 1)
+            target, advantage, raw_returns = torch_functions.compute_gae(
+                rewards[span], dones[span], truncations[span], values[span] + [next_value],
+                gamma=self.gae_gamma, lmbda=self.gae_lambda, return_std=return_std,
+            )
+            targets.append(target)
+            advantages.append(advantage)
+            returns.extend(raw_returns)
+            start = end + 1
+        if self.standardize_returns:
+            count = min(self.max_returns_per_stats_increment, len(returns))
+            self.return_stats.increment(returns[:count], count)
+        self.experience_buffer.submit_experience(*experience, torch.cat(targets), torch.cat(advantages))
 
 
 class VectorAgent:
@@ -47,7 +88,7 @@ class VectorAgent:
     def normalize(self, observations):
         if not self.standardize_obs:
             return observations
-        return np.clip((observations - self.obs_stats.mean[0]) / self.obs_stats.std[0], -5, 5).astype(np.float32)
+        return np.clip((observations - self.obs_stats.mean) / self.obs_stats.std, -5, 5).astype(np.float32)
 
     def record_episodes(self, rewards, ended):
         for episode_reward in rewards[ended]:
@@ -63,22 +104,32 @@ class VectorAgent:
         next_states = np.empty_like(states)
         actions = np.empty((steps, count, 2), np.float32)
         log_probs, rewards, dones, truncations = (np.empty((steps, count), np.float32) for _ in range(4))
+        completed_episodes = ended_episodes = speed_samples = 0
+        speed_sum = 0.0
 
         def act(i, span, step):
             action, log_prob = self.policy.get_action(self.current[span])
             states[step, span], actions[step, span], log_probs[step, span] = self.current[span], action.numpy(), log_prob.numpy()
-            return self.executor.submit(self.envs[i].step, slice(None), actions[step, span])
+            return self.executor.submit(self.envs[i].step, slice(None), actions[step, span], training=True)
 
         def receive(span, future, step):
-            observations, reward, done, truncated = future.result()
+            nonlocal completed_episodes, ended_episodes, speed_sum, speed_samples
+            observations, reward, done, truncated, info = future.result()
             if self.standardize_obs:
                 sample = observations[(step - span.start) % self.stats_stride::self.stats_stride]
                 if len(sample):
                     self.obs_stats.increment(sample, len(sample))
-            rewards[step, span], dones[step, span], truncations[step, span] = reward, done, truncated
+            rewards[step, span], dones[step, span], truncations[step, span] = reward, done | info.crashed, truncated
             self.current[span] = next_states[step, span] = self.normalize(observations)
+            if len(info.timeout_obs):
+                next_states[step, span][truncated & ~info.crashed] = self.normalize(info.timeout_obs)
+            ended = done | truncated
+            completed_episodes += int(info.completed.sum())
+            ended_episodes += int(ended.sum())
+            speed_sum += info.speed_sum
+            speed_samples += info.speed_samples
             self.episode_rewards[span] += rewards[step, span]
-            self.record_episodes(self.episode_rewards[span], done | truncated)
+            self.record_episodes(self.episode_rewards[span], ended)
 
         pending = [act(i, span, 0) for i, span in enumerate(self.groups)]
         for step in range(steps):
@@ -90,7 +141,10 @@ class VectorAgent:
         flat = lambda array: array.swapaxes(0, 1).reshape(steps * count, *array.shape[2:])
         self.cumulative_timesteps += steps * count
         experience = tuple(map(flat, (states, actions, log_probs, rewards, next_states, dones, truncations)))
-        return experience, [], steps * count, time.perf_counter() - start
+        metrics = {"stats/average_speed_kmh": float(speed_sum) * 3.6 / speed_samples}
+        if ended_episodes:
+            metrics["stats/completion_rate"] = completed_episodes / ended_episodes
+        return experience, metrics, steps * count, time.perf_counter() - start
 
     def cleanup(self):
         if self.executor is not None:
