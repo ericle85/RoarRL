@@ -153,8 +153,8 @@ class BatchMonzaEnv:
         self.stuck[indices] = stuck
         crashed = impulse > env.collision_threshold if env.collision_threshold is not None else np.zeros_like(hit)
         completed = (self.lap_distance[indices] >= 3 * length) & ~crashed
-        done = (completed | (stuck >= env.stuck_steps)) & ~crashed
-        truncated = crashed | ((self.steps[indices] >= env.max_steps) & ~done)
+        done = (stuck >= env.stuck_steps) & ~crashed & ~completed
+        truncated = crashed | completed | ((self.steps[indices] >= env.max_steps) & ~done)
         self.segments[indices] = np.where(valid, segment, self.segments[indices])
         self.progress[indices], self.velocity[indices] = progress, velocity
         return reward, done, truncated, crashed, completed, (position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls)

@@ -179,8 +179,9 @@ class PPOEnvTests(unittest.TestCase):
             self.assertFalse(done[0] or truncated[0] or info.completed[0])
             self.assertEqual(info.speed_samples, 2)
             _, _, done, truncated, info = batch.step(slice(None), [[0, 0]], training=True)
-        self.assertTrue(done[0] and info.completed[0])
-        self.assertFalse(truncated[0])
+        self.assertTrue(truncated[0] and info.completed[0])
+        self.assertFalse(done[0])
+        self.assertEqual(len(info.timeout_obs), 1)
         self.assertEqual(info.speed_samples, 1)
         self.assertEqual(batch.lap_distance[0], 0)
 
