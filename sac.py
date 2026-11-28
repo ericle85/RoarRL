@@ -24,7 +24,6 @@ CRITIC_GRAD_NORM = 10.0
 TRAINING_START = 40_000
 CAPACITY = 16_384
 LOG_EVERY = 250
-UPDATES_PER_STEP = 8
 
 
 def mlp(inputs, outputs, width, dropout=0.0):
@@ -140,7 +139,7 @@ def train(build_env, threads, envs_per_thread, features):
     run = wandb.init(project="roarsim", name=f"qr-sac-{features}", config=dict(
         algorithm="qr-sac", features=features, quantiles=QUANTILES, n_step=N_STEP, gamma=GAMMA, tau=TAU, alpha=ALPHA, batch=BATCH,
         critic_width=CRITIC_WIDTH, policy_width=POLICY_WIDTH, depth=DEPTH, dropout=DROPOUT, critic_lr=CRITIC_LR, policy_lr=POLICY_LR,
-        critic_grad_norm=CRITIC_GRAD_NORM, training_start=TRAINING_START, updates_per_step=UPDATES_PER_STEP, capacity=CAPACITY * count, envs=count))
+        critic_grad_norm=CRITIC_GRAD_NORM, training_start=TRAINING_START, capacity=CAPACITY * count, envs=count))
     executor = ThreadPoolExecutor(1)
     episode_rewards = np.zeros(count)
     totals = dict(completed=0, ended=0, speed_sum=0.0, speed_samples=0, reward_sum=0.0)
@@ -154,7 +153,7 @@ def train(build_env, threads, envs_per_thread, features):
             action = actor(normalize(torch.as_tensor(obs, device=device)))[0].cpu().numpy()
             actor.train()
         future = executor.submit(env.step, slice(None), action, training=True)
-        for _ in range(UPDATES_PER_STEP if replay.size * count >= TRAINING_START else 0):
+        if replay.size * count >= TRAINING_START:
             obs_batch, action_batch, returns, next_batch, bootstrap = replay.sample(BATCH, N_STEP, GAMMA)
             losses.append(update(actor, critic, target, optimizers,
                                  (normalize(obs_batch), action_batch, returns, normalize(next_batch), bootstrap)))
