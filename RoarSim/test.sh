@@ -45,6 +45,8 @@ for run in 0 1; do
 done
 "$python" "$here/tests/test_native.py" "$out/closed_loop" "$scenes/track.bin" "$data/setup_0.bin" \
     "$data/friction_0.txt" "$data/spawn_0.bin"
+"$python" "$here/tests/test_batch.py" "$out/closed_loop" "$scenes/track.bin" "$data/setup_0.bin" \
+    "$data/friction_0.txt" "$data/spawn_0.bin"
 "$python" "$here/tests/test_spawn.py" "$out/closed_loop" "$scenes/track.bin" "$data/setup_0.bin" \
     "$data/friction_0.txt" "$data/spawn_0.bin"
 "$python" "$here/tests/test_collision.py" "$out/closed_loop" "$scenes/track.bin" "$data/setup_0.bin" \

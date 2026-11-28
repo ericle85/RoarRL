@@ -89,3 +89,68 @@ class Sim:
         control = (ctypes.c_float * 5)(steer, throttle, brake, reverse, hand_brake)
         self.library.roarsim_frame(self.handle, control)
         self.read()
+
+
+class SimBatch:
+    def __init__(self, paths, count, workers):
+        import numpy as np
+
+        if count < 1 or workers < 1:
+            raise ValueError('count and workers must be positive')
+        self.sims = []
+        self.handle = None
+        try:
+            self.sims.append(Sim(*paths))
+            self.library = self.sims[0].library
+            pointer, size = ctypes.c_void_p, ctypes.c_size_t
+            self.library.roarsim_batch_create.argtypes = [size]
+            self.library.roarsim_batch_create.restype = pointer
+            for name, arguments in (
+                ('batch_destroy', [pointer]),
+                ('step_batch', [pointer, size, pointer, pointer, pointer]),
+                ('spawn_batch', [pointer, size, pointer, pointer, pointer, pointer, size, pointer]),
+            ):
+                function = getattr(self.library, f'roarsim_{name}')
+                function.argtypes, function.restype = arguments, None
+            self.sims.extend(Sim(*paths) for _ in range(count - 1))
+            self.handles = np.array([sim.handle for sim in self.sims], dtype=np.uintp)
+            self.handle = self.library.roarsim_batch_create(min(workers, count))
+        except BaseException:
+            self.close()
+            raise
+
+    def arrays(self, indices, width, *values):
+        import numpy as np
+
+        if not self.handle:
+            raise RuntimeError('simulator batch is closed')
+        indices = np.asarray(indices)
+        if (indices.ndim != 1 or indices.dtype.kind not in 'iu' or
+                np.any(indices < 0) or np.any(indices >= len(self.sims)) or len(np.unique(indices)) != len(indices)):
+            raise ValueError('expected distinct simulator indices')
+        inputs = tuple(np.ascontiguousarray(value, dtype=np.float32) for value in values)
+        if any(value.shape != (len(indices), width) or not np.isfinite(value).all() for value in inputs):
+            raise ValueError(f'expected {width} finite values per simulator')
+        return self.handles[indices], inputs, np.empty((len(indices), 21), dtype=np.float32)
+
+    def step_batch(self, indices, controls):
+        handles, (controls,), states = self.arrays(indices, 5, controls)
+        self.library.roarsim_step_batch(self.handle, len(handles), handles.ctypes.data, controls.ctypes.data,
+                                        states.ctypes.data)
+        return states
+
+    def spawn(self, indices, locations, rotations, velocities, settle_steps):
+        if settle_steps < 0:
+            raise ValueError('settle_steps must be non-negative')
+        handles, inputs, states = self.arrays(indices, 3, locations, rotations, velocities)
+        self.library.roarsim_spawn_batch(self.handle, len(handles), handles.ctypes.data,
+                                         *(value.ctypes.data for value in inputs), settle_steps, states.ctypes.data)
+        return states
+
+    def close(self):
+        if self.handle:
+            self.library.roarsim_batch_destroy(self.handle)
+            self.handle = None
+        for sim in self.sims:
+            sim.close()
+        self.sims.clear()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -13,6 +14,13 @@ void roarsim_reset(void* sim);
 void roarsim_frame(void* sim, const float* control);
 void roarsim_teleport(void* sim, const float* location, const float* rotation);
 void roarsim_velocity(void* sim, const float* velocity, bool angular);
+void* roarsim_batch_create(size_t workers);
+void roarsim_batch_destroy(void* batch);
+void roarsim_step_batch(void* batch, size_t count, void* const* sims,
+                        const float* controls, float* states);
+void roarsim_spawn_batch(void* batch, size_t count, void* const* sims,
+                         const float* locations, const float* rotations,
+                         const float* velocities, size_t settle_steps, float* states);
 
 #ifdef __cplusplus
 }

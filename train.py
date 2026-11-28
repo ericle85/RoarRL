@@ -5,6 +5,7 @@ import numpy as np
 
 from monza_env import MonzaEnv
 from monza_env.action_parser import parse_action
+from monza_env.batch import BatchMonzaEnv
 from monza_env.done_conditions import termination_condition, truncation_condition
 from monza_env.obs_builder import build_observation
 from monza_env.reward_function import get_reward
@@ -44,17 +45,17 @@ def build_env(renderer=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--processes', type=int, default=16)
-    parser.add_argument('--envs-per-process', type=int, default=8)
+    parser.add_argument('--threads', '--processes', type=int, default=16)
+    parser.add_argument('--envs-per-thread', '--envs-per-process', type=int, default=8)
     args = parser.parse_args()
-    if args.processes < 1 or args.envs_per_process < 1:
-        parser.error('--processes and --envs-per-process must be positive')
+    if args.threads < 1 or args.envs_per_thread < 1:
+        parser.error('--threads and --envs-per-thread must be positive')
     import rlgym_ppo.learner
     from collector import VectorAgent, gpu_buffer
-    VectorAgent.envs_per_process = args.envs_per_process
+    VectorAgent.envs_per_thread = args.envs_per_thread
     rlgym_ppo.learner.BatchedAgentManager = VectorAgent
     rlgym_ppo.learner.ExperienceBuffer = gpu_buffer
-    rlgym_ppo.learner.Learner(build_env, n_proc=args.processes, metrics_logger=None,
+    rlgym_ppo.learner.Learner(BatchMonzaEnv, n_proc=args.threads, metrics_logger=None,
                               log_to_wandb=True, wandb_project_name="roarsim").learn()
 
 
