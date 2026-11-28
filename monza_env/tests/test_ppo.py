@@ -63,7 +63,8 @@ class PPOEnvTests(unittest.TestCase):
         self.assertIs(module.BatchedAgentManager, agent)
         self.assertIs(module.ExperienceBuffer, buffer)
         self.assertEqual(agent.envs_per_thread, 4)
-        learner.assert_called_once_with(BatchMonzaEnv, n_proc=3, metrics_logger=None, log_to_wandb=True, wandb_project_name="roarsim")
+        learner.assert_called_once_with(BatchMonzaEnv, n_proc=3, metrics_logger=None, log_to_wandb=True, wandb_project_name="roarsim",
+                                        timestep_limit=10**18)
         learner.return_value.learn.assert_called_once_with()
 
     def test_action_repeat_and_reward(self):

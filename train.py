@@ -46,7 +46,7 @@ def build_env(renderer=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--threads', '--processes', type=int, default=16)
-    parser.add_argument('--envs-per-thread', '--envs-per-process', type=int, default=8)
+    parser.add_argument('--envs-per-thread', '--envs-per-process', type=int, default=16)
     args = parser.parse_args()
     if args.threads < 1 or args.envs_per_thread < 1:
         parser.error('--threads and --envs-per-thread must be positive')
@@ -56,7 +56,7 @@ def main():
     rlgym_ppo.learner.BatchedAgentManager = VectorAgent
     rlgym_ppo.learner.ExperienceBuffer = gpu_buffer
     rlgym_ppo.learner.Learner(BatchMonzaEnv, n_proc=args.threads, metrics_logger=None,
-                              log_to_wandb=True, wandb_project_name="roarsim").learn()
+                              log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18).learn()
 
 
 if __name__ == '__main__':

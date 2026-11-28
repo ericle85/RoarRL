@@ -26,3 +26,5 @@ RoarSim/data/linux/libroarsim.so
 !monza_env/
 !monza_env/**
 **/__pycache__/
+!train.py
+!collector.py
