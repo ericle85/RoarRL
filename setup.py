@@ -24,7 +24,7 @@ setup(
     name="roarsim",
     version="0.1.0",
     python_requires=">=3.10",
-    install_requires=["numpy>=1.24,<3", "gymnasium>=0.29,<2"],
+    install_requires=["numpy>=1.24,<3", "gymnasium>=0.29,<2", "numba>=0.59"],
     packages=["RoarSim", "RoarSim.src", "RoarSim.src.sim", "monza_env"],
     package_data={"RoarSim": ["data/*", "data/darwin/*", "data/linux/*"], "monza_env": ["viewer.html", "car_mesh.bin"]},
     distclass=BinaryDistribution,

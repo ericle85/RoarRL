@@ -1,8 +1,49 @@
 import numpy as np
+from numba import njit
 
 from RoarSim import SimBatch
 
 from .env import MonzaEnv
+
+
+@njit(nogil=True, cache=True)
+def project_segments(position, segments, starts, vectors, length_squared, progress_arc, segment_lengths):
+    count, width = segments.shape
+    nearest, segment = np.empty(count, np.int64), np.empty(count, np.int64)
+    progress, best = np.empty(count), np.empty(count)
+    for c in range(count):
+        best[c], nearest[c], fraction = np.inf, 0, 0.0
+        for k in range(width):
+            i = segments[c, k]
+            ox, oy = position[c, 0] - starts[i, 0], position[c, 1] - starts[i, 1]
+            vx, vy = vectors[i, 0], vectors[i, 1]
+            f = min(max((ox * vx + oy * vy) / length_squared[i], 0.0), 1.0)
+            rx, ry = ox - f * vx, oy - f * vy
+            d = rx * rx + ry * ry
+            if d < best[c]:
+                best[c], nearest[c], fraction = d, k, f
+        segment[c] = segments[c, nearest[c]]
+        progress[c] = (progress_arc[segment[c]] + fraction * segment_lengths[segment[c]]) % progress_arc[-1]
+    return nearest, segment, progress, best
+
+
+@njit(nogil=True, cache=True)
+def course_ahead(position, speed, progress, distance_scale, progress_arc, segment_lengths, course_points, course_delta):
+    count, ahead, lanes = len(progress), len(distance_scale), course_points.shape[1]
+    length = progress_arc[-1]
+    offsets = np.empty((count, ahead * lanes, 3))
+    first = np.empty(count, np.int64)
+    for c in range(count):
+        for j in range(ahead):
+            distance = (progress[c] + (6 * speed[c]) * distance_scale[j]) % length
+            i = np.searchsorted(progress_arc, distance, side="right") - 1
+            if j == 0:
+                first[c] = i
+            fraction = (distance - progress_arc[i]) / segment_lengths[i]
+            for lane in range(lanes):
+                for k in range(3):
+                    offsets[c, j * lanes + lane, k] = course_points[i, lane, k] + fraction * course_delta[i, lane, k] - position[c, k]
+    return offsets, first
 
 
 class BatchMonzaEnv:
@@ -27,16 +68,9 @@ class BatchMonzaEnv:
 
     def project(self, position, segments):
         env = self.env
-        offsets = position[:, None, :2] - self.segment_starts[segments]
-        vectors = self.segment_vectors[segments]
-        fractions = np.clip(np.einsum("...i,...i->...", offsets, vectors) / self.length_squared[segments], 0, 1)
-        residuals = offsets - fractions[..., None] * vectors
-        distance = np.einsum("...i,...i->...", residuals, residuals)
-        nearest = np.argmin(distance, axis=1)
-        rows = np.arange(len(nearest))
-        segment = np.broadcast_to(segments, distance.shape)[rows, nearest]
-        progress = (env.progress_arc[segment] + fractions[rows, nearest] * env.segment_lengths[segment]) % env.progress_arc[-1]
-        return nearest, segment, progress, distance[rows, nearest]
+        segments = np.broadcast_to(segments, (len(position), segments.shape[-1]))
+        return project_segments(position, segments, self.segment_starts, self.segment_vectors, self.length_squared,
+                                env.progress_arc, env.segment_lengths)
 
     def observe(self, position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls):
         env = self.env
@@ -46,12 +80,9 @@ class BatchMonzaEnv:
         rotation[:, 0, 0] = rotation[:, 1, 1] = c
         rotation[:, 0, 1], rotation[:, 1, 0], rotation[:, 2, 2] = s, -s, 1
         length = env.progress_arc[-1]
-        distances = (progress[:, None] + (6 * speed[:, None]) * self.distance_scale) % length
-        indices = np.searchsorted(env.progress_arc, distances, side="right") - 1
-        fractions = (distances - env.progress_arc[indices]) / env.segment_lengths[indices]
-        points = env.course_points[indices] + fractions[..., None, None] * self.course_delta[indices]
-        relative = (points - position[:, None, None, :]).reshape(count, -1, 3) @ rotation.transpose(0, 2, 1)
-        first = indices[:, 0]
+        offsets, first = course_ahead(position, speed, progress, self.distance_scale, env.progress_arc,
+                                      env.segment_lengths, env.course_points, self.course_delta)
+        relative = offsets @ rotation.transpose(0, 2, 1)
         tangent = env.tangents[first]
         heading = (yaw - np.arctan2(tangent[:, 1], tangent[:, 0]) + np.pi) % (2 * np.pi) - np.pi
         inclination = np.arctan2(env.points[(first + 1) % len(env.points), 2] - env.points[first, 2],
