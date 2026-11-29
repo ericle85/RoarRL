@@ -1,5 +1,6 @@
 import argparse
 from functools import partial
+from itertools import product
 
 import gym
 import numpy as np
@@ -11,6 +12,12 @@ from monza_env.done_conditions import termination_condition, truncation_conditio
 from monza_env.obs_builder import build_observation
 from monza_env.reward_function import get_reward
 from monza_env.state_mutator import mutate_state
+
+
+PPO_ACTIONS = np.array(list(product(
+    (-1, -0.5, -0.25, -0.1, -0.05, 0, 0.05, 0.1, 0.25, 0.5, 1),
+    (-1, -0.5, -0.25, 0, 0.5, 0.75, 1),
+)), dtype=np.float32)
 
 
 class PPOEnv:
@@ -48,21 +55,30 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--threads', '--processes', type=int, default=16)
     parser.add_argument('--envs-per-thread', '--envs-per-process', type=int, default=16)
-    parser.add_argument('--sac', action='store_true')
-    parser.add_argument('--features', choices=('sophy', 'fuchs'), default='sophy')
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument('--sac', action='store_true')
+    policy.add_argument('--discrete-ppo', action='store_true', help='Use a categorical steering and drive lookup table')
+    parser.add_argument('--random-spawn-steps', type=int, help='PPO steps before respawns switch to the starting line')
+    parser.add_argument('--features', choices=('sophy', 'sophy-tires', 'fuchs'),
+                        help='Observation preset (default: sophy-tires for SAC, sophy for PPO)')
     args = parser.parse_args()
     if args.threads < 1 or args.envs_per_thread < 1:
         parser.error('--threads and --envs-per-thread must be positive')
+    if args.random_spawn_steps is not None and (args.sac or args.random_spawn_steps < 1):
+        parser.error('--random-spawn-steps must be positive and is only supported with PPO')
+    features = args.features or ('sophy-tires' if args.sac else 'sophy')
     if args.sac:
         from sac import train
-        return train(partial(BatchMonzaEnv, features=args.features), args.threads, args.envs_per_thread, args.features)
+        return train(partial(BatchMonzaEnv, features=features), args.threads, args.envs_per_thread, features)
     import rlgym_ppo.learner
     from collector import TrainingMetrics, VectorAgent, VectorLearner, gpu_buffer
-    VectorAgent.envs_per_thread = args.envs_per_thread
-    rlgym_ppo.learner.BatchedAgentManager = VectorAgent
+    action_table = PPO_ACTIONS if args.discrete_ppo else None
+    rlgym_ppo.learner.BatchedAgentManager = partial(VectorAgent, envs_per_thread=args.envs_per_thread,
+                                                  action_table=action_table, random_spawn_steps=args.random_spawn_steps)
     rlgym_ppo.learner.ExperienceBuffer = gpu_buffer
-    VectorLearner(partial(BatchMonzaEnv, features=args.features), n_proc=args.threads, metrics_logger=TrainingMetrics(),
+    VectorLearner(partial(BatchMonzaEnv, features=features), n_proc=args.threads, metrics_logger=TrainingMetrics(),
                   log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18,
+                  checkpoints_save_folder="data/checkpoints/roarsim-discrete-ppo" if args.discrete_ppo else None,
                   policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,
                   policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3).learn()
 

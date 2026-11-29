@@ -53,10 +53,11 @@ class VectorLearner(Learner):
 
 
 class VectorAgent:
-    envs_per_thread = 8
-
-    def __init__(self, policy, min_inference_size=8, seed=123, standardize_obs=True, steps_per_obs_stats_increment=5):
+    def __init__(self, policy, min_inference_size=8, seed=123, standardize_obs=True, steps_per_obs_stats_increment=5,
+                 *, envs_per_thread=8, action_table=None, random_spawn_steps=None):
         self.policy, self.seed, self.standardize_obs = policy, seed, standardize_obs
+        self.envs_per_thread, self.action_table = envs_per_thread, action_table
+        self.random_spawn_steps = random_spawn_steps
         self.stats_stride = steps_per_obs_stats_increment + 2
         self.cumulative_timesteps, self.average_reward, self.obs_stats = 0, None, None
         self.envs, self.executor = [], None
@@ -83,7 +84,7 @@ class VectorAgent:
             self.obs_stats.increment(observations, count)
         self.episode_rewards = np.zeros(count)
         self.current = self.normalize(observations)
-        return obs_size, 2, 2
+        return (obs_size, 2, 2) if self.action_table is None else (obs_size, len(self.action_table), 0)
 
     def normalize(self, observations):
         if not self.standardize_obs:
@@ -102,15 +103,21 @@ class VectorAgent:
         steps = -(-n // count)
         states = np.empty((steps, *self.current.shape), np.float32)
         next_states = np.empty_like(states)
-        actions = np.empty((steps, count, 2), np.float32)
+        table = self.action_table
+        actions = np.empty((steps, count, 2), np.float32) if table is None else np.empty((steps, count), np.int64)
         log_probs, rewards, dones, truncations = (np.empty((steps, count), np.float32) for _ in range(4))
         completed_episodes = ended_episodes = speed_samples = 0
         speed_sum = completion_time_sum = 0.0
 
         def act(i, span, step):
             action, log_prob = self.policy.get_action(self.current[span])
-            states[step, span], actions[step, span], log_probs[step, span] = self.current[span], action.numpy(), log_prob.numpy()
-            return self.executor.submit(self.envs[i].step, slice(None), actions[step, span], training=True)
+            action = action.numpy()
+            states[step, span], actions[step, span], log_probs[step, span] = self.current[span], action, log_prob.numpy()
+            controls = action if table is None else table[action]
+            batch_end = self.cumulative_timesteps + step * count + span.stop
+            competition_spawn = self.random_spawn_steps is not None and batch_end >= self.random_spawn_steps
+            return self.executor.submit(self.envs[i].step, slice(None), controls, training=True,
+                                        competition_spawn=competition_spawn)
 
         def receive(span, future, step):
             nonlocal completed_episodes, ended_episodes, speed_sum, speed_samples, completion_time_sum

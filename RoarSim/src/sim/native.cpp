@@ -224,6 +224,16 @@ void roarsim_spawn_batch(void *value, size_t count, void *const *sims,
     writeState(sim, states + 21 * i);
   });
 }
+void roarsim_tire_state(size_t count, void *const *sims, float *out) {
+  std::unique_lock<std::shared_mutex> guard(lock);
+  for (size_t i = 0; i < count; ++i) {
+    const auto &wheels = static_cast<Handle *>(sims[i])->sim.wheelResults;
+    for (size_t wheel = 0; wheel < 4; ++wheel) {
+      out[8 * i + wheel] = wheels[wheel].lateralSlip;
+      out[8 * i + 4 + wheel] = std::max(0.0f, wheels[wheel].suspSpringForce) * 1e-5f;
+    }
+  }
+}
 void roarsim_rangefinders(void *value, size_t count, const double *poses,
                           const int64_t *segments, const double *edges, size_t points,
                           size_t window, size_t rays, double max_range, float *out) {

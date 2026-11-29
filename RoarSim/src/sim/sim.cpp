@@ -222,6 +222,8 @@ void Sim::reset(const PxTransform &pose, const float *captured) {
   actor->clearForce();
   actor->clearTorque();
   vehicle->setToRestState();
+  for (auto &wheel : wheelResults)
+    wheel = {};
   vehicle->mDriveDynData.setUseAutoGears(true);
   inputs = {};
   lastReverse = false;

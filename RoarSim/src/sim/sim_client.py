@@ -120,7 +120,7 @@ class SimBatch:
             self.close()
             raise
 
-    def arrays(self, indices, width, *values):
+    def select_handles(self, indices):
         import numpy as np
 
         if not self.handle:
@@ -129,10 +129,27 @@ class SimBatch:
         if (indices.ndim != 1 or indices.dtype.kind not in 'iu' or
                 np.any(indices < 0) or np.any(indices >= len(self.sims)) or len(np.unique(indices)) != len(indices)):
             raise ValueError('expected distinct simulator indices')
+        return self.handles[indices]
+
+    def tire_state(self, indices):
+        import numpy as np
+
+        handles = self.select_handles(indices)
+        function = self.library.roarsim_tire_state
+        function.argtypes = [ctypes.c_size_t, ctypes.c_void_p, ctypes.c_void_p]
+        function.restype = None
+        out = np.empty((len(handles), 8), dtype=np.float32)
+        function(len(handles), handles.ctypes.data, out.ctypes.data)
+        return out
+
+    def arrays(self, indices, width, *values):
+        import numpy as np
+
+        handles = self.select_handles(indices)
         inputs = tuple(np.ascontiguousarray(value, dtype=np.float32) for value in values)
         if any(value.shape != (len(indices), width) or not np.isfinite(value).all() for value in inputs):
             raise ValueError(f'expected {width} finite values per simulator')
-        return self.handles[indices], inputs, np.empty((len(indices), 21), dtype=np.float32)
+        return handles, inputs, np.empty((len(handles), 21), dtype=np.float32)
 
     def step_batch(self, indices, controls):
         handles, (controls,), states = self.arrays(indices, 5, controls)

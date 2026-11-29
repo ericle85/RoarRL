@@ -8,7 +8,7 @@ import numpy as np
 
 from monza_env.batch import BatchMonzaEnv, TrainingStep
 from monza_env.env import MonzaEnv
-from train import PPOEnv, main
+from train import PPO_ACTIONS, PPOEnv, main
 
 
 class FakeEnv:
@@ -53,22 +53,46 @@ class PPOEnvTests(unittest.TestCase):
             self.assertTrue(env.env.closed)
 
     def test_training_enables_wandb(self):
-        learner = Mock()
-        module = SimpleNamespace(Learner=learner, BatchedAgentManager=None, ExperienceBuffer=None)
-        agent, buffer, metrics = type("VectorAgent", (), {}), Mock(), Mock()
-        modules = {"rlgym_ppo": SimpleNamespace(learner=module), "rlgym_ppo.learner": module,
-                   "collector": SimpleNamespace(TrainingMetrics=metrics, VectorAgent=agent, VectorLearner=learner, gpu_buffer=buffer)}
-        with patch.dict(sys.modules, modules), patch.object(sys, "argv", ["train.py", "--processes", "3", "--envs-per-process", "4"]):
-            main()
-        self.assertIs(module.BatchedAgentManager, agent)
-        self.assertIs(module.ExperienceBuffer, buffer)
-        self.assertEqual(agent.envs_per_thread, 4)
-        learner.assert_called_once_with(ANY, n_proc=3, metrics_logger=metrics.return_value, log_to_wandb=True, wandb_project_name="roarsim",
-                                        timestep_limit=10**18, policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,
-                                        policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3)
-        build_env = learner.call_args.args[0]
-        self.assertEqual((build_env.func, build_env.keywords), (BatchMonzaEnv, {"features": "sophy"}))
-        learner.return_value.learn.assert_called_once_with()
+        for flags, table, checkpoints in (
+            ([], None, None),
+            (["--discrete-ppo", "--random-spawn-steps", "10000000"], PPO_ACTIONS, "data/checkpoints/roarsim-discrete-ppo"),
+        ):
+            with self.subTest(flags=flags):
+                learner = Mock()
+                module = SimpleNamespace(Learner=learner, BatchedAgentManager=None, ExperienceBuffer=None)
+                agent, buffer, metrics = Mock(), Mock(), Mock()
+                modules = {"rlgym_ppo": SimpleNamespace(learner=module), "rlgym_ppo.learner": module,
+                           "collector": SimpleNamespace(TrainingMetrics=metrics, VectorAgent=agent, VectorLearner=learner,
+                                                        gpu_buffer=buffer)}
+                argv = ["train.py", "--processes", "3", "--envs-per-process", "4", *flags]
+                with patch.dict(sys.modules, modules), patch.object(sys, "argv", argv):
+                    main()
+                manager = module.BatchedAgentManager
+                self.assertIs(manager.func, agent)
+                self.assertIs(module.ExperienceBuffer, buffer)
+                self.assertEqual(manager.keywords["envs_per_thread"], 4)
+                self.assertIs(manager.keywords["action_table"], table)
+                self.assertEqual(manager.keywords["random_spawn_steps"], 10_000_000 if flags else None)
+                learner.assert_called_once_with(ANY, n_proc=3, metrics_logger=metrics.return_value, log_to_wandb=True,
+                                                wandb_project_name="roarsim", timestep_limit=10**18,
+                                                checkpoints_save_folder=checkpoints,
+                                                policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,
+                                                policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3)
+                build_env = learner.call_args.args[0]
+                self.assertEqual((build_env.func, build_env.keywords), (BatchMonzaEnv, {"features": "sophy"}))
+                learner.return_value.learn.assert_called_once_with()
+
+    def test_sac_feature_preset(self):
+        for flags, features in (([], "sophy-tires"), (["--features", "sophy"], "sophy"),
+                                (["--features", "fuchs"], "fuchs")):
+            with self.subTest(flags=flags):
+                train = Mock()
+                with patch.dict(sys.modules, {"sac": SimpleNamespace(train=train)}), \
+                        patch.object(sys, "argv", ["train.py", "--sac", *flags]):
+                    main()
+                train.assert_called_once_with(ANY, 16, 16, features)
+                build_env = train.call_args.args[0]
+                self.assertEqual((build_env.func, build_env.keywords), (BatchMonzaEnv, {"features": features}))
 
     def test_action_repeat_and_reward(self):
         fake = FakeEnv()
@@ -190,6 +214,42 @@ class PPOEnvTests(unittest.TestCase):
         np.testing.assert_allclose(info.completion_times_seconds, [0.15])
         self.assertEqual(batch.steps[0], 0)
         self.assertEqual(batch.lap_distance[0], 0)
+
+    def test_categorical_rollout_sends_lookup_controls_and_preserves_action_log_probs(self):
+        try:
+            from collector import VectorAgent
+            from rlgym_ppo.ppo.discrete_policy import DiscreteFF
+            import torch
+        except ModuleNotFoundError as error:
+            if error.name not in {"torch", "rlgym_ppo"}:
+                raise
+            self.skipTest("training dependencies are not installed")
+
+        env = Mock()
+        obs = np.arange(3, dtype=np.float32).reshape(3, 1)
+        env.reset.return_value = obs
+        no_ends = np.zeros(3, dtype=bool)
+        env.step.return_value = (obs, np.ones(3), no_ends, no_ends,
+                                 TrainingStep(np.empty((0, 1)), no_ends, no_ends, 30, 3, np.empty(0)))
+        agent = VectorAgent(None, standardize_obs=False, envs_per_thread=3, action_table=PPO_ACTIONS, random_spawn_steps=9)
+        self.addCleanup(agent.cleanup)
+        obs_size, action_count, policy_type = agent.init_processes(1, lambda *_: env)
+        self.assertEqual((obs_size, action_count, policy_type), (1, 77, 0))
+        grid = PPO_ACTIONS.reshape(11, 7, 2)
+        np.testing.assert_allclose(grid[4:7, 3, 0], [-0.05, 0, 0.05])
+        np.testing.assert_array_equal(grid[5, :, 1], [-1, -0.5, -0.25, 0, 0.5, 0.75, 1])
+        agent.policy = DiscreteFF(obs_size, action_count, (4,), "cpu")
+        (states, actions, log_probs, *_), _, count, _ = agent.collect_timesteps(6)
+        self.assertEqual(actions.shape, (count,))
+        self.assertTrue(np.issubdtype(actions.dtype, np.integer))
+        sent = np.stack([call.args[1] for call in env.step.call_args_list], axis=1)
+        np.testing.assert_array_equal(sent.reshape(count, 2), PPO_ACTIONS[actions])
+        with torch.no_grad():
+            recomputed, _ = agent.policy.get_backprop_data(states, torch.as_tensor(actions[:, None]))
+        np.testing.assert_allclose(recomputed.numpy().ravel(), log_probs, atol=1e-6)
+        agent.collect_timesteps(6)
+        self.assertEqual([call.kwargs["competition_spawn"] for call in env.step.call_args_list],
+                         [False, False, True, True])
 
     def test_training_metrics_count_failures_and_mask_crash_bootstrap(self):
         try:

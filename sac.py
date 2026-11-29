@@ -127,6 +127,9 @@ def update(actor, critic, target, log_alpha, optimizers, batch):
     return torch.stack((critic_loss.detach(), actor_loss.detach(), -log_prob.mean().detach(), alpha))
 
 
+RANDOM_SPAWN_STEPS = 10_000_000
+
+
 def train(build_env, threads, envs_per_thread, features):
     import wandb
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -148,7 +151,8 @@ def train(build_env, threads, envs_per_thread, features):
     run = wandb.init(project="roarsim", name=f"qr-sac-{features}", config=dict(
         algorithm="qr-sac", features=features, quantiles=QUANTILES, n_step=N_STEP, gamma=GAMMA, tau=TAU, alpha=ALPHA, alpha_lr=ALPHA_LR, target_entropy=TARGET_ENTROPY, batch=BATCH,
         critic_width=CRITIC_WIDTH, policy_width=POLICY_WIDTH, depth=DEPTH, dropout=DROPOUT, critic_lr=CRITIC_LR, policy_lr=POLICY_LR,
-        critic_grad_norm=CRITIC_GRAD_NORM, training_start=TRAINING_START, capacity=CAPACITY * count, envs=count))
+        critic_grad_norm=CRITIC_GRAD_NORM, training_start=TRAINING_START, capacity=CAPACITY * count, envs=count,
+        random_spawn_steps=RANDOM_SPAWN_STEPS))
     executor = ThreadPoolExecutor(1)
     episode_rewards = np.zeros(count)
     totals = dict(completed=0, completion_time_sum=0.0, ended=0, speed_sum=0.0, speed_samples=0, reward_sum=0.0, braking=0, brake_sum=0.0, actions=0)
@@ -161,7 +165,10 @@ def train(build_env, threads, envs_per_thread, features):
             actor.eval()
             action = actor(normalize(torch.as_tensor(obs, device=device)))[0].cpu().numpy()
             actor.train()
-        future = executor.submit(env.step, slice(None), action, training=True)
+        competition_spawn = (step + 1) * count >= RANDOM_SPAWN_STEPS
+        if competition_spawn and step * count < RANDOM_SPAWN_STEPS:
+            print(f"Switching respawns to competition waypoint 0 at {(step + 1) * count:,} env steps", flush=True)
+        future = executor.submit(env.step, slice(None), action, training=True, competition_spawn=competition_spawn)
         if replay.size * count >= TRAINING_START:
             obs_batch, action_batch, returns, next_batch, bootstrap = replay.sample(BATCH, N_STEP, GAMMA)
             losses.append(update(actor, critic, target, log_alpha, optimizers,

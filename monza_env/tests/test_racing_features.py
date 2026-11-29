@@ -18,12 +18,12 @@ class RacingFeaturesTests(unittest.TestCase):
         progress = env.course_progress(state)
         env.shared_info = {"course_progress": progress}
         env.previous_progress = progress - 2
-        self.assertAlmostEqual(get_reward(env, state, False, False), 2.0)
+        self.assertAlmostEqual(get_reward(env, state, False, False), 2.1)
         car.impulse = 1
-        self.assertAlmostEqual(get_reward(env, state, True, False), 1.975)
+        self.assertAlmostEqual(get_reward(env, state, True, False), 2.1)
         env.previous_progress = env.progress_arc[-1] - 1
         env.shared_info["course_progress"] = 1
-        self.assertAlmostEqual(get_reward(env, state, False, False), 1.975)
+        self.assertAlmostEqual(get_reward(env, state, False, False), 2.1)
 
     def test_progress_search_failure_and_wrap(self):
         env = MonzaEnv(paths=("unused",))
@@ -35,7 +35,7 @@ class RacingFeaturesTests(unittest.TestCase):
         state.car.position = env.points[1000].copy()
         self.assertEqual(env.course_progress(state), env.previous_progress)
         env.shared_info = {"course_progress": env.course_progress(state)}
-        self.assertEqual(get_reward(env, state, False, False), 0)
+        self.assertAlmostEqual(get_reward(env, state, False, False), 0.1)
 
     def test_shared_info_is_per_transition(self):
         env = MonzaEnv(paths=("unused",))

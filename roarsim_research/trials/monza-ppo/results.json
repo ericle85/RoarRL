@@ -1,0 +1,1052 @@
+{
+  "checkpoint_steps": 161566720,
+  "policy_sha256": "746547a0f72f37b187301f6a9944d0d25d809c7fb626ff6dff865778d70d6ff7",
+  "training": {
+    "features": "sophy-tires",
+    "random_spawn_steps": 10000000,
+    "original_grid": [
+      9,
+      5
+    ],
+    "new_grid": [
+      11,
+      7
+    ]
+  },
+  "wine": {
+    "simulator": "0.9.12-dirty",
+    "runner_sha256": "a8607aac6ba2671f8822718133a42c63b48469200b93c0a4688e33490622b3fd",
+    "camera": false,
+    "control_tick_seconds": 0.05,
+    "physics_substep_seconds": 0.005,
+    "laps": 3,
+    "wall_seconds": 52.30440711975098,
+    "shadow_seconds": 315.65,
+    "shadow_major_collisions": 0,
+    "shadow_respawns": 0,
+    "mean_fill_finished": false,
+    "recorded_controls_finished": false
+  },
+  "roarsim_seconds": {
+    "argmax": null,
+    "steering_blend": 316.2,
+    "blend_original_bins": 317.65,
+    "blend_11_steering_bins": 316.6,
+    "blend_13_steering_bins": 316.85,
+    "blend_drive": 318.5,
+    "blend_both": 317.2,
+    "smooth_steering": null
+  },
+  "eleven_by_seven_100_run_evals": [
+    {
+      "checkpoint": 203714560,
+      "results": {
+        "0": {
+          "distance_m": 16851.584929264085,
+          "result": "finish",
+          "seconds": 335.8
+        },
+        "1": {
+          "distance_m": 16852.384236460864,
+          "result": "finish",
+          "seconds": 334.35
+        },
+        "2": {
+          "distance_m": 16852.310516991005,
+          "result": "finish",
+          "seconds": 334.2
+        },
+        "3": {
+          "distance_m": 16851.447427857926,
+          "result": "finish",
+          "seconds": 334.35
+        },
+        "4": {
+          "distance_m": 12177.320275409633,
+          "result": "crash",
+          "seconds": 244.65
+        },
+        "5": {
+          "distance_m": 16851.625759913353,
+          "result": "finish",
+          "seconds": 334.7
+        },
+        "6": {
+          "distance_m": 16852.150802536613,
+          "result": "finish",
+          "seconds": 335.7
+        },
+        "7": {
+          "distance_m": 16851.77705403802,
+          "result": "finish",
+          "seconds": 335.3
+        },
+        "8": {
+          "distance_m": 16851.842601992346,
+          "result": "finish",
+          "seconds": 334.45
+        },
+        "9": {
+          "distance_m": 16851.80247306708,
+          "result": "finish",
+          "seconds": 333.7
+        },
+        "10": {
+          "distance_m": 12753.373173178179,
+          "result": "crash",
+          "seconds": 258.3
+        },
+        "11": {
+          "distance_m": 13019.977590971743,
+          "result": "crash",
+          "seconds": 263.6
+        },
+        "12": {
+          "distance_m": 12763.027747486356,
+          "result": "crash",
+          "seconds": 258.6
+        },
+        "13": {
+          "distance_m": 16851.51633983587,
+          "result": "finish",
+          "seconds": 334.05
+        },
+        "14": {
+          "distance_m": 16851.92213749115,
+          "result": "finish",
+          "seconds": 336.3
+        },
+        "15": {
+          "distance_m": 16851.906809268276,
+          "result": "finish",
+          "seconds": 334.45
+        },
+        "16": {
+          "distance_m": 16851.16000442713,
+          "result": "finish",
+          "seconds": 335.7
+        },
+        "17": {
+          "distance_m": 16851.47225775189,
+          "result": "finish",
+          "seconds": 335.5
+        },
+        "18": {
+          "distance_m": 16851.481982079626,
+          "result": "finish",
+          "seconds": 335.3
+        },
+        "19": {
+          "distance_m": 16852.49645843666,
+          "result": "finish",
+          "seconds": 334.6
+        },
+        "20": {
+          "distance_m": 16851.34103848425,
+          "result": "finish",
+          "seconds": 334.7
+        },
+        "21": {
+          "distance_m": 16851.82166981661,
+          "result": "finish",
+          "seconds": 336.05
+        },
+        "22": {
+          "distance_m": 16851.299185550815,
+          "result": "finish",
+          "seconds": 334.9
+        },
+        "23": {
+          "distance_m": 16851.9008186597,
+          "result": "finish",
+          "seconds": 335.0
+        },
+        "24": {
+          "distance_m": 62.96033233505068,
+          "result": "crash",
+          "seconds": 6.75
+        },
+        "25": {
+          "distance_m": 16852.379095713008,
+          "result": "finish",
+          "seconds": 335.05
+        },
+        "26": {
+          "distance_m": 16851.4306198996,
+          "result": "finish",
+          "seconds": 334.3
+        },
+        "27": {
+          "distance_m": 16852.36087211055,
+          "result": "finish",
+          "seconds": 334.55
+        },
+        "28": {
+          "distance_m": 16851.376125581643,
+          "result": "finish",
+          "seconds": 334.35
+        },
+        "29": {
+          "distance_m": 16851.793485622227,
+          "result": "finish",
+          "seconds": 335.25
+        },
+        "30": {
+          "distance_m": 16852.37766201945,
+          "result": "finish",
+          "seconds": 335.6
+        },
+        "31": {
+          "distance_m": 16852.507000183523,
+          "result": "finish",
+          "seconds": 334.05
+        },
+        "32": {
+          "distance_m": 16852.0178508317,
+          "result": "finish",
+          "seconds": 334.75
+        },
+        "33": {
+          "distance_m": 16852.37807552857,
+          "result": "finish",
+          "seconds": 334.75
+        },
+        "34": {
+          "distance_m": 16852.03349426767,
+          "result": "finish",
+          "seconds": 334.55
+        },
+        "35": {
+          "distance_m": 16852.333456790526,
+          "result": "finish",
+          "seconds": 334.3
+        },
+        "36": {
+          "distance_m": 16851.641323616917,
+          "result": "finish",
+          "seconds": 333.75
+        },
+        "37": {
+          "distance_m": 16852.42925929049,
+          "result": "finish",
+          "seconds": 335.15
+        },
+        "38": {
+          "distance_m": 16852.277628114225,
+          "result": "finish",
+          "seconds": 335.4
+        },
+        "39": {
+          "distance_m": 16852.335286711652,
+          "result": "finish",
+          "seconds": 334.55
+        },
+        "40": {
+          "distance_m": 16851.229442138785,
+          "result": "finish",
+          "seconds": 333.35
+        },
+        "41": {
+          "distance_m": 16851.6484064935,
+          "result": "finish",
+          "seconds": 335.05
+        },
+        "42": {
+          "distance_m": 16851.536267214015,
+          "result": "finish",
+          "seconds": 334.45
+        },
+        "43": {
+          "distance_m": 16852.367580022117,
+          "result": "finish",
+          "seconds": 334.95
+        },
+        "44": {
+          "distance_m": 16852.166596733823,
+          "result": "finish",
+          "seconds": 334.15
+        },
+        "45": {
+          "distance_m": 16852.323447413186,
+          "result": "finish",
+          "seconds": 334.25
+        },
+        "46": {
+          "distance_m": 16851.900316987492,
+          "result": "finish",
+          "seconds": 335.35
+        },
+        "47": {
+          "distance_m": 16852.270399448764,
+          "result": "finish",
+          "seconds": 335.1
+        },
+        "48": {
+          "distance_m": 16852.228521814603,
+          "result": "finish",
+          "seconds": 334.6
+        },
+        "49": {
+          "distance_m": 16851.84697079214,
+          "result": "finish",
+          "seconds": 334.85
+        },
+        "50": {
+          "distance_m": 16852.207030097074,
+          "result": "finish",
+          "seconds": 334.85
+        },
+        "51": {
+          "distance_m": 16851.260926943505,
+          "result": "finish",
+          "seconds": 335.35
+        },
+        "52": {
+          "distance_m": 16851.286145744256,
+          "result": "finish",
+          "seconds": 334.05
+        },
+        "53": {
+          "distance_m": 16851.751368928653,
+          "result": "finish",
+          "seconds": 335.2
+        },
+        "54": {
+          "distance_m": 16852.052183088366,
+          "result": "finish",
+          "seconds": 335.05
+        },
+        "55": {
+          "distance_m": 16852.357855302937,
+          "result": "finish",
+          "seconds": 334.8
+        },
+        "56": {
+          "distance_m": 16851.592949779304,
+          "result": "finish",
+          "seconds": 333.8
+        },
+        "57": {
+          "distance_m": 16851.802856847917,
+          "result": "finish",
+          "seconds": 334.9
+        },
+        "58": {
+          "distance_m": 16851.36473343561,
+          "result": "finish",
+          "seconds": 334.2
+        },
+        "59": {
+          "distance_m": 11128.10523430608,
+          "result": "crash",
+          "seconds": 222.3
+        },
+        "60": {
+          "distance_m": 16851.941946766787,
+          "result": "finish",
+          "seconds": 335.1
+        },
+        "61": {
+          "distance_m": 16851.84179809074,
+          "result": "finish",
+          "seconds": 334.5
+        },
+        "62": {
+          "distance_m": 16852.098817328093,
+          "result": "finish",
+          "seconds": 334.7
+        },
+        "63": {
+          "distance_m": 16851.74872162472,
+          "result": "finish",
+          "seconds": 335.35
+        },
+        "64": {
+          "distance_m": 16852.42279014472,
+          "result": "finish",
+          "seconds": 334.3
+        },
+        "65": {
+          "distance_m": 16851.411244841947,
+          "result": "finish",
+          "seconds": 334.0
+        },
+        "66": {
+          "distance_m": 16851.985759887473,
+          "result": "finish",
+          "seconds": 334.5
+        },
+        "67": {
+          "distance_m": 16851.436836717337,
+          "result": "finish",
+          "seconds": 335.9
+        },
+        "68": {
+          "distance_m": 7409.137444399043,
+          "result": "crash",
+          "seconds": 155.55
+        },
+        "69": {
+          "distance_m": 16852.385208921216,
+          "result": "finish",
+          "seconds": 334.65
+        },
+        "70": {
+          "distance_m": 16851.685132617058,
+          "result": "finish",
+          "seconds": 335.05
+        },
+        "71": {
+          "distance_m": 16851.516263684953,
+          "result": "finish",
+          "seconds": 334.3
+        },
+        "72": {
+          "distance_m": 16851.254997812783,
+          "result": "finish",
+          "seconds": 335.25
+        },
+        "73": {
+          "distance_m": 16851.80342376691,
+          "result": "finish",
+          "seconds": 335.2
+        },
+        "74": {
+          "distance_m": 16852.468588126983,
+          "result": "finish",
+          "seconds": 336.15
+        },
+        "75": {
+          "distance_m": 16851.9633544627,
+          "result": "finish",
+          "seconds": 334.05
+        },
+        "76": {
+          "distance_m": 16851.357994749185,
+          "result": "finish",
+          "seconds": 335.7
+        },
+        "77": {
+          "distance_m": 16852.322511338207,
+          "result": "finish",
+          "seconds": 335.75
+        },
+        "78": {
+          "distance_m": 16851.260861005256,
+          "result": "finish",
+          "seconds": 335.2
+        },
+        "79": {
+          "distance_m": 16852.14083960926,
+          "result": "finish",
+          "seconds": 334.5
+        },
+        "80": {
+          "distance_m": 5514.336911095557,
+          "result": "crash",
+          "seconds": 112.35
+        },
+        "81": {
+          "distance_m": 16851.588225673913,
+          "result": "finish",
+          "seconds": 333.55
+        },
+        "82": {
+          "distance_m": 16852.47196747994,
+          "result": "finish",
+          "seconds": 334.35
+        },
+        "83": {
+          "distance_m": 16852.026995458153,
+          "result": "finish",
+          "seconds": 334.95
+        },
+        "84": {
+          "distance_m": 16851.633666602203,
+          "result": "finish",
+          "seconds": 333.2
+        },
+        "85": {
+          "distance_m": 16851.981879675437,
+          "result": "finish",
+          "seconds": 334.7
+        },
+        "86": {
+          "distance_m": 16851.274149501325,
+          "result": "finish",
+          "seconds": 335.1
+        },
+        "87": {
+          "distance_m": 16852.440025279506,
+          "result": "finish",
+          "seconds": 334.25
+        },
+        "88": {
+          "distance_m": 16851.156229069853,
+          "result": "finish",
+          "seconds": 333.75
+        },
+        "89": {
+          "distance_m": 3854.081486805548,
+          "result": "crash",
+          "seconds": 83.2
+        },
+        "90": {
+          "distance_m": 16851.94302698313,
+          "result": "finish",
+          "seconds": 334.6
+        },
+        "91": {
+          "distance_m": 16852.00123775329,
+          "result": "finish",
+          "seconds": 333.55
+        },
+        "92": {
+          "distance_m": 12265.827504512345,
+          "result": "crash",
+          "seconds": 247.15
+        },
+        "93": {
+          "distance_m": 16852.339379677334,
+          "result": "finish",
+          "seconds": 335.05
+        },
+        "94": {
+          "distance_m": 16852.113791452077,
+          "result": "finish",
+          "seconds": 334.0
+        },
+        "95": {
+          "distance_m": 16852.255395135187,
+          "result": "finish",
+          "seconds": 334.9
+        },
+        "96": {
+          "distance_m": 16852.434243553223,
+          "result": "finish",
+          "seconds": 334.55
+        },
+        "97": {
+          "distance_m": 16851.85807884926,
+          "result": "finish",
+          "seconds": 334.3
+        },
+        "98": {
+          "distance_m": 2988.220765491988,
+          "result": "crash",
+          "seconds": 68.45
+        },
+        "99": {
+          "distance_m": 16851.638873793654,
+          "result": "finish",
+          "seconds": 335.0
+        }
+      }
+    },
+    {
+      "checkpoint": 215756800,
+      "results": {
+        "0": {
+          "distance_m": 16851.56358140174,
+          "result": "finish",
+          "seconds": 353.85
+        },
+        "1": {
+          "distance_m": 6588.355226321688,
+          "result": "crash",
+          "seconds": 143.35
+        },
+        "2": {
+          "distance_m": 16851.68253508808,
+          "result": "finish",
+          "seconds": 353.75
+        },
+        "3": {
+          "distance_m": 14071.037496102175,
+          "result": "crash",
+          "seconds": 299.65
+        },
+        "4": {
+          "distance_m": 13520.795121118606,
+          "result": "crash",
+          "seconds": 289.0
+        },
+        "5": {
+          "distance_m": 9242.013985509533,
+          "result": "crash",
+          "seconds": 197.6
+        },
+        "6": {
+          "distance_m": 16746.352986119862,
+          "result": "crash",
+          "seconds": 349.45
+        },
+        "7": {
+          "distance_m": 3875.116180968294,
+          "result": "crash",
+          "seconds": 87.45
+        },
+        "8": {
+          "distance_m": 14405.60264975029,
+          "result": "crash",
+          "seconds": 307.35
+        },
+        "9": {
+          "distance_m": 9286.9853993481,
+          "result": "crash",
+          "seconds": 200.75
+        },
+        "10": {
+          "distance_m": 16851.821836558487,
+          "result": "finish",
+          "seconds": 354.05
+        },
+        "11": {
+          "distance_m": 16852.005484284888,
+          "result": "finish",
+          "seconds": 354.05
+        },
+        "12": {
+          "distance_m": 16851.32814319702,
+          "result": "finish",
+          "seconds": 353.85
+        },
+        "13": {
+          "distance_m": 9088.22513142335,
+          "result": "crash",
+          "seconds": 196.9
+        },
+        "14": {
+          "distance_m": 16852.04107685073,
+          "result": "finish",
+          "seconds": 353.35
+        },
+        "15": {
+          "distance_m": 16851.55154331229,
+          "result": "finish",
+          "seconds": 353.0
+        },
+        "16": {
+          "distance_m": 3449.2441172392214,
+          "result": "crash",
+          "seconds": 80.2
+        },
+        "17": {
+          "distance_m": 16851.972299676563,
+          "result": "finish",
+          "seconds": 353.65
+        },
+        "18": {
+          "distance_m": 16851.423531557248,
+          "result": "finish",
+          "seconds": 355.1
+        },
+        "19": {
+          "distance_m": 9193.539483851964,
+          "result": "crash",
+          "seconds": 198.3
+        },
+        "20": {
+          "distance_m": 16852.29682196054,
+          "result": "finish",
+          "seconds": 353.3
+        },
+        "21": {
+          "distance_m": 16851.93726382232,
+          "result": "finish",
+          "seconds": 353.95
+        },
+        "22": {
+          "distance_m": 16852.427767738583,
+          "result": "finish",
+          "seconds": 352.6
+        },
+        "23": {
+          "distance_m": 2988.065249999551,
+          "result": "crash",
+          "seconds": 71.2
+        },
+        "24": {
+          "distance_m": 2652.666547006298,
+          "result": "crash",
+          "seconds": 64.5
+        },
+        "25": {
+          "distance_m": 10475.215683001565,
+          "result": "crash",
+          "seconds": 223.65
+        },
+        "26": {
+          "distance_m": 7782.259521192778,
+          "result": "crash",
+          "seconds": 171.1
+        },
+        "27": {
+          "distance_m": 16852.421889843878,
+          "result": "finish",
+          "seconds": 356.3
+        },
+        "28": {
+          "distance_m": 16851.545410575156,
+          "result": "finish",
+          "seconds": 355.6
+        },
+        "29": {
+          "distance_m": 5130.800072659701,
+          "result": "crash",
+          "seconds": 111.7
+        },
+        "30": {
+          "distance_m": 16852.359229827016,
+          "result": "finish",
+          "seconds": 352.25
+        },
+        "31": {
+          "distance_m": 16852.25203208106,
+          "result": "finish",
+          "seconds": 356.55
+        },
+        "32": {
+          "distance_m": 16851.89183099142,
+          "result": "finish",
+          "seconds": 354.45
+        },
+        "33": {
+          "distance_m": 3105.667387543701,
+          "result": "crash",
+          "seconds": 73.3
+        },
+        "34": {
+          "distance_m": 8635.924532484478,
+          "result": "crash",
+          "seconds": 188.4
+        },
+        "35": {
+          "distance_m": 16852.107031746422,
+          "result": "finish",
+          "seconds": 353.25
+        },
+        "36": {
+          "distance_m": 4476.823544299523,
+          "result": "crash",
+          "seconds": 99.85
+        },
+        "37": {
+          "distance_m": 16851.51165070625,
+          "result": "finish",
+          "seconds": 355.4
+        },
+        "38": {
+          "distance_m": 16851.196989735537,
+          "result": "finish",
+          "seconds": 355.65
+        },
+        "39": {
+          "distance_m": 2595.585134813387,
+          "result": "crash",
+          "seconds": 63.3
+        },
+        "40": {
+          "distance_m": 16304.415501511347,
+          "result": "crash",
+          "seconds": 340.2
+        },
+        "41": {
+          "distance_m": 16851.15420623673,
+          "result": "finish",
+          "seconds": 355.05
+        },
+        "42": {
+          "distance_m": 16851.810863798124,
+          "result": "finish",
+          "seconds": 353.15
+        },
+        "43": {
+          "distance_m": 8663.403530294632,
+          "result": "crash",
+          "seconds": 188.2
+        },
+        "44": {
+          "distance_m": 10397.148847744393,
+          "result": "crash",
+          "seconds": 221.95
+        },
+        "45": {
+          "distance_m": 10140.45708556706,
+          "result": "crash",
+          "seconds": 216.3
+        },
+        "46": {
+          "distance_m": 4782.514150380025,
+          "result": "crash",
+          "seconds": 105.1
+        },
+        "47": {
+          "distance_m": 16851.276423321036,
+          "result": "finish",
+          "seconds": 352.45
+        },
+        "48": {
+          "distance_m": 8022.165118262572,
+          "result": "crash",
+          "seconds": 177.3
+        },
+        "49": {
+          "distance_m": 16851.352686045342,
+          "result": "finish",
+          "seconds": 352.8
+        },
+        "50": {
+          "distance_m": 10684.360120934167,
+          "result": "crash",
+          "seconds": 224.35
+        },
+        "51": {
+          "distance_m": 14903.961466364848,
+          "result": "crash",
+          "seconds": 315.4
+        },
+        "52": {
+          "distance_m": 16851.855400687404,
+          "result": "finish",
+          "seconds": 354.25
+        },
+        "53": {
+          "distance_m": 2232.1111636263536,
+          "result": "crash",
+          "seconds": 57.0
+        },
+        "54": {
+          "distance_m": 16851.19749274744,
+          "result": "finish",
+          "seconds": 352.9
+        },
+        "55": {
+          "distance_m": 3506.6362643979287,
+          "result": "crash",
+          "seconds": 81.6
+        },
+        "56": {
+          "distance_m": 2376.1984793359,
+          "result": "crash",
+          "seconds": 59.35
+        },
+        "57": {
+          "distance_m": 16304.406282745123,
+          "result": "crash",
+          "seconds": 341.4
+        },
+        "58": {
+          "distance_m": 16852.029663530342,
+          "result": "finish",
+          "seconds": 353.95
+        },
+        "59": {
+          "distance_m": 16852.354300569274,
+          "result": "finish",
+          "seconds": 354.4
+        },
+        "60": {
+          "distance_m": 16851.829959202263,
+          "result": "finish",
+          "seconds": 356.1
+        },
+        "61": {
+          "distance_m": 16851.16401480808,
+          "result": "finish",
+          "seconds": 355.45
+        },
+        "62": {
+          "distance_m": 5069.597005217721,
+          "result": "crash",
+          "seconds": 109.1
+        },
+        "63": {
+          "distance_m": 3068.2955802236183,
+          "result": "crash",
+          "seconds": 72.7
+        },
+        "64": {
+          "distance_m": 16852.22699538568,
+          "result": "finish",
+          "seconds": 353.75
+        },
+        "65": {
+          "distance_m": 2601.803149272037,
+          "result": "crash",
+          "seconds": 63.2
+        },
+        "66": {
+          "distance_m": 2654.8643738437027,
+          "result": "crash",
+          "seconds": 64.05
+        },
+        "67": {
+          "distance_m": 9277.136537349581,
+          "result": "crash",
+          "seconds": 200.3
+        },
+        "68": {
+          "distance_m": 16851.470038882275,
+          "result": "finish",
+          "seconds": 353.3
+        },
+        "69": {
+          "distance_m": 8250.493486393085,
+          "result": "crash",
+          "seconds": 180.5
+        },
+        "70": {
+          "distance_m": 9248.221897889984,
+          "result": "crash",
+          "seconds": 199.9
+        },
+        "71": {
+          "distance_m": 16851.476635168197,
+          "result": "finish",
+          "seconds": 352.8
+        },
+        "72": {
+          "distance_m": 16851.347847109464,
+          "result": "finish",
+          "seconds": 353.6
+        },
+        "73": {
+          "distance_m": 16851.410701905937,
+          "result": "finish",
+          "seconds": 355.6
+        },
+        "74": {
+          "distance_m": 14944.331029803128,
+          "result": "crash",
+          "seconds": 316.4
+        },
+        "75": {
+          "distance_m": 16852.161377661236,
+          "result": "finish",
+          "seconds": 353.25
+        },
+        "76": {
+          "distance_m": 985.7529678194642,
+          "result": "crash",
+          "seconds": 27.65
+        },
+        "77": {
+          "distance_m": 11092.822197413432,
+          "result": "crash",
+          "seconds": 232.15
+        },
+        "78": {
+          "distance_m": 3177.9536538956763,
+          "result": "crash",
+          "seconds": 74.3
+        },
+        "79": {
+          "distance_m": 110.27509872275232,
+          "result": "crash",
+          "seconds": 8.7
+        },
+        "80": {
+          "distance_m": 16852.31218710153,
+          "result": "finish",
+          "seconds": 352.4
+        },
+        "81": {
+          "distance_m": 5008.84401960669,
+          "result": "crash",
+          "seconds": 108.55
+        },
+        "82": {
+          "distance_m": 2681.1625437959883,
+          "result": "crash",
+          "seconds": 64.65
+        },
+        "83": {
+          "distance_m": 16852.194913922925,
+          "result": "finish",
+          "seconds": 353.8
+        },
+        "84": {
+          "distance_m": 16851.80880393309,
+          "result": "finish",
+          "seconds": 355.3
+        },
+        "85": {
+          "distance_m": 16852.052148467777,
+          "result": "finish",
+          "seconds": 352.65
+        },
+        "86": {
+          "distance_m": 16851.36678880785,
+          "result": "finish",
+          "seconds": 350.8
+        },
+        "87": {
+          "distance_m": 16851.28974345096,
+          "result": "finish",
+          "seconds": 353.1
+        },
+        "88": {
+          "distance_m": 16852.189625484112,
+          "result": "finish",
+          "seconds": 353.55
+        },
+        "89": {
+          "distance_m": 8278.478049171204,
+          "result": "crash",
+          "seconds": 182.25
+        },
+        "90": {
+          "distance_m": 16851.207303953528,
+          "result": "finish",
+          "seconds": 354.35
+        },
+        "91": {
+          "distance_m": 14855.186834992648,
+          "result": "crash",
+          "seconds": 314.05
+        },
+        "92": {
+          "distance_m": 16851.532577315586,
+          "result": "finish",
+          "seconds": 353.4
+        },
+        "93": {
+          "distance_m": 16852.3347902811,
+          "result": "finish",
+          "seconds": 353.95
+        },
+        "94": {
+          "distance_m": 2543.9860487031524,
+          "result": "crash",
+          "seconds": 61.95
+        },
+        "95": {
+          "distance_m": 16852.018452229804,
+          "result": "finish",
+          "seconds": 354.55
+        },
+        "96": {
+          "distance_m": 16852.370369240365,
+          "result": "finish",
+          "seconds": 355.05
+        },
+        "97": {
+          "distance_m": 16852.194151049793,
+          "result": "finish",
+          "seconds": 354.85
+        },
+        "98": {
+          "distance_m": 3246.349773612638,
+          "result": "crash",
+          "seconds": 76.8
+        },
+        "99": {
+          "distance_m": 9012.770400103298,
+          "result": "crash",
+          "seconds": 196.0
+        }
+      }
+    }
+  ]
+}

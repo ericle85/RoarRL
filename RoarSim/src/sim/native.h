@@ -22,6 +22,7 @@ void roarsim_step_batch(void* batch, size_t count, void* const* sims,
 void roarsim_spawn_batch(void* batch, size_t count, void* const* sims,
                          const float* locations, const float* rotations,
                          const float* velocities, size_t settle_steps, float* states);
+void roarsim_tire_state(size_t count, void* const* sims, float* out);
 void roarsim_rangefinders(void* batch, size_t count, const double* poses,
                           const int64_t* segments, const double* edges, size_t points,
                           size_t window, size_t rays, double max_range, float* out);

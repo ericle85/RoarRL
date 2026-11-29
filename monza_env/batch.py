@@ -6,6 +6,7 @@ from numba import njit
 from RoarSim import SimBatch
 
 from .env import MonzaEnv
+from .reward_function import SPEED_REWARD_SCALE
 
 
 class TrainingStep(NamedTuple):
@@ -79,9 +80,11 @@ class BatchMonzaEnv:
         self.features = features
         self.observation_space = env.observation_space
         if features != "sophy":
-            from gym.spaces import Box
+            from gymnasium.spaces import Box
 
-            self.observation_space = Box(-np.inf, np.inf, (3 + 3 + 1 + RAYS + 1 + 1 + CURVATURE_SAMPLES,), np.float32)
+            width = (env.observation_space.shape[0] + 8 if features == "sophy-tires"
+                     else 3 + 3 + 1 + RAYS + 1 + 1 + CURVATURE_SAMPLES)
+            self.observation_space = Box(-np.inf, np.inf, (width,), np.float32)
         self.edges = np.ascontiguousarray(env.course_points[:, [0, 2], :2].transpose(1, 0, 2), dtype=np.float64)
         self.curvature = centerline_curvature(env.points[:, :2].astype(np.float64))
         self.curvature_times = CURVATURE_INTERVAL * np.arange(1, CURVATURE_SAMPLES + 1)
@@ -109,6 +112,8 @@ class BatchMonzaEnv:
                                 env.progress_arc, env.segment_lengths)
 
     def observe(self, *features):
+        if self.features == "sophy-tires":
+            return np.column_stack((self.observe_sophy(*features[:-1]), features[-1]))
         return self.observe_sophy(*features) if self.features == "sophy" else self.observe_fuchs(*features)
 
     def observe_fuchs(self, position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls):
@@ -157,13 +162,14 @@ class BatchMonzaEnv:
         impulse = np.linalg.norm(states[:, 9:12].astype(np.float64), axis=1)
         return position, yaw, velocity, angular, speed, impulse
 
-    def reset(self, indices=None):
+    def reset(self, indices=None, *, competition_spawn=False):
         env = self.env
         indices = self.indices if indices is None else indices
-        waypoints = np.fromiter((self.rngs[i].integers(len(env.points)) for i in indices), dtype=np.intp, count=len(indices))
+        waypoints = (np.zeros(len(indices), dtype=np.intp) if competition_spawn else
+                     np.fromiter((self.rngs[i].integers(len(env.points)) for i in indices), dtype=np.intp, count=len(indices)))
         locations = env.points[waypoints].astype(np.float64)
         locations[:, 1] *= -1
-        locations[:, 2] += env.spawn_height
+        locations[:, 2] += 1.0 if competition_spawn else env.spawn_height
         roll, pitch, yaw = env.rotations[waypoints].astype(np.float64).T
         rotations = np.rad2deg(np.column_stack((-pitch, -yaw, roll)))
         velocities = env.start_speed * np.column_stack((np.cos(yaw), -np.sin(yaw), np.zeros(len(indices))))
@@ -173,8 +179,12 @@ class BatchMonzaEnv:
         self.steps[indices] = self.stuck[indices] = 0
         self.lap_distance[indices] = 0
         self.segments[indices], self.progress[indices], self.velocity[indices] = segment, progress, velocity
-        return self.observe(position, yaw, velocity, angular, speed, impulse > 0, velocity, progress,
-                            np.zeros((len(indices), 3)))
+        features = (position, yaw, velocity, angular, speed, impulse > 0, velocity, progress,
+                    np.zeros((len(indices), 3)))
+        return self.observe(*self.with_tires(indices, features))
+
+    def with_tires(self, indices, features):
+        return (*features, self.sim.tire_state(indices)) if self.features == "sophy-tires" else features
 
     def advance(self, indices, controls):
         env = self.env
@@ -188,7 +198,7 @@ class BatchMonzaEnv:
         length = env.progress_arc[-1]
         delta = (progress - previous_progress + length / 2) % length - length / 2
         self.lap_distance[indices] += delta
-        reward = delta - 2.5e-4 * speed**2 * hit
+        reward = delta + SPEED_REWARD_SCALE * speed
         self.steps[indices] += 1
         stuck = np.where(speed < env.stuck_speed, self.stuck[indices] + 1, 0)
         self.stuck[indices] = stuck
@@ -198,9 +208,10 @@ class BatchMonzaEnv:
         truncated = crashed | completed | ((self.steps[indices] >= env.max_steps) & ~done)
         self.segments[indices] = np.where(valid, segment, self.segments[indices])
         self.progress[indices], self.velocity[indices] = progress, velocity
-        return reward, done, truncated, crashed, completed, (position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls)
+        features = (position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls)
+        return reward, done, truncated, crashed, completed, self.with_tires(indices, features)
 
-    def step(self, span, actions, *, training=False):
+    def step(self, span, actions, *, training=False, competition_spawn=False):
         indices = self.indices[span]
         steer, drive = np.clip(actions, -1, 1).T
         controls = np.zeros((len(indices), 5), dtype=np.float32)
@@ -233,7 +244,7 @@ class BatchMonzaEnv:
             info = TrainingStep(observations[truncated & ~crashed], crashed, completed, speed_sum, speed_samples,
                                 self.steps[indices[completed]] * FRAME_SECONDS)
         if ended.any():
-            observations[ended] = self.reset(indices[ended])
+            observations[ended] = self.reset(indices[ended], competition_spawn=competition_spawn)
         if training:
             return observations, reward, done, truncated, info
         return observations, reward, done, truncated
