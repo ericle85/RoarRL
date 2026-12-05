@@ -7,6 +7,8 @@ from rlgym_ppo.learner import Learner
 from rlgym_ppo.ppo import ExperienceBuffer
 from rlgym_ppo.util import WelfordRunningStat, torch_functions
 
+from monza_env.action_parser import SteeringBlend
+
 
 def gpu_buffer(max_size, seed, device):
     return ExperienceBuffer(max_size, seed=seed, device="cuda:0" if torch.cuda.is_available() else device)
@@ -24,6 +26,13 @@ class TrainingMetrics:
 
 
 class VectorLearner(Learner):
+    after_checkpoint = None
+
+    def save(self, cumulative_timesteps):
+        super().save(cumulative_timesteps)
+        if self.after_checkpoint is not None:
+            self.after_checkpoint(self, cumulative_timesteps)
+
     @torch.no_grad()
     def add_new_experience(self, experience):
         states, actions, log_probs, rewards, next_states, dones, truncations = experience
@@ -54,9 +63,12 @@ class VectorLearner(Learner):
 
 class VectorAgent:
     def __init__(self, policy, min_inference_size=8, seed=123, standardize_obs=True, steps_per_obs_stats_increment=5,
-                 *, envs_per_thread=8, action_table=None, random_spawn_steps=None):
+                 *, envs_per_thread=8, action_table=None, random_spawn_steps=None, steering_blend=False):
         self.policy, self.seed, self.standardize_obs = policy, seed, standardize_obs
         self.envs_per_thread, self.action_table = envs_per_thread, action_table
+        if steering_blend and action_table is None:
+            raise ValueError("Steering blend requires a discrete action table")
+        self.steering_blend = SteeringBlend(action_table) if steering_blend else None
         self.random_spawn_steps = random_spawn_steps
         self.stats_stride = steps_per_obs_stats_increment + 2
         self.cumulative_timesteps, self.average_reward, self.obs_stats = 0, None, None
@@ -73,7 +85,9 @@ class VectorAgent:
                 self.envs.append(build_env_fn(size, threads, self.seed + count))
                 self.groups.append(slice(count, count + size))
                 count += size
-            observations = np.concatenate([env.reset() for env in self.envs])
+            observations = np.concatenate([
+                env.reset(competition_spawn=self.random_spawn_steps is None) for env in self.envs
+            ])
             self.executor = ThreadPoolExecutor(max_workers=len(workers))
         except BaseException:
             self.cleanup()
@@ -108,19 +122,30 @@ class VectorAgent:
         log_probs, rewards, dones, truncations = (np.empty((steps, count), np.float32) for _ in range(4))
         completed_episodes = ended_episodes = speed_samples = 0
         speed_sum = completion_time_sum = 0.0
+        best_completion_time = np.inf
 
         def act(i, span, step):
-            action, log_prob = self.policy.get_action(self.current[span])
-            action = action.numpy()
-            states[step, span], actions[step, span], log_probs[step, span] = self.current[span], action, log_prob.numpy()
-            controls = action if table is None else table[action]
+            observations = self.current[span]
+            if self.steering_blend is None:
+                action, log_prob = self.policy.get_action(observations)
+                action, log_prob = action.numpy(), log_prob.numpy()
+                controls = action if table is None else table[action]
+            else:
+                probabilities = self.policy.get_output(observations)
+                sampling_weights = probabilities.clamp(min=1e-11, max=1)
+                sampled = torch.multinomial(sampling_weights, 1, True)
+                log_prob = sampling_weights.gather(-1, sampled).log().flatten().cpu().numpy()
+                action = sampled.flatten().cpu().numpy()
+                controls = self.steering_blend(probabilities.cpu().numpy(), action)
+            states[step, span], actions[step, span], log_probs[step, span] = observations, action, log_prob
             batch_end = self.cumulative_timesteps + step * count + span.stop
-            competition_spawn = self.random_spawn_steps is not None and batch_end >= self.random_spawn_steps
+            competition_spawn = self.random_spawn_steps is None or batch_end >= self.random_spawn_steps
             return self.executor.submit(self.envs[i].step, slice(None), controls, training=True,
                                         competition_spawn=competition_spawn)
 
         def receive(span, future, step):
             nonlocal completed_episodes, ended_episodes, speed_sum, speed_samples, completion_time_sum
+            nonlocal best_completion_time
             observations, reward, done, truncated, info = future.result()
             if self.standardize_obs:
                 sample = observations[(step - span.start) % self.stats_stride::self.stats_stride]
@@ -133,6 +158,7 @@ class VectorAgent:
             ended = done | truncated
             completed_episodes += int(info.completed.sum())
             completion_time_sum += float(info.completion_times_seconds.sum())
+            best_completion_time = min(best_completion_time, info.completion_times_seconds.min(initial=np.inf))
             ended_episodes += int(ended.sum())
             speed_sum += info.speed_sum
             speed_samples += info.speed_samples
@@ -154,6 +180,7 @@ class VectorAgent:
             metrics["stats/completion_rate"] = completed_episodes / ended_episodes
         if completed_episodes:
             metrics["stats/average_three_lap_time_seconds"] = completion_time_sum / completed_episodes
+            metrics["stats/rollout_best_three_lap_time_seconds"] = float(best_completion_time)
         return experience, metrics, steps * count, time.perf_counter() - start
 
     def cleanup(self):

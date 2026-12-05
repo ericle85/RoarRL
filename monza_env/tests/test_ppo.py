@@ -6,7 +6,7 @@ from unittest.mock import ANY, Mock, patch
 import gym
 import numpy as np
 
-from monza_env.batch import BatchMonzaEnv, TrainingStep
+from monza_env.batch import PRESTART_FRAMES, BatchMonzaEnv, TrainingStep
 from monza_env.env import MonzaEnv
 from train import PPO_ACTIONS, PPOEnv, main
 
@@ -36,6 +36,28 @@ class FakeEnv:
 
 
 class PPOEnvTests(unittest.TestCase):
+    def test_ppo_launch_only_at_competition_spawns(self):
+        env = BatchMonzaEnv(2, 1, 123, race_launch=True)
+        self.addCleanup(env.close)
+        calls = []
+        step = env.sim.step_batch
+
+        def record(indices, controls):
+            calls.append((indices.copy(), controls.copy()))
+            return step(indices, controls)
+
+        with patch.object(env.sim, "step_batch", side_effect=record):
+            env.reset(competition_spawn=False)
+            self.assertEqual(calls, [])
+            for _ in range(2):
+                calls.clear()
+                obs = env.reset(np.array([1]), competition_spawn=True)
+                self.assertTrue(np.isfinite(obs).all())
+                np.testing.assert_array_equal(env.steps, [0, 2])
+                commands = [[0, 1, 1, 0, 0]] * PRESTART_FRAMES + [[0, 1, 1, 1, 0], [0, 1, 0, 0, 0]]
+                np.testing.assert_array_equal([control[0] for _, control in calls], commands)
+                np.testing.assert_array_equal([indices for indices, _ in calls], [[1]] * len(commands))
+
     def test_adapter(self):
         with patch('train.MonzaEnv', FakeEnv):
             env = PPOEnv()
@@ -55,7 +77,8 @@ class PPOEnvTests(unittest.TestCase):
     def test_training_enables_wandb(self):
         for flags, table, checkpoints in (
             ([], None, None),
-            (["--discrete-ppo", "--random-spawn-steps", "10000000"], PPO_ACTIONS, "data/checkpoints/roarsim-discrete-ppo"),
+            (["--discrete-ppo", "--steering-blend", "--random-spawn-steps", "10000000"],
+             PPO_ACTIONS, "data/checkpoints/roarsim-discrete-ppo"),
         ):
             with self.subTest(flags=flags):
                 learner = Mock()
@@ -72,6 +95,7 @@ class PPOEnvTests(unittest.TestCase):
                 self.assertIs(module.ExperienceBuffer, buffer)
                 self.assertEqual(manager.keywords["envs_per_thread"], 4)
                 self.assertIs(manager.keywords["action_table"], table)
+                self.assertEqual(manager.keywords["steering_blend"], bool(flags))
                 self.assertEqual(manager.keywords["random_spawn_steps"], 10_000_000 if flags else None)
                 learner.assert_called_once_with(ANY, n_proc=3, metrics_logger=metrics.return_value, log_to_wandb=True,
                                                 wandb_project_name="roarsim", timestep_limit=10**18,
@@ -79,7 +103,10 @@ class PPOEnvTests(unittest.TestCase):
                                                 policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,
                                                 policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3)
                 build_env = learner.call_args.args[0]
-                self.assertEqual((build_env.func, build_env.keywords), (BatchMonzaEnv, {"features": "sophy"}))
+                self.assertEqual((build_env.func, build_env.keywords),
+                                 (BatchMonzaEnv, {"features": "sophy", "race_launch": True}))
+                if flags:
+                    self.assertEqual(learner.return_value.after_checkpoint.interval, 5_000_000)
                 learner.return_value.learn.assert_called_once_with()
 
     def test_sac_feature_preset(self):
@@ -234,6 +261,7 @@ class PPOEnvTests(unittest.TestCase):
         agent = VectorAgent(None, standardize_obs=False, envs_per_thread=3, action_table=PPO_ACTIONS, random_spawn_steps=9)
         self.addCleanup(agent.cleanup)
         obs_size, action_count, policy_type = agent.init_processes(1, lambda *_: env)
+        env.reset.assert_called_once_with(competition_spawn=False)
         self.assertEqual((obs_size, action_count, policy_type), (1, 77, 0))
         grid = PPO_ACTIONS.reshape(11, 7, 2)
         np.testing.assert_allclose(grid[4:7, 3, 0], [-0.05, 0, 0.05])
@@ -251,6 +279,33 @@ class PPOEnvTests(unittest.TestCase):
         self.assertEqual([call.kwargs["competition_spawn"] for call in env.step.call_args_list],
                          [False, False, True, True])
 
+    def test_categorical_blend_changes_only_steering_controls(self):
+        try:
+            from collector import VectorAgent
+            import torch
+        except ModuleNotFoundError as error:
+            if error.name not in {"torch", "rlgym_ppo"}:
+                raise
+            self.skipTest("training dependencies are not installed")
+
+        table = np.array([[0, 1], [0.25, 1], [0.5, 1], [-0.25, 0]], dtype=np.float32)
+        probabilities = torch.tensor([[0.2, 0.4, 0.3, 0.1], [0.1, 0.4, 0.2, 0.3]])
+        policy = SimpleNamespace(get_output=lambda _: probabilities)
+        env = Mock()
+        obs = np.zeros((2, 1), dtype=np.float32)
+        no_ends = np.zeros(2, dtype=bool)
+        env.reset.return_value = obs
+        env.step.return_value = (obs, np.ones(2), no_ends, no_ends,
+                                 TrainingStep(np.empty((0, 1)), no_ends, no_ends, 20, 2, np.empty(0)))
+        agent = VectorAgent(policy, standardize_obs=False, envs_per_thread=2, action_table=table, steering_blend=True)
+        self.addCleanup(agent.cleanup)
+        agent.init_processes(1, lambda *_: env)
+        with patch.object(torch, "multinomial", return_value=torch.tensor([[0], [2]])):
+            (_, actions, log_probs, *_), _, _, _ = agent.collect_timesteps(2)
+        np.testing.assert_array_equal(actions, [0, 2])
+        np.testing.assert_allclose(log_probs, np.log([0.2, 0.2]))
+        np.testing.assert_allclose(env.step.call_args.args[1], [[0.25 * 0.4 / 0.6, 1], [0.2 / 0.6, 1]])
+
     def test_training_metrics_count_failures_and_mask_crash_bootstrap(self):
         try:
             from collector import TrainingMetrics, VectorAgent
@@ -266,20 +321,24 @@ class PPOEnvTests(unittest.TestCase):
         env.step.side_effect = [
             (env.reset.return_value, np.zeros(3), np.array([True, False, False]), np.array([False, True, True]),
              TrainingStep(np.array([[42]], dtype=np.float32), np.array([False, True, False]), np.array([False, False, True]), 30, 3, np.array([395.0]))),
-            (env.reset.return_value, np.zeros(3), no_ends, no_ends, TrainingStep(np.empty((0, 1)), no_ends, no_ends, 150, 6, np.empty(0))),
+            (env.reset.return_value, np.zeros(3), no_ends, np.array([True, False, False]),
+             TrainingStep(np.array([[21]], dtype=np.float32), no_ends, np.array([True, False, False]), 150, 6, np.array([390.0]))),
         ]
         policy = SimpleNamespace(get_action=lambda obs: (torch.zeros((len(obs), 2)), torch.zeros(len(obs))))
         agent = VectorAgent(policy, standardize_obs=False)
         agent.envs_per_thread = 3
         agent.init_processes(1, lambda *_: env)
+        env.reset.assert_called_once_with(competition_spawn=True)
         self.addCleanup(agent.cleanup)
         experience, metrics, _, _ = agent.collect_timesteps(6)
         _, _, _, _, next_states, dones, truncated = experience
         np.testing.assert_array_equal(dones[::2], [1, 1, 0])
         np.testing.assert_array_equal(truncated[::2], [0, 1, 1])
         np.testing.assert_array_equal(next_states[::2, 0], [0, 0, 42])
-        self.assertEqual(metrics, {"stats/average_speed_kmh": 72, "stats/completion_rate": 1 / 3,
-                                   "stats/average_three_lap_time_seconds": 395})
+        self.assertTrue(all(call.kwargs["competition_spawn"] for call in env.step.call_args_list))
+        self.assertEqual(metrics, {"stats/average_speed_kmh": 72, "stats/completion_rate": 1 / 2,
+                                   "stats/average_three_lap_time_seconds": 392.5,
+                                   "stats/rollout_best_three_lap_time_seconds": 390})
         wandb_run = Mock()
         TrainingMetrics.report_metrics(metrics, wandb_run, 6)
         wandb_run.log.assert_called_once_with(metrics, commit=False)

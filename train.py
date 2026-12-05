@@ -59,6 +59,9 @@ def main():
     policy.add_argument('--sac', action='store_true')
     policy.add_argument('--discrete-ppo', action='store_true', help='Use a categorical steering and drive lookup table')
     parser.add_argument('--random-spawn-steps', type=int, help='PPO steps before respawns switch to the starting line')
+    parser.add_argument('--steering-blend', action='store_true', help='Blend steering around the sampled discrete PPO action')
+    parser.add_argument('--eval-every-steps', type=int, default=5_000_000,
+                        help='Discrete PPO steps between three-lap evaluations at checkpoints (0 disables)')
     parser.add_argument('--features', choices=('sophy', 'sophy-tires', 'fuchs'),
                         help='Observation preset (default: sophy-tires for SAC, sophy for PPO)')
     args = parser.parse_args()
@@ -66,6 +69,10 @@ def main():
         parser.error('--threads and --envs-per-thread must be positive')
     if args.random_spawn_steps is not None and (args.sac or args.random_spawn_steps < 1):
         parser.error('--random-spawn-steps must be positive and is only supported with PPO')
+    if args.steering_blend and not args.discrete_ppo:
+        parser.error('--steering-blend requires --discrete-ppo')
+    if args.eval_every_steps < 0:
+        parser.error('--eval-every-steps must be nonnegative')
     features = args.features or ('sophy-tires' if args.sac else 'sophy')
     if args.sac:
         from sac import train
@@ -74,13 +81,19 @@ def main():
     from collector import TrainingMetrics, VectorAgent, VectorLearner, gpu_buffer
     action_table = PPO_ACTIONS if args.discrete_ppo else None
     rlgym_ppo.learner.BatchedAgentManager = partial(VectorAgent, envs_per_thread=args.envs_per_thread,
-                                                  action_table=action_table, random_spawn_steps=args.random_spawn_steps)
+                                                  action_table=action_table, random_spawn_steps=args.random_spawn_steps,
+                                                  steering_blend=args.steering_blend)
     rlgym_ppo.learner.ExperienceBuffer = gpu_buffer
-    VectorLearner(partial(BatchMonzaEnv, features=features), n_proc=args.threads, metrics_logger=TrainingMetrics(),
+    learner = VectorLearner(partial(BatchMonzaEnv, features=features, race_launch=True), n_proc=args.threads, metrics_logger=TrainingMetrics(),
                   log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18,
                   checkpoints_save_folder="data/checkpoints/roarsim-discrete-ppo" if args.discrete_ppo else None,
                   policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,
-                  policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3).learn()
+                  policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3)
+    if args.discrete_ppo and args.eval_every_steps:
+        from ppo_eval_schedule import ThreeLapEvaluation
+        learner.after_checkpoint = ThreeLapEvaluation(args.eval_every_steps, action_table, features)
+        learner.after_checkpoint.define_metrics(learner.wandb_run)
+    learner.learn()
 
 
 if __name__ == '__main__':

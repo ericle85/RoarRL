@@ -60,6 +60,7 @@ def course_ahead(position, speed, progress, distance_scale, progress_arc, segmen
 
 RAYS = 13
 FRAME_SECONDS = 0.05
+PRESTART_FRAMES = 20
 RAY_RANGE = 200.0
 RAY_WINDOW = 256
 CURVATURE_SAMPLES = 10
@@ -75,9 +76,10 @@ def centerline_curvature(points):
 
 
 class BatchMonzaEnv:
-    def __init__(self, count, workers, seed, *, env=None, features="sophy", simulator=SimBatch):
+    def __init__(self, count, workers, seed, *, env=None, features="sophy", simulator=SimBatch, race_launch=False):
         self.env = env = MonzaEnv(random_start=True) if env is None else env
         self.features = features
+        self.race_launch = race_launch
         self.observation_space = env.observation_space
         if features != "sophy":
             from gymnasium.spaces import Box
@@ -174,11 +176,21 @@ class BatchMonzaEnv:
         rotations = np.rad2deg(np.column_stack((-pitch, -yaw, roll)))
         velocities = env.start_speed * np.column_stack((np.cos(yaw), -np.sin(yaw), np.zeros(len(indices))))
         states = self.sim.spawn(indices, locations, rotations, velocities, env.settle_steps)
+        launch = competition_spawn and self.race_launch
+        if launch:
+            controls = np.tile(np.array([0, 1, 1, 0, 0], dtype=np.float32), (len(indices), 1))
+            for _ in range(PRESTART_FRAMES):
+                states = self.sim.step_batch(indices, controls)
         position, yaw, velocity, angular, speed, impulse = self.read(states)
         _, segment, progress, _ = self.project(position, self.track_segments)
         self.steps[indices] = self.stuck[indices] = 0
         self.lap_distance[indices] = 0
         self.segments[indices], self.progress[indices], self.velocity[indices] = segment, progress, velocity
+        if launch:
+            controls[:, 3] = 1
+            self.advance(indices, controls)
+            controls[:, 2:4] = 0
+            return self.observe(*self.advance(indices, controls)[-1])
         features = (position, yaw, velocity, angular, speed, impulse > 0, velocity, progress,
                     np.zeros((len(indices), 3)))
         return self.observe(*self.with_tires(indices, features))

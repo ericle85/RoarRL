@@ -3,6 +3,6 @@ RUN python3 -m pip install --no-cache-dir --index-url https://download.pytorch.o
     && python3 -m pip install --no-cache-dir 'wandb==0.23.1' 'gym==0.26.2' \
         'git+https://github.com/AechPro/rlgym-ppo@4ffd2e924198bf4b2d59f4bf280b29919d7c07ea'
 ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-COPY train.py collector.py sac.py /work/
+COPY train.py collector.py ppo_eval.py ppo_eval_schedule.py sac.py /work/
 WORKDIR /out
 ENTRYPOINT ["python3", "-u", "/work/train.py"]
