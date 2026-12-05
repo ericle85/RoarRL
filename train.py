@@ -7,7 +7,7 @@ import numpy as np
 
 from monza_env import MonzaEnv
 from monza_env.action_parser import parse_action
-from monza_env.batch import BatchMonzaEnv
+from monza_env.batch import REVERSE_BRAKE, BatchMonzaEnv
 from monza_env.done_conditions import termination_condition, truncation_condition
 from monza_env.obs_builder import build_observation
 from monza_env.reward_function import get_reward
@@ -15,8 +15,8 @@ from monza_env.state_mutator import mutate_state
 
 
 PPO_ACTIONS = np.array(list(product(
-    (-1, -0.5, -0.25, -0.1, -0.05, 0, 0.05, 0.1, 0.25, 0.5, 1),
-    (-1, -0.5, -0.25, 0, 0.5, 0.75, 1),
+    (-1, -0.5, -0.25, -0.1, 0, 0.1, 0.25, 0.5, 1),
+    (REVERSE_BRAKE, -1, -0.5, 0, 0.5, 1),
 )), dtype=np.float32)
 
 
@@ -84,7 +84,8 @@ def main():
                                                   action_table=action_table, random_spawn_steps=args.random_spawn_steps,
                                                   steering_blend=args.steering_blend)
     rlgym_ppo.learner.ExperienceBuffer = gpu_buffer
-    learner = VectorLearner(partial(BatchMonzaEnv, features=features, race_launch=True), n_proc=args.threads, metrics_logger=TrainingMetrics(),
+    learner = VectorLearner(partial(BatchMonzaEnv, features=features, race_launch=True, racing_line_reward=True),
+                  n_proc=args.threads, metrics_logger=TrainingMetrics(),
                   log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18,
                   checkpoints_save_folder="data/checkpoints/roarsim-discrete-ppo" if args.discrete_ppo else None,
                   policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,

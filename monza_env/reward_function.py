@@ -1,6 +1,11 @@
 import numpy as np
 
 SPEED_REWARD_SCALE = 0.01
+RACING_LINE_REWARD_SCALE = 0.05
+
+
+def racing_line_penalty(reward, lateral_error):
+    return RACING_LINE_REWARD_SCALE * np.abs(reward) * np.clip((np.abs(lateral_error) - 0.5) / 1.5, 0, 1)
 
 
 def get_reward(env, state, terminated, truncated):

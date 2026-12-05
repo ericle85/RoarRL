@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
@@ -6,7 +7,7 @@ from numba import njit
 from RoarSim import SimBatch
 
 from .env import MonzaEnv
-from .reward_function import SPEED_REWARD_SCALE
+from .reward_function import SPEED_REWARD_SCALE, racing_line_penalty
 
 
 class TrainingStep(NamedTuple):
@@ -61,6 +62,7 @@ def course_ahead(position, speed, progress, distance_scale, progress_arc, segmen
 RAYS = 13
 FRAME_SECONDS = 0.05
 PRESTART_FRAMES = 20
+REVERSE_BRAKE = -2.0
 RAY_RANGE = 200.0
 RAY_WINDOW = 256
 CURVATURE_SAMPLES = 10
@@ -76,10 +78,16 @@ def centerline_curvature(points):
 
 
 class BatchMonzaEnv:
-    def __init__(self, count, workers, seed, *, env=None, features="sophy", simulator=SimBatch, race_launch=False):
+    def __init__(self, count, workers, seed, *, env=None, features="sophy", simulator=SimBatch, race_launch=False,
+                 racing_line_reward=False):
         self.env = env = MonzaEnv(random_start=True) if env is None else env
         self.features = features
         self.race_launch = race_launch
+        self.racing_line_offsets = (
+            np.loadtxt(Path(__file__).with_name("racing_line_313.csv")) if racing_line_reward else None
+        )
+        if self.racing_line_offsets is not None and self.racing_line_offsets.shape != env.points.shape[:1]:
+            raise ValueError("Racing line offsets do not match the track")
         self.observation_space = env.observation_space
         if features != "sophy":
             from gymnasium.spaces import Box
@@ -178,7 +186,7 @@ class BatchMonzaEnv:
         states = self.sim.spawn(indices, locations, rotations, velocities, env.settle_steps)
         launch = competition_spawn and self.race_launch
         if launch:
-            controls = np.tile(np.array([0, 1, 1, 0, 0], dtype=np.float32), (len(indices), 1))
+            controls = np.tile(np.array([0, 1, 0, 0, 1], dtype=np.float32), (len(indices), 1))
             for _ in range(PRESTART_FRAMES):
                 states = self.sim.step_batch(indices, controls)
         position, yaw, velocity, angular, speed, impulse = self.read(states)
@@ -187,9 +195,9 @@ class BatchMonzaEnv:
         self.lap_distance[indices] = 0
         self.segments[indices], self.progress[indices], self.velocity[indices] = segment, progress, velocity
         if launch:
-            controls[:, 3] = 1
+            controls[:, 3:5] = 1, 0
             self.advance(indices, controls)
-            controls[:, 2:4] = 0
+            controls[:, 3] = 0
             return self.observe(*self.advance(indices, controls)[-1])
         features = (position, yaw, velocity, angular, speed, impulse > 0, velocity, progress,
                     np.zeros((len(indices), 3)))
@@ -211,6 +219,12 @@ class BatchMonzaEnv:
         delta = (progress - previous_progress + length / 2) % length - length / 2
         self.lap_distance[indices] += delta
         reward = delta + SPEED_REWARD_SCALE * speed
+        if self.racing_line_offsets is not None:
+            offset = position[:, :2] - self.segment_starts[segment]
+            direction = self.segment_vectors[segment]
+            lateral = (direction[:, 0] * offset[:, 1] - direction[:, 1] * offset[:, 0]) / env.segment_lengths[segment]
+            target = np.interp(progress, env.progress_arc[:-1], self.racing_line_offsets, period=length)
+            reward -= racing_line_penalty(reward, np.where(valid, lateral - target, np.inf))
         self.steps[indices] += 1
         stuck = np.where(speed < env.stuck_speed, self.stuck[indices] + 1, 0)
         self.stuck[indices] = stuck
@@ -226,8 +240,10 @@ class BatchMonzaEnv:
     def step(self, span, actions, *, training=False, competition_spawn=False):
         indices = self.indices[span]
         steer, drive = np.clip(actions, -1, 1).T
+        reverse = np.asarray(actions)[:, 1] <= REVERSE_BRAKE
         controls = np.zeros((len(indices), 5), dtype=np.float32)
-        controls[:, 0], controls[:, 1], controls[:, 2] = steer, np.maximum(drive, 0), np.maximum(-drive, 0)
+        controls[:, 0], controls[:, 1], controls[:, 2] = steer, np.where(reverse, 1, np.maximum(drive, 0)), np.maximum(-drive, 0)
+        controls[:, 3] = reverse
         reward, done, truncated, crashed, completed, features = self.advance(indices, controls)
         ended = done | truncated
         active = np.flatnonzero(~ended) if ended.any() else slice(None)

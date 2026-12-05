@@ -6,10 +6,15 @@ import numpy as np
 
 from monza_env.env import MonzaEnv
 from monza_env.obs_builder import build_observation
-from monza_env.reward_function import get_reward
+from monza_env.reward_function import get_reward, racing_line_penalty
 
 
 class RacingFeaturesTests(unittest.TestCase):
+    def test_racing_line_penalty_has_corridor_and_cap(self):
+        reward = np.array([2., 2., 2., -2., 2.])
+        error = np.array([0.5, -1.25, 2., -5., np.inf])
+        np.testing.assert_allclose(racing_line_penalty(reward, error), [0., 0.05, 0.1, 0.1, 0.1])
+
     def test_progress_reward(self):
         env = MonzaEnv(paths=("unused",))
         point = env.points[100, :2] + 0.5 * env.segment_vectors[100]

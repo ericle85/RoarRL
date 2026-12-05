@@ -54,9 +54,12 @@ class PPOEnvTests(unittest.TestCase):
                 obs = env.reset(np.array([1]), competition_spawn=True)
                 self.assertTrue(np.isfinite(obs).all())
                 np.testing.assert_array_equal(env.steps, [0, 2])
-                commands = [[0, 1, 1, 0, 0]] * PRESTART_FRAMES + [[0, 1, 1, 1, 0], [0, 1, 0, 0, 0]]
+                commands = [[0, 1, 0, 0, 1]] * PRESTART_FRAMES + [[0, 1, 0, 1, 0], [0, 1, 0, 0, 0]]
                 np.testing.assert_array_equal([control[0] for _, control in calls], commands)
                 np.testing.assert_array_equal([indices for indices, _ in calls], [[1]] * len(commands))
+            calls.clear()
+            env.step(slice(None), np.array([[0.5, -2], [0, -0.5]], dtype=np.float32))
+            np.testing.assert_array_equal(calls[0][1], [[0.5, 1, 1, 1, 0], [0, 0, 0.5, 0, 0]])
 
     def test_adapter(self):
         with patch('train.MonzaEnv', FakeEnv):
@@ -262,10 +265,10 @@ class PPOEnvTests(unittest.TestCase):
         self.addCleanup(agent.cleanup)
         obs_size, action_count, policy_type = agent.init_processes(1, lambda *_: env)
         env.reset.assert_called_once_with(competition_spawn=False)
-        self.assertEqual((obs_size, action_count, policy_type), (1, 77, 0))
-        grid = PPO_ACTIONS.reshape(11, 7, 2)
-        np.testing.assert_allclose(grid[4:7, 3, 0], [-0.05, 0, 0.05])
-        np.testing.assert_array_equal(grid[5, :, 1], [-1, -0.5, -0.25, 0, 0.5, 0.75, 1])
+        self.assertEqual((obs_size, action_count, policy_type), (1, 54, 0))
+        grid = PPO_ACTIONS.reshape(9, 6, 2)
+        np.testing.assert_allclose(grid[3:6, 3, 0], [-0.1, 0, 0.1])
+        np.testing.assert_array_equal(grid[4, :, 1], [-2, -1, -0.5, 0, 0.5, 1])
         agent.policy = DiscreteFF(obs_size, action_count, (4,), "cpu")
         (states, actions, log_probs, *_), _, count, _ = agent.collect_timesteps(6)
         self.assertEqual(actions.shape, (count,))
