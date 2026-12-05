@@ -3,7 +3,7 @@ set -eu
 trial=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$trial/../../.."
 if [ "${1:-}" = "--help" ]; then
-    printf '%s\n' "Usage: sh $0 [trace.jsonl]" "Start official Monza in Wine on port 2000 first:" "  (cd Monza && WINEDEBUG=-all wine CarlaUE4/Binaries/Win64/CarlaUE4.exe -nullrhi -nosound -windowed)" "Train a new 11x7 policy on the configured GPU host:" "  sh train.sh --discrete-ppo --random-spawn-steps 10000000 --features sophy-tires"
+    printf '%s\n' "Usage: sh $0 [trace.jsonl]" "Start official Monza in Wine on port 2000 first:" "  (cd Monza && WINEDEBUG=-all wine CarlaUE4/Binaries/Win64/CarlaUE4.exe -nullrhi -nosound -windowed)" "Train a new policy on the configured GPU host:" "  sh train.sh"
     exit 0
 fi
 if ! nc -z 127.0.0.1 2000; then

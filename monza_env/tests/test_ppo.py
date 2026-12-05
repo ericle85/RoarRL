@@ -77,52 +77,38 @@ class PPOEnvTests(unittest.TestCase):
             env.close()
             self.assertTrue(env.env.closed)
 
-    def test_training_enables_wandb(self):
-        for flags, table, checkpoints in (
-            ([], None, None),
-            (["--discrete-ppo", "--steering-blend", "--random-spawn-steps", "10000000"],
-             PPO_ACTIONS, "data/checkpoints/roarsim-discrete-ppo"),
+    def test_training_defaults_and_sophy_override(self):
+        for flags, features, processes, envs_per_process, eval_interval in (
+            ([], "sophy-tires", 16, 16, 5_000_000),
+            (["--features", "sophy", "--processes", "3", "--envs-per-process", "4", "--eval-every-steps", "0"],
+             "sophy", 3, 4, None),
         ):
             with self.subTest(flags=flags):
-                learner = Mock()
-                module = SimpleNamespace(Learner=learner, BatchedAgentManager=None, ExperienceBuffer=None)
-                agent, buffer, metrics = Mock(), Mock(), Mock()
+                learner, agent, buffer, metrics = Mock(), Mock(), Mock(), Mock()
+                module = SimpleNamespace()
                 modules = {"rlgym_ppo": SimpleNamespace(learner=module), "rlgym_ppo.learner": module,
                            "collector": SimpleNamespace(TrainingMetrics=metrics, VectorAgent=agent, VectorLearner=learner,
                                                         gpu_buffer=buffer)}
-                argv = ["train.py", "--processes", "3", "--envs-per-process", "4", *flags]
-                with patch.dict(sys.modules, modules), patch.object(sys, "argv", argv):
+                with patch.dict(sys.modules, modules), patch.object(sys, "argv", ["train.py", *flags]):
                     main()
                 manager = module.BatchedAgentManager
                 self.assertIs(manager.func, agent)
                 self.assertIs(module.ExperienceBuffer, buffer)
-                self.assertEqual(manager.keywords["envs_per_thread"], 4)
-                self.assertIs(manager.keywords["action_table"], table)
-                self.assertEqual(manager.keywords["steering_blend"], bool(flags))
-                self.assertEqual(manager.keywords["random_spawn_steps"], 10_000_000 if flags else None)
-                learner.assert_called_once_with(ANY, n_proc=3, metrics_logger=metrics.return_value, log_to_wandb=True,
-                                                wandb_project_name="roarsim", timestep_limit=10**18,
-                                                checkpoints_save_folder=checkpoints,
+                self.assertEqual(manager.keywords, dict(envs_per_thread=envs_per_process, action_table=PPO_ACTIONS,
+                                                        steering_blend=True, random_spawn_steps=2_000_000))
+                learner.assert_called_once_with(ANY, n_proc=processes, metrics_logger=metrics.return_value,
+                                                log_to_wandb=True, wandb_project_name="roarsim", timestep_limit=10**18,
+                                                checkpoints_save_folder="data/checkpoints/roarsim-discrete-ppo",
                                                 policy_layer_sizes=(512,) * 4, critic_layer_sizes=(1024,) * 4,
                                                 policy_lr=1e-4, critic_lr=1e-4, ppo_epochs=3)
                 build_env = learner.call_args.args[0]
                 self.assertEqual((build_env.func, build_env.keywords),
-                                 (BatchMonzaEnv, {"features": "sophy", "race_launch": True}))
-                if flags:
-                    self.assertEqual(learner.return_value.after_checkpoint.interval, 5_000_000)
+                                 (BatchMonzaEnv, dict(features=features, race_launch=True, racing_line_reward=True)))
+                if eval_interval is None:
+                    self.assertNotIn("after_checkpoint", vars(learner.return_value))
+                else:
+                    self.assertEqual(learner.return_value.after_checkpoint.interval, eval_interval)
                 learner.return_value.learn.assert_called_once_with()
-
-    def test_sac_feature_preset(self):
-        for flags, features in (([], "sophy-tires"), (["--features", "sophy"], "sophy"),
-                                (["--features", "fuchs"], "fuchs")):
-            with self.subTest(flags=flags):
-                train = Mock()
-                with patch.dict(sys.modules, {"sac": SimpleNamespace(train=train)}), \
-                        patch.object(sys, "argv", ["train.py", "--sac", *flags]):
-                    main()
-                train.assert_called_once_with(ANY, 16, 16, features)
-                build_env = train.call_args.args[0]
-                self.assertEqual((build_env.func, build_env.keywords), (BatchMonzaEnv, {"features": features}))
 
     def test_action_repeat_and_reward(self):
         fake = FakeEnv()

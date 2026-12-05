@@ -59,14 +59,9 @@ def course_ahead(position, speed, progress, distance_scale, progress_arc, segmen
     return offsets, first
 
 
-RAYS = 13
 FRAME_SECONDS = 0.05
 PRESTART_FRAMES = 20
 REVERSE_BRAKE = -2.0
-RAY_RANGE = 200.0
-RAY_WINDOW = 256
-CURVATURE_SAMPLES = 10
-CURVATURE_INTERVAL = 0.2
 
 
 def centerline_curvature(points):
@@ -80,6 +75,8 @@ def centerline_curvature(points):
 class BatchMonzaEnv:
     def __init__(self, count, workers, seed, *, env=None, features="sophy", simulator=SimBatch, race_launch=False,
                  racing_line_reward=False):
+        if features not in ("sophy", "sophy-tires"):
+            raise ValueError(f"Unknown observation preset: {features}")
         self.env = env = MonzaEnv(random_start=True) if env is None else env
         self.features = features
         self.race_launch = race_launch
@@ -89,15 +86,10 @@ class BatchMonzaEnv:
         if self.racing_line_offsets is not None and self.racing_line_offsets.shape != env.points.shape[:1]:
             raise ValueError("Racing line offsets do not match the track")
         self.observation_space = env.observation_space
-        if features != "sophy":
+        if features == "sophy-tires":
             from gymnasium.spaces import Box
 
-            width = (env.observation_space.shape[0] + 8 if features == "sophy-tires"
-                     else 3 + 3 + 1 + RAYS + 1 + 1 + CURVATURE_SAMPLES)
-            self.observation_space = Box(-np.inf, np.inf, (width,), np.float32)
-        self.edges = np.ascontiguousarray(env.course_points[:, [0, 2], :2].transpose(1, 0, 2), dtype=np.float64)
-        self.curvature = centerline_curvature(env.points[:, :2].astype(np.float64))
-        self.curvature_times = CURVATURE_INTERVAL * np.arange(1, CURVATURE_SAMPLES + 1)
+            self.observation_space = Box(-np.inf, np.inf, (env.observation_space.shape[0] + 8,), np.float32)
         self.indices = np.arange(count)
         self.rngs = [np.random.default_rng(np.random.default_rng(seed + i).integers(2**32)) for i in range(count)]
         self.steps = np.zeros(count, dtype=np.int64)
@@ -124,20 +116,7 @@ class BatchMonzaEnv:
     def observe(self, *features):
         if self.features == "sophy-tires":
             return np.column_stack((self.observe_sophy(*features[:-1]), features[-1]))
-        return self.observe_sophy(*features) if self.features == "sophy" else self.observe_fuchs(*features)
-
-    def observe_fuchs(self, position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls):
-        env = self.env
-        length = env.progress_arc[-1]
-        c, s = np.cos(yaw), np.sin(yaw)
-        body = lambda value: np.column_stack((c * value[:, 0] + s * value[:, 1], c * value[:, 1] - s * value[:, 0], value[:, 2]))
-        segment = np.searchsorted(env.progress_arc, progress % length, side="right") - 1
-        heading = (yaw - np.arctan2(env.tangents[segment, 1], env.tangents[segment, 0]) + np.pi) % (2 * np.pi) - np.pi
-        rays = self.sim.rangefinders(np.column_stack((position[:, :2], yaw)), segment, self.edges, RAY_WINDOW, RAYS, RAY_RANGE)
-        ahead = (progress[:, None] + speed[:, None] * self.curvature_times) % length
-        curvature = np.interp(ahead, env.progress_arc[:-1], self.curvature, period=length)
-        return np.column_stack((body(velocity), body(velocity - previous_velocity) / 0.05, heading, rays,
-                                controls[:, 0], hit, curvature)).astype(np.float32)
+        return self.observe_sophy(*features)
 
     def observe_sophy(self, position, yaw, velocity, angular, speed, hit, previous_velocity, progress, controls):
         env = self.env

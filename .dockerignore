@@ -30,4 +30,3 @@ RoarSim/data/linux/libroarsim.so
 !collector.py
 !ppo_eval.py
 !ppo_eval_schedule.py
-!sac.py
