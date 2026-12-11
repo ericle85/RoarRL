@@ -1,5 +1,8 @@
 # RoarRL
 
+all of this is raw work so its going to be messy, beware of stale files
+
+
 Reinforcement-learning and trajectory-optimization research for the
 [ROAR Competition](https://github.com/ericle85/ROAR_Competition), built on a
 custom Linux x86-64 racing simulator (`RoarSim`) and a Gymnasium environment
