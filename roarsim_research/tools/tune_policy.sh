@@ -21,27 +21,35 @@ best_steps() {
 if [[ $checkpoint == *:/* ]]; then
     scratch=$(mktemp -d)
     trap 'rm -rf "$scratch"' EXIT
+    saved_best=
     if $best; then
         scp -q -- "$checkpoint/three_lap_eval.json" "$scratch/"
-        checkpoint="$checkpoint/data/checkpoints/*/$(best_steps "$scratch/three_lap_eval.json")"
+        steps=$(best_steps "$scratch/three_lap_eval.json")
+        saved_best="$checkpoint/best_three_lap/$steps"
+        checkpoint="$checkpoint/data/checkpoints/*/$steps"
     fi
     local_checkpoint="$scratch/${checkpoint##*/}"
     mkdir "$local_checkpoint"
-    if ! scp -q -- "$checkpoint/PPO_POLICY.pt" "$checkpoint/BOOK_KEEPING_VARS.json" "$local_checkpoint/"; then
+    if { [[ -z $saved_best ]] || ! scp -q -- "$saved_best/PPO_POLICY.pt" "$saved_best/BOOK_KEEPING_VARS.json" "$local_checkpoint/" 2>/dev/null; } \
+        && ! scp -q -- "$checkpoint/PPO_POLICY.pt" "$checkpoint/BOOK_KEEPING_VARS.json" "$local_checkpoint/"; then
         printf '%s\n' 'Could not copy the checkpoint. The training run may have pruned it.' >&2
         exit 1
     fi
     checkpoint=$local_checkpoint
 elif $best; then
     steps=$(best_steps "$checkpoint/three_lap_eval.json")
-    shopt -s nullglob
-    candidates=("$checkpoint"/data/checkpoints/*/"$steps")
-    shopt -u nullglob
-    if [[ ${#candidates[@]} != 1 ]]; then
-        printf 'Expected one retained checkpoint for best step %s; found %s.\n' "$steps" "${#candidates[@]}" >&2
-        exit 1
+    if [[ -d $checkpoint/best_three_lap/$steps ]]; then
+        checkpoint="$checkpoint/best_three_lap/$steps"
+    else
+        shopt -s nullglob
+        candidates=("$checkpoint"/data/checkpoints/*/"$steps")
+        shopt -u nullglob
+        if [[ ${#candidates[@]} != 1 ]]; then
+            printf 'Expected one retained checkpoint for best step %s; found %s.\n' "$steps" "${#candidates[@]}" >&2
+            exit 1
+        fi
+        checkpoint=${candidates[0]}
     fi
-    checkpoint=${candidates[0]}
 fi
 checkpoint=$(cd -- "$checkpoint" && pwd)
 test -s "$checkpoint/PPO_POLICY.pt" && test -s "$checkpoint/BOOK_KEEPING_VARS.json"
@@ -66,4 +74,4 @@ RUN python3 -m pip install --no-cache-dir --index-url https://download.pytorch.o
 ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 EOF
 docker run --rm --platform linux/amd64 "${mounts[@]}" roarsim-checkpoint-eval python3 -u \
-    /repo/roarsim_research/tools/tune_policy.py "/checkpoints/${checkpoint##*/}" "${args[@]}"
+    /repo/roarsim_research/tools/tune_policy.py "/checkpoints/${checkpoint##*/}" ${args[@]+"${args[@]}"}

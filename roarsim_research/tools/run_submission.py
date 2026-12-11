@@ -32,7 +32,7 @@ def start_shadow():
     process = subprocess.Popen([sys.executable, "-u", "shadow.py"], cwd=runtime, stdout=subprocess.PIPE, text=True,
                                env={**os.environ, "OPENBLAS_NUM_THREADS": "1"})
     for line in process.stdout:
-        if "Synced twin check" in line:
+        if "Synced twin check" in line or "Policy ready" in line:
             time.sleep(0.5)
             return "http://127.0.0.1:8766/tick"
     raise RuntimeError("shadow did not start")
@@ -93,7 +93,7 @@ async def main():
     rpy = Sensor(lambda: roar_py_interface.RoarPyRollPitchYawSensorData(vehicle.get_roll_pitch_yaw()))
     collision = Sensor(lambda: SimpleNamespace(impulse_normal=np.array(sim.state[9:12], dtype=np.float64)))
     sensors = [location, velocity, rpy, collision]
-    waypoints = roar_py_interface.RoarPyWaypoint.load_waypoint_list(np.load(root / "RoarSim" / "data" / "Monza.npz"))
+    waypoints = roar_py_interface.RoarPyWaypoint.load_waypoint_list(np.load(Path(RoarSim.__file__).parent / "data" / "Monza.npz"))
     solution = submission.RoarCompetitionSolution(waypoints, vehicle, None, location, velocity, rpy, None, collision)
     rule = RoarCompetitionRule(waypoints * laps, vehicle, None)
     for _ in range(20):
@@ -102,20 +102,26 @@ async def main():
     [sensor.receive() for sensor in sensors]
     await solution.initialize()
     tick, start, hits, marks = 0, np.array(sim.state[:3]), 0, {}
+    states, actions, progress = [], [], []
     while True:
         [sensor.receive() for sensor in sensors]
         await rule.tick()
+        states.append(np.array(sim.state, dtype=np.float64))
+        progress.append(rule.furthest_waypoints_index)
         hits += np.linalg.norm(collision.get_last_observation().impulse_normal) > 100.0
         if rule.lap_finished():
             break
         await solution.step()
         frame(sim, vehicle.action)
+        actions.append([float(vehicle.action.get(k, 0)) for k in ("steer", "throttle", "brake", "reverse", "hand_brake")])
         tick += 1
         for target in (20, 100):
             if target not in marks and np.linalg.norm(np.array(sim.state[:3]) - start) >= target:
                 marks[target] = tick * 0.05
     print(f"RESULT {code.parent.name}: {tick * 0.05:.2f} s, {tick} ticks, major collisions {hits}, "
           f"20 m {marks.get(20)}, 100 m {marks.get(100)}", flush=True)
+    if os.environ.get("TELEMETRY"):
+        np.savez(os.environ["TELEMETRY"], states=np.array(states), actions=np.array(actions), progress=np.array(progress))
 
 
 asyncio.run(main())

@@ -4,6 +4,11 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.log
+screenlog*
+/best_three_lap/
+/data/
+/ga/
+/work/
 /Monza/
 /ROAR_Competition/
 /ROAR_PY/

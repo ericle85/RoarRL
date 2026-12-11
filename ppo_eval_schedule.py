@@ -1,6 +1,23 @@
 import json
 import time
 from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
+
+
+def archive_best_policy(source, archive, steps):
+    destination = archive / str(steps)
+    names = ("PPO_POLICY.pt", "BOOK_KEEPING_VARS.json")
+    if all((destination / name).is_file() for name in names):
+        return destination
+    archive.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=archive) as directory:
+        staging = Path(directory) / str(steps)
+        staging.mkdir()
+        for name in names:
+            copyfile(source / name, staging / name)
+        staging.replace(destination)
+    return destination
 
 
 class ThreeLapEvaluation:
@@ -26,10 +43,12 @@ class ThreeLapEvaluation:
         start = time.perf_counter()
         seconds = evaluate_three_laps(learner.ppo_learner.policy, learner.agent.obs_stats,
                                       self.action_table, self.features)
-        self.history.update(steps=steps, seconds=seconds)
         best = self.history.get("best_seconds")
         if seconds is not None and (best is None or seconds < best):
+            source = Path(learner.checkpoints_save_folder) / str(steps)
+            archive_best_policy(source, self.path.parent / "best_three_lap", steps)
             self.history.update(best_seconds=seconds, best_steps=steps)
+        self.history.update(steps=steps, seconds=seconds)
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps(self.history))
         temporary.replace(self.path)
